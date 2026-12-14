@@ -26,7 +26,7 @@ export default async function JournalEntryPage({ params }: JournalEntryPageProps
   return (
     <main className="entry-journal min-h-screen bg-gradient-to-br from-stone-800 via-stone-700 to-stone-900 py-8 md:py-12 px-4">
       {/* Back to Journal Button */}
-      <div className="max-w-6xl mx-auto mb-6">
+      <div className="sticky top-6 z-20 max-w-6xl mx-auto mb-6 w-full pointer-events-none [&>a]:pointer-events-auto">
         <Link
           href="/journal"
           className="inline-flex items-center gap-2 px-4 py-2 bg-white/90 hover:bg-white text-stone-800 rounded-lg shadow-lg transition-all duration-300 hover:shadow-xl hover:scale-105 backdrop-blur-sm no-underline text-sm font-medium"

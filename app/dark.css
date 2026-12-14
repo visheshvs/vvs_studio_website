@@ -40,14 +40,19 @@
   }
   .journal-binding { background: #1c1813 !important; box-shadow: 0 0 0 4px #1c1813; }
 
-  /* Entry pages: the section's photo behind the book */
-  .entry-journal, .entry-music {
+  /* Entry pages: the section's photo behind the book. A fixed layer, so it stays put on phones too */
+  .entry-journal, .entry-music { position: relative; isolation: isolate; }
+  .entry-journal::before, .entry-music::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
     background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)),
-      url('https://media.visheshvs.com/site/backgrounds/journal.jpg') center / cover fixed !important;
+      url('https://media.visheshvs.com/site/backgrounds/journal.jpg') center / cover;
   }
-  .entry-music {
+  .entry-music::before {
     background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)),
-      url('https://media.visheshvs.com/site/backgrounds/music.jpg') !important;
+      url('https://media.visheshvs.com/site/backgrounds/music.jpg');
   }
 
   /* "Step Back" buttons and the Substack signup box */

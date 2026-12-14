@@ -1,0 +1,66 @@
+/* Home page studio room */
+.room { position: relative; width: 100%; overflow: hidden; background: #14110e; }
+.scroller { position: absolute; inset: 0; overflow: auto hidden; scrollbar-width: none; }
+/* the stage keeps the photo's shape and always covers the screen, so dots stay on their objects */
+.stage { position: relative; width: max(100vw, calc(100dvh * var(--ratio))); height: max(100dvh, calc(100vw / var(--ratio))); margin-top: min(0px, calc((100dvh - 100vw / var(--ratio)) / 2)); }
+.photo { display: block; width: 100%; height: 100%; transition: filter 0.5s; }
+/* registering the lamp position lets it glide between objects instead of jumping */
+@property --x { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
+@property --y { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
+.shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.9s ease, --x 0.9s ease, --y 0.9s ease; }
+
+.spot { position: absolute; transform: translate(-50%, -50%); text-decoration: none; border-radius: 12px; outline: none; }
+.spot:focus-visible { box-shadow: 0 0 0 2px #fff; }
+.dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #fffaf0; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.25), 0 0 14px 4px rgba(255, 236, 200, 0.7); }
+.dot::after { content: ''; position: absolute; inset: -6px; border: 1.5px solid #fffaf0; border-radius: 50%; animation: pulse 2.4s ease-out infinite; }
+@keyframes pulse { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(1.8); opacity: 0; } }
+.tag { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; font-family: var(--font-lora), Georgia, serif; opacity: 0; pointer-events: none; transition: opacity 0.45s ease, transform 0.45s ease; line-height: 1.35; }
+.spot[data-active='true'] { z-index: 4; }
+.spot[data-active='true'] .tag { opacity: 1; }
+.tag span, .tag em { font-size: 0.8rem; }
+
+/* A: small label beside the dot */
+.A .tag { left: calc(50% + 18px); top: 50%; transform: translate(-6px, -50%); padding: 8px 12px; border-radius: 8px; background: rgba(20, 17, 14, 0.82); color: #f5ead8; backdrop-filter: blur(8px); }
+.A .spot[data-left='true'] .tag { left: auto; right: calc(50% + 18px); }
+.A .spot[data-active='true'] .tag { transform: translate(0, -50%); }
+
+/* B: the room dims and a lamp lights the chosen object */
+.B .shade { background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(255, 214, 150, 0.14) 0, rgba(255, 214, 150, 0.04) 8%, rgba(8, 6, 4, 0.62) 26%); }
+.B .shade[data-on='true'] { opacity: 1; }
+.B .tag { left: 50%; top: calc(100% + 6px); transform: translateX(-50%); align-items: center; color: #fff4e0; text-shadow: 0 2px 10px #000; }
+.B .spot[data-up='true'] .tag { top: auto; bottom: calc(100% + 6px); }
+.B .tag strong { font-size: 1.7rem; font-weight: 400; }
+
+.arrow { position: absolute; z-index: 20; top: 50%; width: 44px; height: 44px; margin-top: -22px; display: flex; align-items: center; justify-content: center; padding-bottom: 4px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(20, 17, 14, 0.5); color: #f5ead8; font: 300 28px/1 Georgia, serif; cursor: pointer; backdrop-filter: blur(8px); transition: background 0.2s; }
+.arrow:hover { background: rgba(20, 17, 14, 0.8); }
+.arrowLeft { left: 12px; }
+.arrowRight { right: 12px; }
+
+.title { position: absolute; left: 0; right: 0; bottom: 4.5rem; text-align: center; color: #fff; pointer-events: none; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); font-family: var(--font-lora), Georgia, serif; }
+.title h1 { font-size: 1.25rem; margin: 0; }
+.title p { font-size: 0.9rem; margin: 0; }
+.jumps { display: none; }
+.placer { position: absolute; z-index: 50; left: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 10px; background: #fff; color: #000; font: 13px system-ui; }
+.placer p { font-size: 13px; margin: 0 0 4px; }
+
+@media (max-width: 47.9rem), (hover: none) {
+  .jumps { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px calc(14px + env(safe-area-inset-bottom)); scrollbar-width: none; background: linear-gradient(transparent, rgba(0, 0, 0, 0.6)); }
+  .jumps button { flex: none; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(20, 17, 14, 0.65); color: #f5ead8; font-size: 0.85rem; }
+  .jumps button[data-active='true'] { background: #f5ead8; color: #1c1917; }
+  /* on narrow screens the label sits under or over its object, so it stays on screen */
+  .A .tag, .A .spot[data-left='true'] .tag { left: 50%; right: auto; top: calc(50% + 18px); transform: translateX(-50%); }
+  .A .spot[data-up='true'] .tag { top: auto; bottom: calc(50% + 18px); }
+  .A .spot[data-active='true'] .tag { transform: translateX(-50%); }
+}
+
+/* evening lamplight */
+@media (prefers-color-scheme: dark) {
+  .photo { filter: brightness(0.65) sepia(0.3) saturate(1.15); }
+  .dot { background: #ffd99a; box-shadow: 0 0 18px 7px rgba(255, 190, 100, 0.55); }
+  .dot::after { border-color: #ffd99a; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag, .shade { transition: none; }
+  .dot::after { animation: none; opacity: 0; }
+}
