@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Lora, Inter } from 'next/font/google';
 import { Analytics } from '@/components/Analytics';
 import "./globals.css";
+import "./dark.css";
 
 const lora = Lora({
   subsets: ['latin'],

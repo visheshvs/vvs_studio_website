@@ -24,7 +24,7 @@ export default async function JournalEntryPage({ params }: JournalEntryPageProps
   const formattedDate = formatJournalDate(entry.date);
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-stone-800 via-stone-700 to-stone-900 py-8 md:py-12 px-4">
+    <main className="entry-journal min-h-screen bg-gradient-to-br from-stone-800 via-stone-700 to-stone-900 py-8 md:py-12 px-4">
       {/* Back to Journal Button */}
       <div className="max-w-6xl mx-auto mb-6">
         <Link
