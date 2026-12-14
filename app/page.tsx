@@ -24,7 +24,7 @@ export default function StudioHomepage() {
           {/* Studia Medio Background Image */}
           <div className="absolute inset-0">
             <img
-              src="/images/studio/studio.png"
+              src="https://media.visheshvs.com/site/backgrounds/studio.jpg"
               alt="Studia Medio space"
               className="object-cover w-full h-full"
             />

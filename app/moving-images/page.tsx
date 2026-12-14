@@ -45,7 +45,7 @@ export default function MovingImages() {
       {/* Background Image */}
       <div className="absolute inset-0 z-0">
         <img
-          src="/images/studio/moving_images.png"
+          src="https://media.visheshvs.com/site/backgrounds/moving-images.png"
           alt="Moving Images background"
           className="object-cover w-full h-full"
         />

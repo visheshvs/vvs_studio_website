@@ -11,37 +11,37 @@ const menuItems: MenuItem[] = [
   {
     title: 'Journal',
     href: '/journal',
-    image: '/images/studio/journal.png',
+    image: 'https://media.visheshvs.com/site/backgrounds/journal.jpg',
     description: 'Thoughts and reflections',
   },
   {
     title: 'Photobooks',
     href: '/photobooks',
-    image: '/images/studio/photobooks.png',
+    image: 'https://media.visheshvs.com/site/backgrounds/photobooks.jpg',
     description: 'Visual stories',
   },
   {
     title: 'Music',
     href: '/music',
-    image: '/images/studio/music.png',
+    image: 'https://media.visheshvs.com/site/backgrounds/music.jpg',
     description: 'Sonic experiments',
   },
   {
     title: 'Moving Images',
     href: '/moving-images',
-    image: '/images/studio/moving_images.png',
+    image: 'https://media.visheshvs.com/site/backgrounds/moving-images.png',
     description: 'Visual narratives',
   },
   {
     title: 'Projects',
     href: '/projects',
-    image: '/images/studio/projects.png',
+    image: 'https://media.visheshvs.com/site/backgrounds/projects.jpg',
     description: 'Things built',
   },
   {
     title: 'About',
     href: '/about',
-    image: '/images/studio/headshot.png',
+    image: 'https://media.visheshvs.com/about/headshot.png',
     description: 'Who I am/What this is',
   },
 ];

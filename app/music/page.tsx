@@ -11,7 +11,7 @@ export default async function Music() {
       {/* Closeup Music Background */}
       <div className="absolute inset-0 z-0">
         <img
-          src="/images/studio/music.png"
+          src="https://media.visheshvs.com/site/backgrounds/music.jpg"
           alt="Music closeup"
           className="object-cover w-full h-full"
         />

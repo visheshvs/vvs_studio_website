@@ -10,7 +10,7 @@ export default async function JournalList() {
       {/* Closeup Journal Background */}
       <div className="absolute inset-0 z-0">
         <img
-          src="/images/studio/journal.png"
+          src="https://media.visheshvs.com/site/backgrounds/journal.jpg"
           alt="Journal closeup"
           className="object-cover w-full h-full"
         />

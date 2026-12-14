@@ -25,7 +25,7 @@ export default function AboutPage() {
             {/* Headshot - no crop, no frame */}
             <div className="mb-10">
               <Image
-                src="/images/studio/headshot.png"
+                src="https://media.visheshvs.com/about/headshot.png"
                 alt="Vishesh Vikram Singh"
                 width={640}
                 height={800}

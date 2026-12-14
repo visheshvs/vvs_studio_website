@@ -24,7 +24,7 @@ const vcfContent = [
   'VERSION:3.0',
   `FN:${contactInfo.name}`,
   'TITLE:Active Estimating',
-  'PHOTO;VALUE=URI:https://visheshvs.com/images/studio/headshot.png',
+  'PHOTO;VALUE=URI:https://media.visheshvs.com/about/headshot.png',
   `EMAIL;TYPE=HOME,INTERNET:${contactInfo.emailPersonal}`,
   `EMAIL;TYPE=WORK,INTERNET:${contactInfo.emailWork}`,
   `TEL;TYPE=CELL:${contactInfo.phone}`,
@@ -78,7 +78,7 @@ export default function CardPage() {
             {/* Profile image */}
             <div className="relative z-10 mx-auto mb-5 w-40 h-40 rounded-full overflow-hidden border-4 border-white/20 shadow-xl">
               <Image
-                src="/images/studio/headshot.png"
+                src="https://media.visheshvs.com/about/headshot.png"
                 alt="Vishesh Vikram Singh"
                 width={300}
                 height={300}

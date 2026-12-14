@@ -11,7 +11,7 @@ export default function NotFound() {
     <main className="relative min-h-screen w-full overflow-hidden">
       <div className="absolute inset-0 z-0">
         <img
-          src="/images/studio/studio.png"
+          src="https://media.visheshvs.com/site/backgrounds/studio.jpg"
           alt="Studia Medio space"
           className="object-cover w-full h-full"
         />
