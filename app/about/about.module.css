@@ -1,0 +1,48 @@
+/* The About page as a diary page. Dark values are at the bottom. */
+.page {
+  --paper: #f7f4ec; --ink: #1c1917; --soft: #57534e;
+  --margin: #d9a99a; --note: #efe6d0; --tape: rgba(214, 196, 150, 0.85);
+  --grain: rgba(0, 0, 0, 0.05);
+  position: relative; max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 3rem;
+  color: var(--ink); background-color: var(--paper);
+  background-image: radial-gradient(var(--grain) 0.7px, transparent 1px);
+  background-size: 4px 4px; border-radius: 4px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+.inner { border-left: 1px solid var(--margin); padding-left: 1.25rem; }
+.dateline { display: flex; justify-content: space-between; color: var(--soft); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.12em; }
+.photo { width: min(100%, 22rem); margin: 2rem auto 2.5rem; transform: rotate(-2deg); background: #fff; padding: 10px 10px 4px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); position: relative; }
+.photo::before { content: ''; position: absolute; top: -13px; left: 50%; width: 96px; height: 26px; margin-left: -48px; background: var(--tape); transform: rotate(2deg); }
+.photo img { display: block; width: 100%; height: auto; }
+.photo figcaption { color: #44403c; text-align: center; font-style: italic; font-size: 0.85rem; padding: 4px 0; }
+.page h1 { font-size: 1.75rem; margin: 0 0 1rem; }
+.entry { line-height: 32px; }
+.entry p { margin: 0 0 32px; font-size: 1rem; line-height: 32px; }
+.note { background: var(--note); padding: 1.25rem; margin: 0.5rem 0 2rem; transform: rotate(0.6deg); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); font-size: 0.95rem; }
+.note p { font-size: 1.1rem; margin: 0 0 0.5rem; }
+.note em { color: var(--soft); font-size: 0.85rem; }
+.note ol { list-style: decimal; padding-left: 1.25rem; margin: 0; }
+.note li { margin-top: 0.4rem; }
+.page h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
+.links { list-style: none; margin: 0; padding: 0; }
+.links li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem; line-height: 32px; }
+.leader { flex: 1; min-width: 1rem; border-bottom: 1px dotted var(--soft); }
+.why { color: var(--soft); font-style: italic; font-size: 0.9rem; }
+.sign { text-align: right; font-style: italic; font-size: 1.15rem; margin: 2rem 0 0; }
+.page .updated { text-align: right; font-size: 0.8rem; color: var(--soft); margin: 0; }
+
+@media (min-width: 48rem) {
+  .page { max-width: 52rem; padding: 3rem 3.5rem 3.5rem 3rem; }
+  .inner { padding-left: 2rem; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .page {
+    --paper: rgba(42, 36, 30, 0.88); --ink: #f5ead8; --soft: #c3b8a6;
+    --margin: #6e463b; --note: #382f25; --tape: rgba(150, 130, 95, 0.75);
+    --grain: rgba(245, 234, 216, 0.055);
+    backdrop-filter: blur(18px);
+  }
+  .photo { background: #d9cfc0; }
+  .photo img { filter: brightness(0.9); }
+}
