@@ -1,3 +1,5 @@
+import { execSync } from 'node:child_process';
+import { format, parseISO } from 'date-fns';
 import Link from 'next/link';
 import styles from './about.module.css';
 
@@ -12,6 +14,9 @@ const links = [
   { label: 'Google Scholar', href: 'https://scholar.google.com/citations?user=NvQJp9IAAAAJ&hl=en&oi=ao', why: 'research' },
   { label: 'ResearchGate', href: 'https://www.researchgate.net/profile/Vishesh-Singh-3', why: 'more research' },
 ];
+
+// Read at build time: the date of the last commit that changed this page.
+const updated = execSync('git log -1 --format=%cs -- app/about', { encoding: 'utf8' }).trim();
 
 export default function AboutPage() {
   return (
@@ -78,6 +83,9 @@ export default function AboutPage() {
           </ul>
 
           <p className={styles.sign}>— Vishesh</p>
+          <p className={styles.updated}>
+            Last updated <time dateTime={updated}>{format(parseISO(updated), 'MMMM d, yyyy')}</time>
+          </p>
         </div>
       </article>
     </main>
