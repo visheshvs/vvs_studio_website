@@ -105,7 +105,7 @@ export function changeShape(book: Photobook, shape: Shape): Photobook {
   return { ...book, shape, checkPages: used.map((p) => p.id) };
 }
 
-// Rough paper thickness; to be replaced with the printer's figure for print export.
+// Rough paper thickness (see PRINTER in print.ts). The print export lets you override the width.
 export const spineWidth = (book: Photobook) => Math.max(0.1, book.pages.length * 0.0025);
 
 // Page 1 sits alone on the right, as in a printed book. Each entry is [left, right] page indexes.
