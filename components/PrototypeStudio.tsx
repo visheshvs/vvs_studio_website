@@ -1,43 +1,53 @@
 'use client';
 
-// PROTOTYPE, throwaway: three hotspot styles for the studio photo, switch with ?variant=A|B|C
+// PROTOTYPE, throwaway: quiet dots in light mode, lamplight in dark mode
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { hotspots, studioPhoto } from '@/lib/studioHotspots';
 import styles from './prototype-studio.module.css';
 
-const variants = [
-  { key: 'A', name: 'Quiet dots' },
-  { key: 'B', name: 'Lamplight' },
-  { key: 'C', name: 'Index cards' },
-];
-
 export default function PrototypeStudio() {
   const router = useRouter();
   const scroller = useRef<HTMLDivElement>(null);
-  const [variant, setVariant] = useState(0);
+  const [dark, setDark] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const [placeId, setPlaceId] = useState(hotspots[0].id);
   const [placed, setPlaced] = useState<Record<string, string>>({});
   const active = hotspots.find((h) => h.id === activeId);
-  const key = variants[variant].key;
+  const key = dark ? 'B' : 'A';
+  // the lamp stays where it was while fading out, instead of snapping back to the middle
+  const [lamp, setLamp] = useState({ x: 50, y: 50 });
+  const leaving = useRef<number | undefined>(undefined);
+
+  // a short pause before letting go, so moving between objects does not flash the room
+  const enter = (id: string) => {
+    window.clearTimeout(leaving.current);
+    setActiveId(id);
+  };
+  const leave = () => {
+    leaving.current = window.setTimeout(() => setActiveId(null), 250);
+  };
+
+  useEffect(() => {
+    const h = hotspots.find((s) => s.id === activeId);
+    if (h) setLamp({ x: h.x, y: h.y });
+  }, [activeId]);
+
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const update = () => setDark(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     const params = new URL(window.location.href).searchParams;
-    setVariant(Math.max(0, variants.findIndex((v) => v.key === params.get('variant'))));
     setPlacing(params.get('place') === '1');
     const el = scroller.current;
     if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
   }, []);
-
-  const step = (d: number) => {
-    const next = (variant + d + variants.length) % variants.length;
-    setVariant(next);
-    const url = new URL(window.location.href);
-    url.searchParams.set('variant', variants[next].key);
-    window.history.replaceState(window.history.state, '', url);
-  };
 
   const jump = (id: string) => {
     const h = hotspots.find((s) => s.id === id)!;
@@ -58,12 +68,12 @@ export default function PrototypeStudio() {
     <main className={`${styles.room} ${styles[key]} mobile-screen-height`}>
       <div ref={scroller} className={styles.scroller}>
         <div
-          className={`${styles.stage} ${active && !placing ? styles.zoom : ''}`}
-          style={{ '--ratio': studioPhoto.ratio, transformOrigin: active ? `${active.x}% ${active.y}%` : undefined } as React.CSSProperties}
+          className={styles.stage}
+          style={{ '--ratio': studioPhoto.ratio } as React.CSSProperties}
           onClick={place}
         >
           <img src={studioPhoto.src} alt="The Studia Medio studio" className={styles.photo} />
-          <div className={styles.shade} style={active ? ({ '--x': `${active.x}%`, '--y': `${active.y}%` } as React.CSSProperties) : undefined} data-on={!!active} />
+          <div className={styles.shade} style={{ '--x': `${lamp.x}%`, '--y': `${lamp.y}%` } as React.CSSProperties} data-on={!!active} />
 
           {hotspots.map((h) => (
             <a
@@ -75,9 +85,9 @@ export default function PrototypeStudio() {
               data-left={h.x > 55}
               data-up={h.y > 62}
               style={{ left: `${h.x}%`, top: `${h.y}%`, width: `${h.w}%`, height: `${h.h}%` }}
-              onPointerEnter={(e) => e.pointerType === 'mouse' && setActiveId(h.id)}
-              onPointerLeave={(e) => e.pointerType === 'mouse' && setActiveId(null)}
-              onFocus={(e) => e.target.matches(':focus-visible') && setActiveId(h.id)}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && enter(h.id)}
+              onPointerLeave={(e) => e.pointerType === 'mouse' && leave()}
+              onFocus={(e) => e.target.matches(':focus-visible') && enter(h.id)}
               onClick={(e) => {
                 if (placing) return e.preventDefault();
                 e.preventDefault();
@@ -91,8 +101,6 @@ export default function PrototypeStudio() {
               <span className={styles.tag}>
                 <strong>{h.label}</strong>
                 <span>{h.line}</span>
-                {key === 'C' && <em>{h.preview}</em>}
-                {key === 'C' && <span className={styles.open}>Open →</span>}
               </span>
             </a>
           ))}
@@ -123,11 +131,6 @@ export default function PrototypeStudio() {
         </div>
       )}
 
-      <div className={styles.switcher}>
-        <button onClick={() => step(-1)} aria-label="Previous variant">←</button>
-        <span>{key}: {variants[variant].name}</span>
-        <button onClick={() => step(1)} aria-label="Next variant">→</button>
-      </div>
     </main>
   );
 }
