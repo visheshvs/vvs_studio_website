@@ -1,6 +1,6 @@
 'use client';
 
-import PrototypeStudio from '@/components/PrototypeStudio';
+import StudioRoom from '@/components/StudioRoom';
 import MenuView from '@/components/MenuView';
 import ViewSwitcher from '@/components/ViewSwitcher';
 import { useViewMode } from '@/lib/useViewMode';
@@ -20,7 +20,7 @@ export default function StudioHomepage() {
 
       {/* Conditionally render based on view mode */}
       {viewMode === 'studio' ? (
-        <PrototypeStudio />
+        <StudioRoom />
       ) : (
         <MenuView />
       )}

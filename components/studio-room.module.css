@@ -1,4 +1,4 @@
-/* PROTOTYPE, throwaway */
+/* Home page studio room */
 .room { position: relative; width: 100%; overflow: hidden; background: #14110e; }
 .scroller { position: absolute; inset: 0; overflow: auto hidden; scrollbar-width: none; }
 /* the stage keeps the photo's shape and always covers the screen, so dots stay on their objects */

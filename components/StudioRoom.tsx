@@ -1,12 +1,15 @@
 'use client';
 
-// PROTOTYPE, throwaway: quiet dots in light mode, lamplight in dark mode
+// The studio photo with a dot on each object: quiet labels in light mode, lamplight in dark mode.
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { hotspots, studioPhoto } from '@/lib/studioHotspots';
-import styles from './prototype-studio.module.css';
+import styles from './studio-room.module.css';
 
-export default function PrototypeStudio() {
+// the middle of all the dots, so a screen narrower than the photo crops the empty side first
+const focus = (Math.min(...hotspots.map((h) => h.x)) + Math.max(...hotspots.map((h) => h.x))) / 2;
+
+export default function StudioRoom() {
   const router = useRouter();
   const scroller = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(false);
@@ -44,9 +47,9 @@ export default function PrototypeStudio() {
 
   useEffect(() => {
     const params = new URL(window.location.href).searchParams;
-    setPlacing(params.get('place') === '1');
+    setPlacing(process.env.NODE_ENV !== 'production' && params.get('place') === '1');
     const el = scroller.current;
-    if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+    if (el) el.scrollLeft = (focus / 100) * el.scrollWidth - el.clientWidth / 2;
   }, []);
 
   const jump = (id: string) => {

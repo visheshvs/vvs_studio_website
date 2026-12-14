@@ -22,7 +22,7 @@ export default function AboutPage() {
   return (
     <main className="min-h-screen px-4 pt-20 pb-10 font-serif">
       <div className="fixed inset-0 -z-10">
-        <img src="https://media.visheshvs.com/site/backgrounds/studio.jpg" alt="" className="h-full w-full object-cover" />
+        <img src="https://media.visheshvs.com/site/backgrounds/studio-2.jpg" alt="" className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-black/50" />
       </div>
 
