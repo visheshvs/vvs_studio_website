@@ -17,18 +17,21 @@ Studio is not a portfolio or a feed—it's a place built from real photographs o
 - **Projects**: Showcase of creative work and experiments
   - Reusable ProjectCard component
   - Live site and GitHub repository links
-- **Photobooks**: Coming soon page with immersive background
+- **Photobooks**: A shelf of hardcover books with page-turning, designed with a local-only Designer (see [Photobooks](#photobooks))
 - **Music**: Coming soon page with immersive background
 - **Automatic Deployment**: GitHub Actions workflow for static site generation
 
 ## Photobooks
 
-Run `npm run dev`, then open `http://localhost:3000/designer` to design a photobook. The Designer exists only on this Mac and is left out of the live site.
+Run `npm run dev`, then open `http://localhost:3000/designer` to design and manage photobooks. The Designer exists only on this Mac and is left out of the live site.
 
 - Drafts, original photos and web copies are kept in `photobook-drafts/`, which git ignores.
 - To back drafts and originals up to the private R2 bucket, fill in the `R2_` values from `.env.example` in `.env.local` and restart `npm run dev`.
 - `/designer` lists every photobook with its published state, publish and unpublish buttons, and links to its files.
+- Files named `*.dev.ts(x)` are left out of the live build.
+- `content/photobooks/` holds published designs and is public, like the rest of this repo.
 - `npm test` checks the photobook layout rules.
+- Code lives in `components/photobook/` and `lib/photobook/`. Terms are in [GLOSSARY.md](GLOSSARY.md), and the reasons for a local-only Designer are in [docs/adr](docs/adr/0001-local-only-photobook-designer.md).
 
 **Publish** uploads the placed photos to the public bucket and writes the design to `content/photobooks/`. It goes live when that is committed and pushed. Your R2 key needs access to both buckets.
 
@@ -145,7 +148,10 @@ studio/
 │   │   └── [slug]/
 │   │       └── page.tsx   # Individual entry
 │   ├── photobooks/
-│   │   └── page.tsx       # Photobooks page
+│   │   ├── page.tsx       # The Shelf
+│   │   └── [slug]/        # One photobook's reader
+│   ├── designer/          # Designer and book list (only in `npm run dev`)
+│   ├── api/photobooks/    # Local file and Cloudflare actions (only in `npm run dev`)
 │   ├── music/
 │   │   └── page.tsx       # Music page
 │   └── projects/
@@ -236,7 +242,6 @@ Edit `app/globals.css` to customize the color scheme (currently using Tailwind's
 ## Future Extensions (Not Implemented)
 
 The architecture supports future addition of:
-- Photo Books (long-form, immersive)
 - Mixtapes / playlists
 - Admin authoring interface
 - CMS integration (replace `lib/journal.ts`)
