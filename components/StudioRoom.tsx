@@ -23,6 +23,24 @@ export default function StudioRoom() {
   const [lamp, setLamp] = useState({ x: 50, y: 50 });
   const leaving = useRef<number | undefined>(undefined);
 
+  // which directions there is still room to look
+  const [more, setMore] = useState({ left: false, right: false });
+  const measure = () => {
+    const el = scroller.current;
+    if (el) setMore({ left: el.scrollLeft > 4, right: el.scrollLeft < el.scrollWidth - el.clientWidth - 4 });
+  };
+  useEffect(() => {
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  const pan = (direction: number) => {
+    const el = scroller.current!;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: direction * el.clientWidth * 0.6, behavior: calm ? 'auto' : 'smooth' });
+    setActiveId(null);
+  };
+
   // a short pause before letting go, so moving between objects does not flash the room
   const enter = (id: string) => {
     window.clearTimeout(leaving.current);
@@ -69,7 +87,7 @@ export default function StudioRoom() {
 
   return (
     <main className={`${styles.room} ${styles[key]} mobile-screen-height`}>
-      <div ref={scroller} className={styles.scroller}>
+      <div ref={scroller} className={styles.scroller} onScroll={measure}>
         <div
           className={styles.stage}
           style={{ '--ratio': studioPhoto.ratio } as React.CSSProperties}
@@ -109,6 +127,17 @@ export default function StudioRoom() {
           ))}
         </div>
       </div>
+
+      {more.left && (
+        <button className={`${styles.arrow} ${styles.arrowLeft}`} onClick={() => pan(-1)} aria-label="Look left">
+          ‹
+        </button>
+      )}
+      {more.right && (
+        <button className={`${styles.arrow} ${styles.arrowRight}`} onClick={() => pan(1)} aria-label="Look right">
+          ›
+        </button>
+      )}
 
       <div className={styles.title}>
         <h1>Studia Medio</h1>

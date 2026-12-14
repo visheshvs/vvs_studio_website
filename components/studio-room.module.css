@@ -31,6 +31,11 @@
 .B .spot[data-up='true'] .tag { top: auto; bottom: calc(100% + 6px); }
 .B .tag strong { font-size: 1.7rem; font-weight: 400; }
 
+.arrow { position: absolute; z-index: 20; top: 50%; width: 44px; height: 44px; margin-top: -22px; display: flex; align-items: center; justify-content: center; padding-bottom: 4px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(20, 17, 14, 0.5); color: #f5ead8; font: 300 28px/1 Georgia, serif; cursor: pointer; backdrop-filter: blur(8px); transition: background 0.2s; }
+.arrow:hover { background: rgba(20, 17, 14, 0.8); }
+.arrowLeft { left: 12px; }
+.arrowRight { right: 12px; }
+
 .title { position: absolute; left: 0; right: 0; bottom: 4.5rem; text-align: center; color: #fff; pointer-events: none; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); font-family: var(--font-lora), Georgia, serif; }
 .title h1 { font-size: 1.25rem; margin: 0; }
 .title p { font-size: 0.9rem; margin: 0; }
