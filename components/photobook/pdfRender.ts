@@ -1,11 +1,11 @@
-// Draws pages at print resolution from the full-resolution originals.
+// Draws pages for the PDF from the full-resolution originals.
 import { visibleElements, type Element, type Photobook, type TextElement } from '@/lib/photobook/model';
-import { buildPdf, extendIntoBleed, PRINTER, type PdfPage } from '@/lib/photobook/print';
+import { buildPdf, DPI, type PdfPage } from '@/lib/photobook/export';
 import { fontCss } from './PageView';
 
 type Rect = { x: number; y: number; w: number; h: number }; // pixels
 
-const px = (inches: number) => Math.round(inches * PRINTER.dpi);
+const px = (inches: number) => Math.round(inches * DPI);
 
 // Canvas cannot read CSS variables, so ask the page what each font resolves to.
 function fontFamily(id: string, host: HTMLElement) {
@@ -74,12 +74,10 @@ async function drawText(context: CanvasRenderingContext2D, e: TextElement, box: 
 
 type Job = { book: Photobook; originals: string; host: HTMLElement };
 
-// `trim` is where the finished page sits on the canvas.
-async function drawElements(context: CanvasRenderingContext2D, job: Job, elements: Element[], trim: Rect, bleedEdges: { x: number; y: number }) {
-  for (const raw of elements) {
-    const e = extendIntoBleed(raw, bleedEdges.x / trim.w, bleedEdges.y / trim.h);
-    const box = { x: trim.x + e.x * trim.w, y: trim.y + e.y * trim.h, w: e.w * trim.w, h: e.h * trim.h };
-    if (e.type === 'text') await drawText(context, e, box, trim.h, fontFamily(e.font, job.host));
+async function drawElements(context: CanvasRenderingContext2D, job: Job, elements: Element[], page: Rect) {
+  for (const e of elements) {
+    const box = { x: e.x * page.w, y: e.y * page.h, w: e.w * page.w, h: e.h * page.h };
+    if (e.type === 'text') await drawText(context, e, box, page.h, fontFamily(e.font, job.host));
     else {
       const photo = job.book.photos.find((p) => p.id === e.photoId);
       if (photo) await drawPhoto(context, `${job.originals}/${photo.original}`, box, e.focusX, e.focusY);
@@ -101,66 +99,23 @@ async function toPage(canvas: HTMLCanvasElement, widthIn: number, heightIn: numb
   return { jpeg: new Uint8Array(await blob.arrayBuffer()), pixelWidth: canvas.width, pixelHeight: canvas.height, widthIn, heightIn };
 }
 
-export async function insidePdf(job: Job, progress: (note: string) => void) {
-  const { w, h } = job.book.shape;
-  const bleed = PRINTER.bleed;
-  const pages: PdfPage[] = [];
-  for (const [i, page] of job.book.pages.entries()) {
-    progress(`Drawing page ${i + 1} of ${job.book.pages.length}…`);
-    const { canvas, context } = blank(w + 2 * bleed, h + 2 * bleed);
-    context.fillStyle = page.background;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    const trim = { x: px(bleed), y: px(bleed), w: px(w), h: px(h) };
-    await drawElements(context, job, visibleElements(job.book.pages, i), trim, { x: px(bleed), y: px(bleed) });
-    pages.push(await toPage(canvas, w + 2 * bleed, h + 2 * bleed));
-  }
-  return buildPdf(pages, bleed);
-}
-
-// One sheet: back cover, spine, front cover.
-export async function coverPdf(job: Job, spine: number, progress: (note: string) => void) {
-  progress('Drawing the cover…');
+// Front cover, the inside pages, then the back cover, each at the book's page shape.
+export async function bookPdf(job: Job, progress: (note: string) => void) {
   const { book } = job;
   const { w, h } = book.shape;
-  const bleed = PRINTER.bleed;
-  const width = 2 * w + spine + 2 * bleed;
-  const height = h + 2 * bleed;
-  const { canvas, context } = blank(width, height);
-  const b = px(bleed);
-  const frontX = px(bleed + w + spine);
-  const panels = [
-    { page: book.back, from: 0, to: px(bleed + w), x: b },
-    { page: book.front, from: frontX, to: canvas.width, x: frontX },
+  const sides = [
+    { ...book.front, elements: book.front.elements },
+    ...book.pages.map((page, i) => ({ ...page, elements: visibleElements(book.pages, i) })),
+    { ...book.back, elements: book.back.elements },
   ];
-  for (const panel of panels) {
-    context.save();
-    context.beginPath();
-    context.rect(panel.from, 0, panel.to - panel.from, canvas.height);
-    context.clip();
-    context.fillStyle = panel.page.background;
-    context.fillRect(panel.from, 0, panel.to - panel.from, canvas.height);
-    // Photos on the spine side stop at the fold; the clip trims any excess.
-    await drawElements(context, job, panel.page.elements, { x: panel.x, y: b, w: px(w), h: px(h) }, { x: b, y: b });
-    context.restore();
+  const pages: PdfPage[] = [];
+  for (const [i, side] of sides.entries()) {
+    progress(`Drawing page ${i + 1} of ${sides.length}…`);
+    const { canvas, context } = blank(w, h);
+    context.fillStyle = side.background;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    await drawElements(context, job, side.elements, { x: 0, y: 0, w: canvas.width, h: canvas.height });
+    pages.push(await toPage(canvas, w, h));
   }
-
-  const spineFrom = px(bleed + w);
-  const spineWide = frontX - spineFrom;
-  context.fillStyle = book.spine.background;
-  context.fillRect(spineFrom, 0, spineWide, canvas.height);
-  if (book.spine.text) {
-    const family = fontFamily(book.spine.font, job.host);
-    const size = spineWide * 0.7;
-    await document.fonts.load(`${size}px ${family}`, book.spine.text);
-    context.save();
-    context.translate(spineFrom + spineWide / 2, canvas.height / 2);
-    context.rotate(Math.PI / 2);
-    context.font = `${size}px ${family}`;
-    context.fillStyle = book.spine.color;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillText(book.spine.text, 0, 0);
-    context.restore();
-  }
-  return buildPdf([await toPage(canvas, width, height)], bleed);
+  return buildPdf(pages);
 }

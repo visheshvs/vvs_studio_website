@@ -1,9 +1,12 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Photobook } from '@/lib/photobook/model';
 
-export default function PublishButtons({ book, initial }: { book: Photobook; initial: string | null }) {
+// With `saved`, the server publishes the draft on disk instead of what this page holds.
+export default function PublishButtons({ book, initial, saved }: { book: Photobook; initial: string | null; saved?: boolean }) {
+  const router = useRouter();
   const [publishedAt, setPublishedAt] = useState(initial);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -13,10 +16,11 @@ export default function PublishButtons({ book, initial }: { book: Photobook; ini
     setBusy(true);
     setNote('Working…');
     try {
-      const res = await fetch(`/api/photobooks/${book.slug}/publish`, { method, body: method === 'POST' ? JSON.stringify(book) : undefined });
+      const res = await fetch(`/api/photobooks/${book.slug}/publish`, { method, body: method === 'POST' && !saved ? JSON.stringify(book) : undefined });
       if (!res.ok) return setNote(await res.text());
       setPublishedAt((await res.json()).publishedAt);
       setNote(done);
+      router.refresh();
     } catch {
       setNote('Could not reach the site on your Mac');
     } finally {

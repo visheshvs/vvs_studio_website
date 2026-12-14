@@ -7,7 +7,7 @@ The personal studio website and the things it holds.
 ### Photobooks
 
 **Photobook**:
-A designed sequence of pages holding photos and text, made to be both read on screen and printed.
+A designed sequence of pages holding photos and text, made to be read on screen and exportable as a PDF.
 _Avoid_: Album, gallery, zine
 
 **Shelf**:

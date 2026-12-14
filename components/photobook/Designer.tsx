@@ -8,7 +8,7 @@ import {
 } from '@/lib/photobook/model';
 import { ElementView, PageView, SpineView, type Side } from './PageView';
 import Inspector from './Inspector';
-import PrintExport from './PrintExport';
+import PdfExport from './PdfExport';
 import PublishButtons from './PublishButtons';
 import ShapePicker from './ShapePicker';
 import { useDraft } from './useDraft';
@@ -256,7 +256,7 @@ export default function Designer({ initial, publishedAt }: { initial: Photobook;
         <button onClick={() => addElement(newPhoto({ x: 0.2, y: 0.2, w: 0.6, h: 0.6 }))}>Add frame</button>
         <span className={styles.save} data-bad={save === 'offline' || save === 'failed'}>{SAVE_TEXT[save]}</span>
         <Link href={`/photobooks/${book.slug}`} target="_blank">Preview ↗</Link>
-        <PrintExport book={book} />
+        <PdfExport book={book} />
         <PublishButtons book={book} initial={publishedAt} />
       </header>
 

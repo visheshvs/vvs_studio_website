@@ -51,3 +51,10 @@
 .dialog > * { margin-bottom: 0.75rem !important; }
 .dialog ul { padding-left: 1rem; list-style: disc; max-height: 12rem; overflow-y: auto; color: #b45309; }
 .dialog div { display: flex; gap: 0.5rem; }
+.links, .books li > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.home a { color: inherit; }
+.books { list-style: none; padding: 0; max-width: 52rem; }
+.books li { background: #fafaf9; border: 1px solid #d6d3d1; border-radius: 10px; padding: 1rem 1.25rem; margin-top: 1rem; }
+.books h2 { font-size: 1.1rem; margin: 0; }
+.books p { font-size: 0.8125rem; margin: 0.25rem 0 0.5rem; }
+.books em { color: #b45309; }
