@@ -18,7 +18,7 @@ export default function NotFound() {
         <div className="absolute inset-0 bg-black/40" />
       </div>
 
-      <div className="absolute top-6 left-6 z-20">
+      <div className="fixed top-6 left-6 z-20">
         <Link
           href="/"
           className="inline-flex items-center gap-2 px-4 py-2 bg-white/90 hover:bg-white text-stone-800 rounded-lg shadow-lg transition-all duration-300 hover:shadow-xl hover:scale-105 backdrop-blur-sm no-underline text-sm font-medium"

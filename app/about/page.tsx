@@ -28,7 +28,7 @@ export default function AboutPage() {
 
       <Link
         href="/"
-        className="absolute top-6 left-6 inline-flex items-center gap-2 px-4 py-2 bg-white/90 hover:bg-white text-stone-800 rounded-lg shadow-lg no-underline text-sm font-medium"
+        className="fixed top-6 left-6 z-20 inline-flex items-center gap-2 px-4 py-2 bg-white/90 hover:bg-white text-stone-800 rounded-lg shadow-lg no-underline text-sm font-medium"
       >
         ← Step Back
       </Link>
