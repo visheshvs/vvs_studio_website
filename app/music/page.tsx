@@ -9,7 +9,7 @@ export default async function Music() {
   return (
     <main className="relative min-h-screen w-full overflow-hidden">
       {/* Closeup Music Background */}
-      <div className="absolute inset-0 z-0">
+      <div className="fixed inset-0 z-0">
         <img
           src="https://media.visheshvs.com/site/backgrounds/music.jpg"
           alt="Music closeup"

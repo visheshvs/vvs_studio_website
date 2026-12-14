@@ -43,7 +43,7 @@ export default function MovingImages() {
   return (
     <main className="relative min-h-screen w-full overflow-hidden">
       {/* Background Image */}
-      <div className="absolute inset-0 z-0">
+      <div className="fixed inset-0 z-0">
         <img
           src="https://media.visheshvs.com/site/backgrounds/moving-images.png"
           alt="Moving Images background"

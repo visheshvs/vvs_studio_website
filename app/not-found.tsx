@@ -9,7 +9,7 @@ const magritteScript = Playwrite_FR_Trad({
 export default function NotFound() {
   return (
     <main className="relative min-h-screen w-full overflow-hidden">
-      <div className="absolute inset-0 z-0">
+      <div className="fixed inset-0 z-0">
         <img
           src="https://media.visheshvs.com/site/backgrounds/studio-2.jpg"
           alt="Studia Medio space"

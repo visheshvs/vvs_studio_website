@@ -5,7 +5,7 @@ export default function Projects() {
   return (
     <main className="relative min-h-screen w-full overflow-hidden">
       {/* Closeup Projects Background */}
-      <div className="absolute inset-0 z-0">
+      <div className="fixed inset-0 z-0">
         <img
           src="https://media.visheshvs.com/site/backgrounds/projects.jpg"
           alt="Projects closeup"
