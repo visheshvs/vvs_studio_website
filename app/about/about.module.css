@@ -31,7 +31,7 @@
 .sign { text-align: right; font-style: italic; font-size: 1.15rem; margin: 2rem 0 0; }
 
 @media (min-width: 48rem) {
-  .page { padding: 3rem 3rem 3.5rem 2.5rem; }
+  .page { max-width: 52rem; padding: 3rem 3.5rem 3.5rem 3rem; }
   .inner { padding-left: 2rem; }
 }
 
