@@ -1,0 +1,193 @@
+{
+  "slug": "proof-of-concept",
+  "title": "Proof of Concept",
+  "shape": {
+    "w": 12,
+    "h": 9
+  },
+  "front": {
+    "id": "15dmk0mf",
+    "background": "#f4f1ea",
+    "elements": [
+      {
+        "id": "5w80tzte",
+        "type": "text",
+        "x": 0.15,
+        "y": 0.42,
+        "w": 0.7,
+        "h": 0.16,
+        "text": "Proof of Concept",
+        "font": "lora",
+        "size": 0.08,
+        "color": "#1c1917",
+        "align": "center",
+        "lineHeight": 1.3,
+        "letterSpacing": 0
+      },
+      {
+        "id": "1bofeumr",
+        "type": "text",
+        "x": 0.1499999999999999,
+        "y": 0.58,
+        "w": 0.7,
+        "h": 0.16,
+        "text": "Still making the photobooks. \nWhile I publish them, here's one for testing.",
+        "font": "garamond",
+        "size": 0.043209876543209874,
+        "color": "#1c1917",
+        "align": "center",
+        "lineHeight": 1.3,
+        "letterSpacing": 0
+      }
+    ]
+  },
+  "back": {
+    "id": "lt6wa6iz",
+    "background": "#f4f1ea",
+    "elements": []
+  },
+  "spine": {
+    "text": "Proof of Concept",
+    "font": "lora",
+    "color": "#1c1917",
+    "background": "#f4f1ea"
+  },
+  "pages": [
+    {
+      "id": "14rmc4dt",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "mfs7iod7",
+          "type": "photo",
+          "photoId": "o0u0eqgn",
+          "x": 0.15000000000000002,
+          "y": 0.1873037730652713,
+          "w": 0.7,
+          "h": 0.6253924538694574,
+          "focusX": 0.5,
+          "focusY": 0.5
+        }
+      ]
+    },
+    {
+      "id": "dbz8cxmj",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "ri6li13p",
+          "type": "photo",
+          "photoId": "o4hw91jb",
+          "x": 0.06,
+          "y": 0.06,
+          "w": 0.3517832553015698,
+          "h": 0.7,
+          "focusX": 0.5,
+          "focusY": 0.5
+        },
+        {
+          "id": "0b4jt8vx",
+          "type": "photo",
+          "photoId": "vfvzee3c",
+          "x": 0.5882167446984301,
+          "y": 0.24,
+          "w": 0.3517832553015698,
+          "h": 0.7,
+          "focusX": 0.5,
+          "focusY": 0.5
+        }
+      ]
+    },
+    {
+      "id": "0agfr19h",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "eibgiso5",
+          "type": "photo",
+          "photoId": "r0wlo63h",
+          "x": 0.5882167446984301,
+          "y": 0.24,
+          "w": 0.3517832553015698,
+          "h": 0.7,
+          "focusX": 0.5,
+          "focusY": 0.5
+        },
+        {
+          "id": "ntik0rpc",
+          "type": "photo",
+          "photoId": "tqly9ru2",
+          "x": 0.06000000000000005,
+          "y": 0.06,
+          "w": 0.3517832553015698,
+          "h": 0.7,
+          "focusX": 0.5,
+          "focusY": 0.5
+        }
+      ]
+    },
+    {
+      "id": "jxnvzqem",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "catkjz1w",
+          "type": "photo",
+          "photoId": "op7o45qm",
+          "x": 0.15000000000000002,
+          "y": 0.1873037730652713,
+          "w": 0.7,
+          "h": 0.6253924538694574,
+          "focusX": 0.5,
+          "focusY": 0.5
+        }
+      ]
+    }
+  ],
+  "photos": [
+    {
+      "id": "o0u0eqgn",
+      "name": "",
+      "width": 3631,
+      "height": 2433,
+      "original": ""
+    },
+    {
+      "id": "o4hw91jb",
+      "name": "",
+      "width": 2433,
+      "height": 3631,
+      "original": ""
+    },
+    {
+      "id": "vfvzee3c",
+      "name": "",
+      "width": 2433,
+      "height": 3631,
+      "original": ""
+    },
+    {
+      "id": "tqly9ru2",
+      "name": "",
+      "width": 2433,
+      "height": 3631,
+      "original": ""
+    },
+    {
+      "id": "op7o45qm",
+      "name": "",
+      "width": 3631,
+      "height": 2433,
+      "original": ""
+    },
+    {
+      "id": "r0wlo63h",
+      "name": "",
+      "width": 2433,
+      "height": 3631,
+      "original": ""
+    }
+  ],
+  "checkPages": [],
+  "updatedAt": "2026-12-14T07:16:16.778Z"
+}

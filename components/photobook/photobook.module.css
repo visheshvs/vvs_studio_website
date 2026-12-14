@@ -1,0 +1,54 @@
+.reader {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: #1c1917;
+  color: #e7e5e4;
+  font-family: var(--font-inter), sans-serif;
+}
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; font-size: 0.875rem; }
+.bar a { color: inherit; text-decoration: none; }
+.bar button { padding: 0.25rem 0.75rem; border: 1px solid #57534e; border-radius: 6px; }
+.bar button:disabled { opacity: 0.35; }
+.tools { display: flex; gap: 0.5rem; }
+.stage { flex: 1; min-height: 0; margin: 0.5rem 1.5rem; container-type: size; display: flex; align-items: center; justify-content: center; touch-action: pan-y; user-select: none; }
+.single { position: relative; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); color: #1c1917; line-height: 1.3; }
+.spread { position: relative; perspective: 2500px; color: #1c1917; line-height: 1.3; transition: transform 1.1s ease-in-out; }
+.under { position: absolute; top: 0; bottom: 0; border-radius: 6px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), 0 3px 8px rgba(0, 0, 0, 0.5); }
+.half { position: absolute; top: 0; bottom: 0; width: 50%; }
+/* Hard covers: rounded outer corners and a bevelled board edge. */
+.hard, .board { position: absolute; inset: 0; overflow: hidden; }
+.hard::after, .board::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 2px rgba(0, 0, 0, 0.28); }
+.board::after { box-shadow: inset 0 0 0 100vmax rgba(0, 0, 0, 0.14), inset 0 -2px 2px rgba(0, 0, 0, 0.3); z-index: 0; }
+.hardLeft { border-radius: 6px 0 0 6px; }
+.hardRight { border-radius: 0 6px 6px 0; }
+.sheet { position: absolute; z-index: 1; overflow: hidden; box-shadow: 0 0 2px rgba(0, 0, 0, 0.45); }
+/* The groove where a cover bends away from its spine. */
+.hinge { position: absolute; top: 0; bottom: 0; width: 7%; pointer-events: none; }
+.hardRight .hinge { left: 0; background: linear-gradient(to right, rgba(0, 0, 0, 0.25), rgba(255, 255, 255, 0.12) 20%, transparent 45%, rgba(0, 0, 0, 0.2) 70%, rgba(255, 255, 255, 0.14) 80%, transparent); }
+.hardLeft .hinge { right: 0; background: linear-gradient(to left, rgba(0, 0, 0, 0.25), rgba(255, 255, 255, 0.12) 20%, transparent 45%, rgba(0, 0, 0, 0.2) 70%, rgba(255, 255, 255, 0.14) 80%, transparent); }
+.left { left: 0; }
+.right { left: 50%; }
+.gutterLeft, .gutterRight { position: absolute; top: 0; bottom: 0; width: 9%; pointer-events: none; }
+.gutterLeft { right: 0; background: linear-gradient(to left, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.07) 35%, transparent); }
+.gutterRight { left: 0; background: linear-gradient(to right, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.07) 35%, transparent); }
+.cast { position: absolute; top: 0; bottom: 0; width: 50%; opacity: 0; pointer-events: none; }
+.castRight { left: 50%; background: linear-gradient(to right, rgba(0, 0, 0, 0.35), transparent 85%); }
+.castLeft { left: 0; background: linear-gradient(to left, rgba(0, 0, 0, 0.35), transparent 85%); }
+.leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; transform: translateZ(0.1px); z-index: 2; pointer-events: none; }
+.strip { position: absolute; top: 0; bottom: 0; transform-style: preserve-3d; }
+.turnForward { left: 50%; }
+.turnForward .strip { left: 0; width: 100%; transform-origin: left center; }
+.turnForward .strip .strip { left: 100%; }
+.turnBack { left: 0; }
+.turnBack .strip { right: 0; width: 100%; transform-origin: right center; }
+.turnBack .strip .strip { right: 100%; }
+/* A hair wider than its strip, to hide the seams. */
+.face { position: absolute; top: 0; bottom: 0; left: -0.5px; right: -0.5px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.reverse { transform: rotateY(180deg); }
+.slice { position: absolute; top: 0; bottom: 0; }
+.shade { position: absolute; inset: 0; }
+.turnForward .shade { background: linear-gradient(to right, rgba(0, 0, 0, var(--near)), rgba(0, 0, 0, var(--far))); }
+.turnBack .shade, .turnForward .shadeReverse { background: linear-gradient(to left, rgba(0, 0, 0, var(--near)), rgba(0, 0, 0, var(--far))); }
+.turnBack .shadeReverse { background: linear-gradient(to right, rgba(0, 0, 0, var(--near)), rgba(0, 0, 0, var(--far))); }
+

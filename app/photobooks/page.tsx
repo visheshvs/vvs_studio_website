@@ -1,6 +1,26 @@
 import Link from 'next/link';
+import Shelf from '@/components/photobook/Shelf';
+import { bookFonts } from '@/lib/photobook/fonts';
+import { publicPhotoBase } from '@/lib/photobook/model';
+import { listDrafts, listPublished } from '@/lib/photobook/store';
 
-export default function Photobooks() {
+// Drafts show only while running on the Mac. With nothing to show, visitors see "Coming Soon".
+export default async function Photobooks() {
+  const drafts = process.env.NODE_ENV === 'development' ? await listDrafts() : [];
+  const published = await listPublished();
+  const items = [
+    ...drafts.map((book) => ({ book, draft: true, photoBase: `/api/photobooks/${book.slug}/photos` })),
+    ...published.filter((p) => !drafts.some((d) => d.slug === p.slug)).map((book) => ({ book, draft: false, photoBase: publicPhotoBase(book.slug) })),
+  ];
+
+  if (items.length > 0) {
+    return (
+      <div className={bookFonts}>
+        <Shelf items={items} />
+      </div>
+    );
+  }
+
   return (
     <main className="relative min-h-screen w-full overflow-hidden">
       {/* Closeup Photobooks Background */}

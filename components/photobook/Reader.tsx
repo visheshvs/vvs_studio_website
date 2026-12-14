@@ -1,0 +1,185 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Photobook } from '@/lib/photobook/model';
+import { spreads } from '@/lib/photobook/model';
+import { PageView, type Side } from './PageView';
+import TurningLeaf from './TurningLeaf';
+import styles from './photobook.module.css';
+
+export default function Reader({ book, photoBase }: { book: Photobook; photoBase: string }) {
+  const root = useRef<HTMLElement>(null);
+  const [single, setSingle] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [turn, setTurn] = useState<{ from: number; to: number } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [canFill, setCanFill] = useState(false);
+  const swipeFrom = useRef<number | null>(null);
+
+  useEffect(() => {
+    const narrow = window.matchMedia('(max-width: 767px)');
+    const update = () => {
+      setSingle(narrow.matches);
+      setIndex(0);
+      setTurn(null);
+    };
+    update();
+    setCanFill(document.fullscreenEnabled);
+    narrow.addEventListener('change', update);
+    return () => narrow.removeEventListener('change', update);
+  }, []);
+
+  // Closed front, the open spreads, closed back. The blank halves are the insides of the covers.
+  const open = spreads(book.pages.length).map(([l, r]) => [l ?? 'inside', r ?? 'inside'] as [Side, Side]);
+  const views: [Side, Side][] = [[null, 'front'], ...open, ['back', null]];
+  const singles: Side[] = ['front', ...book.pages.map((_, i) => i), 'back'];
+  const count = single ? singles.length : views.length;
+
+  const go = useCallback(
+    (step: number) => {
+      if (turn) return;
+      const to = Math.min(count - 1, Math.max(0, index + step));
+      if (to === index) return;
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (single || calm) setIndex(to);
+      else setTurn({ from: index, to });
+    },
+    [turn, count, index, single],
+  );
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') go(1);
+      if (event.key === 'ArrowLeft') go(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [go]);
+
+  // Hard covers are a little larger than the pages, on the three outer edges.
+  const overhang = book.shape.h * 0.018;
+  const slotW = book.shape.w + overhang;
+  const slotH = book.shape.h + 2 * overhang;
+  const ratio = slotW / slotH;
+  const inY = `${(overhang / slotH) * 100}%`;
+  const inX = `${(overhang / slotW) * 100}%`;
+  const page = (side: Side) => <PageView book={book} side={side} photoBase={photoBase} />;
+
+  const forward = turn ? turn.to > turn.from : true;
+  const from = views[turn?.from ?? index] ?? views[0];
+  const to = views[turn?.to ?? index] ?? views[0];
+  // While a leaf turns, what lies under it is what it uncovers or has not covered yet.
+  const left = turn ? (forward ? from[0] : to[0]) : from[0];
+  const right = turn ? (forward ? to[1] : from[1]) : from[1];
+  // The covers themselves turn when going into or out of a closed book.
+  const rigid = turn !== null && [turn.from, turn.to].some((i) => i === 0 || i === views.length - 1);
+  // A closed book sits in the middle of the stage.
+  const settled = turn?.to ?? index;
+  const shift = settled === 0 ? '-25%' : settled === views.length - 1 ? '25%' : '0%';
+  const board = (onLeft: boolean) => (onLeft ? book.front.background : book.back.background);
+
+  // A paper page. Its shading by the spine belongs to the sheet, so it travels with a turn.
+  const paper = (side: Side, onLeft: boolean) => (
+    <>
+      {page(side)}
+      <div className={onLeft ? styles.gutterLeft : styles.gutterRight} />
+    </>
+  );
+  const hard = (side: Side, onLeft: boolean) => (
+    <div className={`${styles.hard} ${onLeft ? styles.hardLeft : styles.hardRight}`}>
+      {page(side)}
+      <div className={side === 'inside' ? (onLeft ? styles.gutterLeft : styles.gutterRight) : styles.hinge} />
+    </div>
+  );
+  const half = (side: Side, onLeft: boolean) => {
+    if (side === null) return null;
+    const isPage = typeof side === 'number';
+    return (
+      <div className={`${styles.half} ${onLeft ? styles.left : styles.right}`}>
+        {isPage ? (
+          <div className={`${styles.board} ${onLeft ? styles.hardLeft : styles.hardRight}`} style={{ background: board(onLeft) }}>
+            <div className={styles.sheet} style={{ top: inY, bottom: inY, left: onLeft ? inX : 0, right: onLeft ? 0 : inX }}>{paper(side, onLeft)}</div>
+          </div>
+        ) : (
+          hard(side, onLeft)
+        )}
+      </div>
+    );
+  };
+
+  // The turning leaf is a whole cover, or just the page inside the cover's edge.
+  const leafBox = rigid
+    ? { top: 0, bottom: 0, width: '50%', left: forward ? '50%' : '0%' }
+    : (() => {
+        const width = (book.shape.w / slotW) * 50;
+        return { top: inY, bottom: inY, width: `${width}%`, left: forward ? '50%' : `${50 - width}%` };
+      })();
+  const face = (side: Side, onLeft: boolean) => (side === null ? null : rigid ? hard(side, onLeft) : paper(side, onLeft));
+
+  return (
+    <main ref={root} className={styles.reader}>
+      <header className={styles.bar}>
+        <Link href="/photobooks">← Shelf</Link>
+        <span>{book.title}</span>
+        <span className={styles.tools}>
+          <button onClick={() => navigator.clipboard.writeText(window.location.href).then(() => setCopied(true))}>{copied ? 'Link copied' : 'Copy link'}</button>
+          {canFill && (
+            <button onClick={() => (document.fullscreenElement ? document.exitFullscreen() : root.current?.requestFullscreen())}>Full screen</button>
+          )}
+        </span>
+      </header>
+
+      <div
+        className={styles.stage}
+        onPointerDown={(e) => (swipeFrom.current = e.clientX)}
+        onPointerUp={(e) => {
+          if (swipeFrom.current === null) return;
+          const moved = e.clientX - swipeFrom.current;
+          swipeFrom.current = null;
+          if (Math.abs(moved) > 40) go(moved < 0 ? 1 : -1);
+          else {
+            const box = e.currentTarget.getBoundingClientRect();
+            go(e.clientX > box.left + box.width / 2 ? 1 : -1);
+          }
+        }}
+      >
+        {single ? (
+          <div className={styles.single} style={{ aspectRatio: ratio, width: `min(100cqw, ${ratio * 100}cqh)` }}>
+            {singles[index] === 'front' || singles[index] === 'back' ? hard(singles[index], false) : page(singles[index] ?? 'front')}
+          </div>
+        ) : (
+          <div className={styles.spread} style={{ aspectRatio: ratio * 2, width: `min(100cqw, ${ratio * 200}cqh)`, transform: `translateX(${shift})` }}>
+            {/* One shadow under the whole book, so no page ever casts onto its neighbour. */}
+            <div className={styles.under} style={{ left: left === null ? '50%' : 0, right: right === null ? '50%' : 0 }} />
+            {half(left, true)}
+            {half(right, false)}
+            {turn && (
+              <>
+                {(forward ? right : left) !== null && <div data-shadow className={`${styles.cast} ${forward ? styles.castRight : styles.castLeft}`} />}
+                <TurningLeaf
+                  key={`${turn.from}-${turn.to}`}
+                  forward={forward}
+                  rigid={rigid}
+                  style={leafBox}
+                  front={face(forward ? from[1] : from[0], !forward)}
+                  back={face(forward ? to[0] : to[1], forward)}
+                  onDone={() => {
+                    setIndex(turn.to);
+                    setTurn(null);
+                  }}
+                />
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      <footer className={styles.bar}>
+        <button onClick={() => go(-1)} disabled={index === 0}>Previous</button>
+        <span>{index + 1} / {count}</span>
+        <button onClick={() => go(1)} disabled={index >= count - 1}>Next</button>
+      </footer>
+    </main>
+  );
+}
