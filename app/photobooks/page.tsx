@@ -1,6 +1,33 @@
 import Link from 'next/link';
+import { PageView } from '@/components/photobook/PageView';
+import styles from '@/components/photobook/photobook.module.css';
+import { bookFonts } from '@/lib/photobook/fonts';
+import { listDrafts, listPublished } from '@/lib/photobook/store';
 
-export default function Photobooks() {
+// Drafts show only while running on the Mac. With nothing to show, visitors see "Coming Soon".
+export default async function Photobooks() {
+  const local = process.env.NODE_ENV === 'development';
+  const books = local ? await listDrafts() : await listPublished();
+
+  // The published site has no book pages until stage 2.
+  if (local && books.length > 0) {
+    return (
+      <main className={`${styles.shelf} ${bookFonts}`}>
+        <Link href="/" className="fixed top-6 left-6 text-sm text-stone-300 no-underline">← Step Back</Link>
+        <div className={styles.shelfGrid}>
+          {books.map((book) => (
+            <Link key={book.slug} href={`/photobooks/${book.slug}`} className={styles.shelfBook}>
+              <div className={styles.cover} style={{ aspectRatio: book.shape.w / book.shape.h }}>
+                <PageView book={book} side="front" photoBase={`/api/photobooks/${book.slug}/photos`} />
+              </div>
+              {book.title} · Draft
+            </Link>
+          ))}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="relative min-h-screen w-full overflow-hidden">
       {/* Closeup Photobooks Background */}

@@ -1,0 +1,35 @@
+.reader {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: #1c1917;
+  color: #e7e5e4;
+  font-family: var(--font-inter), sans-serif;
+}
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; font-size: 0.875rem; }
+.bar a { color: inherit; text-decoration: none; }
+.bar button { padding: 0.25rem 0.75rem; border: 1px solid #57534e; border-radius: 6px; }
+.bar button:disabled { opacity: 0.35; }
+.tools { display: flex; gap: 0.5rem; }
+.stage { flex: 1; min-height: 0; margin: 0.5rem 1.5rem; container-type: size; display: flex; align-items: center; justify-content: center; touch-action: pan-y; user-select: none; }
+.single { box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); color: #1c1917; line-height: 1.3; }
+.spread { position: relative; perspective: 2500px; color: #1c1917; }
+.half { position: absolute; top: 0; bottom: 0; width: 50%; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+.left { left: 0; }
+.right { left: 50%; }
+.half::after { content: ''; position: absolute; top: 0; bottom: 0; width: 4%; pointer-events: none; }
+.left::after { right: 0; background: linear-gradient(to left, rgba(0, 0, 0, 0.18), transparent); }
+.right::after { left: 0; background: linear-gradient(to right, rgba(0, 0, 0, 0.18), transparent); }
+.leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; z-index: 2; }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.reverse { transform: rotateY(180deg); }
+.turnForward { left: 50%; transform-origin: left center; animation: forward 0.8s ease-in-out forwards; }
+.turnBack { left: 0; transform-origin: right center; animation: back 0.8s ease-in-out forwards; }
+@keyframes forward { to { transform: rotateY(-180deg); } }
+@keyframes back { to { transform: rotateY(180deg); } }
+
+.shelf { min-height: 100dvh; background: #1c1917; color: #e7e5e4; padding: 6rem 1.5rem 3rem; }
+.shelfGrid { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 2.5rem; max-width: 70rem; margin: 0 auto; }
+.shelfBook { width: 16rem; color: inherit; text-decoration: none; text-align: center; font-size: 0.875rem; }
+.cover { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); margin-bottom: 0.75rem; transition: transform 0.2s; color: #1c1917; line-height: 1.3; }
+.shelfBook:hover .cover { transform: translateY(-4px); }

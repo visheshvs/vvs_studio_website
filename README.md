@@ -21,6 +21,16 @@ Studio is not a portfolio or a feed—it's a place built from real photographs o
 - **Music**: Coming soon page with immersive background
 - **Automatic Deployment**: GitHub Actions workflow for static site generation
 
+## Photobooks
+
+Run `npm run dev`, then open `http://localhost:3000/designer` to design a photobook. The Designer exists only on this Mac and is left out of the live site.
+
+- Drafts, original photos and web copies are kept in `photobook-drafts/`, which git ignores.
+- To back drafts and originals up to the private R2 bucket, fill in the `R2_` values from `.env.example` in `.env.local` and restart `npm run dev`.
+- `npm test` checks the photobook layout rules.
+
+Publishing and print export are not built yet.
+
 ## Tech Stack
 
 - Next.js 15 (App Router with Static Export)
