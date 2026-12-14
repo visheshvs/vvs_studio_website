@@ -7,11 +7,11 @@ const PAPER_STRIPS = 14;
 const DURATION = 1100;
 const BEND = 26; // degrees each end of the sheet leads or trails the middle, at most
 
-type Props = { forward: boolean; rigid: boolean; front: ReactNode; back: ReactNode; style: CSSProperties; onDone: () => void };
+type Props = { forward: boolean; rigid: boolean; reverse?: boolean; front: ReactNode; back: ReactNode; style: CSSProperties; onDone: () => void };
 
 // A leaf turning over. A paper page is cut into hinged strips so that it curves:
 // the part at the spine leads and the outer edge trails. A hard cover stays flat.
-export default function TurningLeaf({ forward, rigid, front, back, style, onDone }: Props) {
+export default function TurningLeaf({ forward, rigid, reverse, front, back, style, onDone }: Props) {
   const STRIPS = rigid ? 1 : PAPER_STRIPS;
   const root = useRef<HTMLDivElement>(null);
   const done = useRef(onDone);
@@ -27,7 +27,8 @@ export default function TurningLeaf({ forward, rigid, front, back, style, onDone
     const draw = (now: number) => {
       start ||= now;
       const t = Math.min(1, (now - start) / DURATION);
-      const turned = 180 * (0.5 - Math.cos(Math.PI * t) / 2);
+      const eased = 0.5 - Math.cos(Math.PI * t) / 2;
+      const turned = 180 * (reverse ? 1 - eased : eased); // reverse lays the leaf back down
       const bend = (rigid ? 0 : BEND) * Math.sin((turned * Math.PI) / 180);
       const step = (2 * bend) / Math.max(1, STRIPS - 1);
       strips.forEach((strip, i) => {
@@ -44,7 +45,7 @@ export default function TurningLeaf({ forward, rigid, front, back, style, onDone
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [forward, rigid, STRIPS]);
+  }, [forward, rigid, reverse, STRIPS]);
 
   // Strip 0 is at the spine; each one is hinged to the one before it.
   const strip = (i: number): ReactNode => {

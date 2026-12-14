@@ -42,16 +42,17 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
       const to = Math.min(count - 1, Math.max(0, index + step));
       if (to === index) return;
       const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (single || calm) setIndex(to);
+      if (calm) setIndex(to);
       else setTurn({ from: index, to });
     },
-    [turn, count, index, single],
+    [turn, count, index],
   );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowRight') go(1);
-      if (event.key === 'ArrowLeft') go(-1);
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault(); // the arrows turn pages and never scroll
+      go(event.key === 'ArrowRight' ? 1 : -1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -117,6 +118,15 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
       })();
   const face = (side: Side, onLeft: boolean) => (side === null ? null : rigid ? hard(side, onLeft) : paper(side, onLeft));
 
+  // On a phone one page shows at a time: it lifts off to the left, or is laid back down.
+  const onward = turn !== null && turn.to > turn.from;
+  const whole = (i: number) => {
+    const side = singles[i] ?? 'front';
+    return side === 'front' || side === 'back' ? hard(side, false) : page(side);
+  };
+  const lone = turn ? (onward ? turn.to : turn.from) : index; // the page lying still
+  const moving = turn ? Math.min(turn.from, turn.to) : 0; // the page in the air
+
   return (
     <main ref={root} className={styles.reader}>
       <header className={styles.bar}>
@@ -146,7 +156,22 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
       >
         {single ? (
           <div className={styles.single} style={{ aspectRatio: ratio, width: `min(100cqw, ${ratio * 100}cqh)` }}>
-            {singles[index] === 'front' || singles[index] === 'back' ? hard(singles[index], false) : page(singles[index] ?? 'front')}
+            {whole(lone)}
+            {turn && (
+              <TurningLeaf
+                key={`${turn.from}-${turn.to}`}
+                forward
+                reverse={!onward}
+                rigid={singles[moving] === 'front'}
+                style={{ top: 0, bottom: 0, left: 0, width: '100%' }}
+                front={whole(moving)}
+                back={<div style={{ width: '100%', height: '100%', background: book.insideColor ?? book.front.background }} />}
+                onDone={() => {
+                  setIndex(turn.to);
+                  setTurn(null);
+                }}
+              />
+            )}
           </div>
         ) : (
           <div className={styles.spread} style={{ aspectRatio: ratio * 2, width: `min(100cqw, ${ratio * 200}cqh)`, transform: `translateX(${shift})` }}>
