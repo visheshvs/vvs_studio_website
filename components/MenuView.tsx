@@ -41,7 +41,7 @@ const menuItems: MenuItem[] = [
   {
     title: 'About',
     href: '/about',
-    image: 'https://media.visheshvs.com/about/headshot.png',
+    image: 'https://media.visheshvs.com/about/headshot.webp',
     description: 'Who I am/What this is',
   },
 ];
