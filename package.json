@@ -10,15 +10,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/visheshvs/vvs_studio_webstie.git"
+    "url": "git+https://github.com/visheshvs/vvs_studio_website.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/visheshvs/vvs_studio_webstie/issues"
+    "url": "https://github.com/visheshvs/vvs_studio_website/issues"
   },
-  "homepage": "https://github.com/visheshvs/vvs_studio_webstie#readme",
+  "homepage": "https://github.com/visheshvs/vvs_studio_website#readme",
   "description": "",
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",
