@@ -8,6 +8,7 @@ import {
 } from '@/lib/photobook/model';
 import { ElementView, PageView, SpineView, type Side } from './PageView';
 import Inspector from './Inspector';
+import PublishButtons from './PublishButtons';
 import ShapePicker from './ShapePicker';
 import { useDraft } from './useDraft';
 import { webCopy } from './webCopy';
@@ -26,7 +27,7 @@ const SAVE_TEXT = {
   offline: 'NOT SAVED: is the site still running?',
 };
 
-export default function Designer({ initial }: { initial: Photobook }) {
+export default function Designer({ initial, publishedAt }: { initial: Photobook; publishedAt: string | null }) {
   const { book, change, undo, canUndo, save } = useDraft(initial);
   const [view, setView] = useState(COVER);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -254,6 +255,7 @@ export default function Designer({ initial }: { initial: Photobook }) {
         <button onClick={() => addElement(newPhoto({ x: 0.2, y: 0.2, w: 0.6, h: 0.6 }))}>Add frame</button>
         <span className={styles.save} data-bad={save === 'offline' || save === 'failed'}>{SAVE_TEXT[save]}</span>
         <Link href={`/photobooks/${book.slug}`} target="_blank">Preview ↗</Link>
+        <PublishButtons book={book} initial={publishedAt} />
       </header>
 
       <aside className={styles.tray}>

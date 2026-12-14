@@ -1,9 +1,9 @@
 // Server only. Drafts live in photobook-drafts/ (outside git). Published designs
-// will live in content/photobooks/ (publishing comes in the next stage).
+// live in content/photobooks/, which is part of the public repo.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { isSlug, type Photobook } from './model.ts';
-import { putPrivate, r2Ready } from './r2.ts';
+import { isSlug, publishedDesign, type Photobook } from './model.ts';
+import { deletePublic, putPrivate, putPublic, r2Ready } from './r2.ts';
 
 const DRAFTS = path.join(process.cwd(), 'photobook-drafts');
 const PUBLISHED = path.join(process.cwd(), 'content', 'photobooks');
@@ -67,4 +67,31 @@ async function backUpOriginals(book: Photobook) {
     await putPrivate(`photobooks/${book.slug}/originals/${photo.original}`, data);
     await fs.writeFile(marker, '');
   }
+}
+
+export const readPublished = async (slug: string) => (isSlug(slug) ? readJson(path.join(PUBLISHED, `${slug}.json`)) : null);
+
+// Uploads the web copies first, so the design never points at a missing photo.
+export async function publish(book: Photobook): Promise<void> {
+  if (!r2Ready()) throw new Error('Cloudflare is not set up in .env.local');
+  const design = publishedDesign(book);
+  const before = await readPublished(book.slug);
+  for (const photo of design.photos) {
+    const data = await fs.readFile(path.join(bookDir(book.slug), 'web', `${photo.id}.jpg`));
+    await putPublic(`photobooks/${book.slug}/${photo.id}.jpg`, data);
+  }
+  await fs.mkdir(PUBLISHED, { recursive: true });
+  await fs.writeFile(path.join(PUBLISHED, `${book.slug}.json`), JSON.stringify(design, null, 2) + '\n');
+  // Photos taken out of the book since last time come off the public bucket.
+  const kept = new Set(design.photos.map((p) => p.id));
+  for (const photo of before?.photos ?? []) {
+    if (!kept.has(photo.id)) await deletePublic(`photobooks/${book.slug}/${photo.id}.jpg`);
+  }
+}
+
+export async function unpublish(slug: string): Promise<void> {
+  const book = await readPublished(slug);
+  if (!book) return;
+  for (const photo of book.photos) await deletePublic(`photobooks/${slug}/${photo.id}.jpg`);
+  await fs.rm(path.join(PUBLISHED, `${slug}.json`));
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyPreset, changeShape, newBook, newPage, newPhoto, newText, PRESETS, slugify, snap, spreads, visibleElements } from './model.ts';
+import { publishedDesign, applyPreset, changeShape, newBook, newPage, newPhoto, newText, PRESETS, slugify, snap, spreads, visibleElements } from './model.ts';
 
 test('page 1 sits alone on the right', () => {
   assert.deepEqual(spreads(4), [[null, 0], [1, 2], [3, null]]);
@@ -35,4 +35,11 @@ test('slugs and snapping', () => {
   assert.equal(slugify('  Proof of Concept! '), 'proof-of-concept');
   assert.deepEqual(snap(0.497, [0], [0.5], 0.01), { value: 0.5, guide: 0.5 });
   assert.equal(snap(0.4, [0], [0.5], 0.01).guide, null);
+});
+
+test('a published design holds only placed photos, without file names', () => {
+  const book = newBook('A', { w: 8, h: 8 });
+  book.photos = ['used', 'spare'].map((id) => ({ id, name: 'IMG.jpg', original: `${id}.jpg`, width: 1, height: 1 }));
+  book.pages[0].elements.push(newPhoto({ photoId: 'used' }));
+  assert.deepEqual(publishedDesign(book).photos, [{ id: 'used', name: '', original: '', width: 1, height: 1 }]);
 });

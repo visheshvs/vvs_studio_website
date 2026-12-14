@@ -171,3 +171,15 @@ export function updatePage(book: Photobook, id: string, edit: (page: Page) => Pa
   if (book.back.id === id) return { ...book, back: edit(book.back) };
   return { ...book, pages: book.pages.map((p) => (p.id === id ? edit(p) : p)) };
 }
+
+export const PUBLIC_MEDIA = 'https://media.visheshvs.com';
+export const publicPhotoBase = (slug: string) => `${PUBLIC_MEDIA}/photobooks/${slug}`;
+
+export const usedPhotoIds = (book: Photobook) =>
+  new Set([book.front, book.back, ...book.pages].flatMap((p) => p.elements.flatMap((e) => (e.type === 'photo' && e.photoId ? [e.photoId] : []))));
+
+// What goes into the public repo: only placed photos, without their file names.
+export function publishedDesign(book: Photobook): Photobook {
+  const used = usedPhotoIds(book);
+  return { ...book, checkPages: [], photos: book.photos.filter((p) => used.has(p.id)).map((p) => ({ ...p, name: '', original: '' })) };
+}

@@ -2,25 +2,29 @@ import Link from 'next/link';
 import { PageView } from '@/components/photobook/PageView';
 import styles from '@/components/photobook/photobook.module.css';
 import { bookFonts } from '@/lib/photobook/fonts';
+import { publicPhotoBase } from '@/lib/photobook/model';
 import { listDrafts, listPublished } from '@/lib/photobook/store';
 
 // Drafts show only while running on the Mac. With nothing to show, visitors see "Coming Soon".
 export default async function Photobooks() {
-  const local = process.env.NODE_ENV === 'development';
-  const books = local ? await listDrafts() : await listPublished();
+  const drafts = process.env.NODE_ENV === 'development' ? await listDrafts() : [];
+  const published = await listPublished();
+  const books = [
+    ...drafts.map((book) => ({ book, note: ' · Draft', photoBase: `/api/photobooks/${book.slug}/photos` })),
+    ...published.filter((p) => !drafts.some((d) => d.slug === p.slug)).map((book) => ({ book, note: '', photoBase: publicPhotoBase(book.slug) })),
+  ];
 
-  // The published site has no book pages until stage 2.
-  if (local && books.length > 0) {
+  if (books.length > 0) {
     return (
       <main className={`${styles.shelf} ${bookFonts}`}>
         <Link href="/" className="fixed top-6 left-6 text-sm text-stone-300 no-underline">← Step Back</Link>
         <div className={styles.shelfGrid}>
-          {books.map((book) => (
+          {books.map(({ book, note, photoBase }) => (
             <Link key={book.slug} href={`/photobooks/${book.slug}`} className={styles.shelfBook}>
               <div className={styles.cover} style={{ aspectRatio: book.shape.w / book.shape.h }}>
-                <PageView book={book} side="front" photoBase={`/api/photobooks/${book.slug}/photos`} />
+                <PageView book={book} side="front" photoBase={photoBase} />
               </div>
-              {book.title} · Draft
+              {book.title}{note}
             </Link>
           ))}
         </div>
