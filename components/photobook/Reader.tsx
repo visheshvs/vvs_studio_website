@@ -30,9 +30,9 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
     return () => narrow.removeEventListener('change', update);
   }, []);
 
-  // Cover, inside cover + page 1, the spreads, then the back.
-  const inner = spreads(book.pages.length);
-  const views: [Side, Side][] = [[null, 'front'], ...inner, ['back', null]];
+  // Closed front, the open spreads, closed back. The blank halves are the insides of the covers.
+  const open = spreads(book.pages.length).map(([l, r]) => [l ?? 'inside', r ?? 'inside'] as [Side, Side]);
+  const views: [Side, Side][] = [[null, 'front'], ...open, ['back', null]];
   const singles: Side[] = ['front', ...book.pages.map((_, i) => i), 'back'];
   const count = single ? singles.length : views.length;
 
@@ -57,27 +57,65 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
     return () => window.removeEventListener('keydown', onKey);
   }, [go]);
 
-  const ratio = book.shape.w / book.shape.h;
+  // Hard covers are a little larger than the pages, on the three outer edges.
+  const overhang = book.shape.h * 0.018;
+  const slotW = book.shape.w + overhang;
+  const slotH = book.shape.h + 2 * overhang;
+  const ratio = slotW / slotH;
+  const inY = `${(overhang / slotH) * 100}%`;
+  const inX = `${(overhang / slotW) * 100}%`;
   const page = (side: Side) => <PageView book={book} side={side} photoBase={photoBase} />;
 
   const forward = turn ? turn.to > turn.from : true;
   const from = views[turn?.from ?? index] ?? views[0];
   const to = views[turn?.to ?? index] ?? views[0];
-  // While a leaf turns, the pages under it are the ones it uncovers or has not covered yet.
+  // While a leaf turns, what lies under it is what it uncovers or has not covered yet.
   const left = turn ? (forward ? from[0] : to[0]) : from[0];
   const right = turn ? (forward ? to[1] : from[1]) : from[1];
-  // The shading by the spine belongs to the sheet, so it travels with a turning page.
-  const sheet = (side: Side, onLeft: boolean) => (
+  // The covers themselves turn when going into or out of a closed book.
+  const rigid = turn !== null && [turn.from, turn.to].some((i) => i === 0 || i === views.length - 1);
+  // A closed book sits in the middle of the stage.
+  const settled = turn?.to ?? index;
+  const shift = settled === 0 ? '-25%' : settled === views.length - 1 ? '25%' : '0%';
+  const board = (onLeft: boolean) => (onLeft ? book.front.background : book.back.background);
+
+  // A paper page. Its shading by the spine belongs to the sheet, so it travels with a turn.
+  const paper = (side: Side, onLeft: boolean) => (
     <>
       {page(side)}
-      {side !== null && <div className={onLeft ? styles.gutterLeft : styles.gutterRight} />}
+      <div className={onLeft ? styles.gutterLeft : styles.gutterRight} />
     </>
   );
-  const half = (side: Side, onLeft: boolean) => (
-    <div className={`${styles.half} ${onLeft ? styles.left : styles.right}`} style={{ visibility: side === null ? 'hidden' : 'visible' }}>
-      {sheet(side, onLeft)}
+  const hard = (side: Side, onLeft: boolean) => (
+    <div className={`${styles.hard} ${onLeft ? styles.hardLeft : styles.hardRight}`}>
+      {page(side)}
+      <div className={side === 'inside' ? (onLeft ? styles.gutterLeft : styles.gutterRight) : styles.hinge} />
     </div>
   );
+  const half = (side: Side, onLeft: boolean) => {
+    if (side === null) return null;
+    const isPage = typeof side === 'number';
+    return (
+      <div className={`${styles.half} ${onLeft ? styles.left : styles.right}`}>
+        {isPage ? (
+          <div className={`${styles.board} ${onLeft ? styles.hardLeft : styles.hardRight}`} style={{ background: board(onLeft) }}>
+            <div className={styles.sheet} style={{ top: inY, bottom: inY, left: onLeft ? inX : 0, right: onLeft ? 0 : inX }}>{paper(side, onLeft)}</div>
+          </div>
+        ) : (
+          hard(side, onLeft)
+        )}
+      </div>
+    );
+  };
+
+  // The turning leaf is a whole cover, or just the page inside the cover's edge.
+  const leafBox = rigid
+    ? { top: 0, bottom: 0, width: '50%', left: forward ? '50%' : '0%' }
+    : (() => {
+        const width = (book.shape.w / slotW) * 50;
+        return { top: inY, bottom: inY, width: `${width}%`, left: forward ? '50%' : `${50 - width}%` };
+      })();
+  const face = (side: Side, onLeft: boolean) => (side === null ? null : rigid ? hard(side, onLeft) : paper(side, onLeft));
 
   return (
     <main ref={root} className={styles.reader}>
@@ -108,20 +146,24 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
       >
         {single ? (
           <div className={styles.single} style={{ aspectRatio: ratio, width: `min(100cqw, ${ratio * 100}cqh)` }}>
-            {page(singles[index] ?? 'front')}
+            {singles[index] === 'front' || singles[index] === 'back' ? hard(singles[index], false) : page(singles[index] ?? 'front')}
           </div>
         ) : (
-          <div className={styles.spread} style={{ aspectRatio: ratio * 2, width: `min(100cqw, ${ratio * 200}cqh)` }}>
+          <div className={styles.spread} style={{ aspectRatio: ratio * 2, width: `min(100cqw, ${ratio * 200}cqh)`, transform: `translateX(${shift})` }}>
+            {/* One shadow under the whole book, so no page ever casts onto its neighbour. */}
+            <div className={styles.under} style={{ left: left === null ? '50%' : 0, right: right === null ? '50%' : 0 }} />
             {half(left, true)}
             {half(right, false)}
             {turn && (
               <>
-                <div data-shadow className={`${styles.cast} ${forward ? styles.castRight : styles.castLeft}`} />
+                {(forward ? right : left) !== null && <div data-shadow className={`${styles.cast} ${forward ? styles.castRight : styles.castLeft}`} />}
                 <TurningLeaf
                   key={`${turn.from}-${turn.to}`}
                   forward={forward}
-                  front={sheet(forward ? from[1] : from[0], !forward)}
-                  back={sheet(forward ? to[0] : to[1], forward)}
+                  rigid={rigid}
+                  style={leafBox}
+                  front={face(forward ? from[1] : from[0], !forward)}
+                  back={face(forward ? to[0] : to[1], forward)}
                   onDone={() => {
                     setIndex(turn.to);
                     setTurn(null);

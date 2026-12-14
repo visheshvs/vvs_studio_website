@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { PageView } from '@/components/photobook/PageView';
-import styles from '@/components/photobook/photobook.module.css';
+import Shelf from '@/components/photobook/Shelf';
 import { bookFonts } from '@/lib/photobook/fonts';
 import { publicPhotoBase } from '@/lib/photobook/model';
 import { listDrafts, listPublished } from '@/lib/photobook/store';
@@ -9,26 +8,16 @@ import { listDrafts, listPublished } from '@/lib/photobook/store';
 export default async function Photobooks() {
   const drafts = process.env.NODE_ENV === 'development' ? await listDrafts() : [];
   const published = await listPublished();
-  const books = [
-    ...drafts.map((book) => ({ book, note: ' · Draft', photoBase: `/api/photobooks/${book.slug}/photos` })),
-    ...published.filter((p) => !drafts.some((d) => d.slug === p.slug)).map((book) => ({ book, note: '', photoBase: publicPhotoBase(book.slug) })),
+  const items = [
+    ...drafts.map((book) => ({ book, draft: true, photoBase: `/api/photobooks/${book.slug}/photos` })),
+    ...published.filter((p) => !drafts.some((d) => d.slug === p.slug)).map((book) => ({ book, draft: false, photoBase: publicPhotoBase(book.slug) })),
   ];
 
-  if (books.length > 0) {
+  if (items.length > 0) {
     return (
-      <main className={`${styles.shelf} ${bookFonts}`}>
-        <Link href="/" className="fixed top-6 left-6 text-sm text-stone-300 no-underline">← Step Back</Link>
-        <div className={styles.shelfGrid}>
-          {books.map(({ book, note, photoBase }) => (
-            <Link key={book.slug} href={`/photobooks/${book.slug}`} className={styles.shelfBook}>
-              <div className={styles.cover} style={{ aspectRatio: book.shape.w / book.shape.h }}>
-                <PageView book={book} side="front" photoBase={photoBase} />
-              </div>
-              {book.title}{note}
-            </Link>
-          ))}
-        </div>
-      </main>
+      <div className={bookFonts}>
+        <Shelf items={items} />
+      </div>
     );
   }
 

@@ -97,6 +97,11 @@ export default function Inspector({ book, cover, page, selected, change, editEle
           ))}
           {cover && (
             <>
+              <h2>Inside covers</h2>
+              <label>
+                Colour
+                <input type="color" value={book.insideColor ?? book.front.background} onChange={(e) => change((b) => ({ ...b, insideColor: e.target.value }), 'inside-color')} />
+              </label>
               <h2>Spine ({spineWidth(book).toFixed(2)} in)</h2>
               <input aria-label="Spine text" value={book.spine.text} onChange={(e) => change((b) => ({ ...b, spine: { ...b.spine, text: e.target.value } }), 'spine-text')} />
               <label>Font {fontSelect(book.spine.font, (font) => change((b) => ({ ...b, spine: { ...b.spine, font } })))}</label>

@@ -48,16 +48,18 @@ export function ElementView({ element: e, photos, photoBase, designing }: { elem
   );
 }
 
-export type Side = 'front' | 'back' | number | null; // a number is an interior page
+export type Side = 'front' | 'back' | 'inside' | number | null; // a number is an interior page
 
 // One page, filling its parent. Text sizes follow the page height.
 export function PageView({ book, side, photoBase, designing }: { book: Photobook; side: Side; photoBase: string; designing?: boolean }) {
   let page: Page | null = null;
   let elements: Element[] = [];
-  if (side === 'front' || side === 'back') {
+  if (side === 'inside') {
+    page = { id: 'inside', background: book.insideColor ?? book.front.background, elements: [] };
+  } else if (side === 'front' || side === 'back') {
     page = book[side];
     elements = page.elements;
-  } else if (side !== null && book.pages[side]) {
+  } else if (typeof side === 'number' && book.pages[side]) {
     page = book.pages[side];
     elements = visibleElements(book.pages, side);
   }
@@ -73,7 +75,7 @@ export function PageView({ book, side, photoBase, designing }: { book: Photobook
 export function SpineView({ spine }: { spine: Spine }) {
   return (
     <div style={{ width: '100%', height: '100%', background: spine.background, color: spine.color, fontFamily: fontCss(spine.font), containerType: 'size', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      <span style={{ writingMode: 'vertical-rl', fontSize: '70cqw', whiteSpace: 'nowrap', lineHeight: 1 }}>{spine.text}</span>
+      <span style={{ writingMode: 'vertical-rl', fontSize: '62cqw', whiteSpace: 'nowrap', lineHeight: 1 }}>{spine.text}</span>
     </div>
   );
 }
