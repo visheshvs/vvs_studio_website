@@ -2,13 +2,13 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 
 const contactInfo = {
   name: 'Vishesh Vikram Singh',
   emailPersonal: 'visheshvscontact@gmail.com',
   emailWork: 'vishesh@activeestimating.com',
-  phone: '',
   location: 'Oakland, CA',
   website: 'https://visheshvs.com/card',
   studiaMedio: 'https://visheshvs.com/',
@@ -19,20 +19,10 @@ const contactInfo = {
   activeEstimating: 'https://activeestimating.com/',
 };
 
-const vcfContent = [
-  'BEGIN:VCARD',
-  'VERSION:3.0',
-  `FN:${contactInfo.name}`,
-  'TITLE:Active Estimating',
-  'PHOTO;VALUE=URI:https://visheshvs.com/images/studio/headshot.png',
-  `EMAIL;TYPE=HOME,INTERNET:${contactInfo.emailPersonal}`,
-  `EMAIL;TYPE=WORK,INTERNET:${contactInfo.emailWork}`,
-  `TEL;TYPE=CELL:${contactInfo.phone}`,
-  `URL;TYPE=WORK:${contactInfo.website}`,
-  'END:VCARD',
-].join('\n');
+// The contact file (including the phone number) is kept in Cloudflare R2, not in this repo.
+const vcfUrl = 'https://media.visheshvs.com/card/contact.vcf';
 
-function downloadVcf() {
+function downloadVcf(vcfContent: string) {
   const blob = new Blob([vcfContent], { type: 'text/vcard' });
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -47,6 +37,15 @@ function downloadVcf() {
 }
 
 export default function CardPage() {
+  const [vcfContent, setVcfContent] = useState('');
+
+  useEffect(() => {
+    fetch(vcfUrl)
+      .then((res) => (res.ok ? res.text() : ''))
+      .then(setVcfContent)
+      .catch(() => {});
+  }, []);
+
   return (
     <main className="min-h-screen bg-gradient-to-br from-stone-100 to-stone-200 dark:from-stone-900 dark:to-stone-950 flex items-center justify-center py-10 px-4">
       <div className="w-full max-w-sm animate-fade-in">
@@ -78,7 +77,7 @@ export default function CardPage() {
             {/* Profile image */}
             <div className="relative z-10 mx-auto mb-5 w-40 h-40 rounded-full overflow-hidden border-4 border-white/20 shadow-xl">
               <Image
-                src="/images/studio/headshot.png"
+                src="https://media.visheshvs.com/about/headshot.webp"
                 alt="Vishesh Vikram Singh"
                 width={300}
                 height={300}
@@ -201,16 +200,21 @@ export default function CardPage() {
                 Scan to save contact
               </p>
               <div className="p-3 bg-white rounded-xl shadow-xs border border-stone-100">
-                <QRCodeSVG
-                  value={vcfContent}
-                  size={160}
-                  fgColor="#1c1917"
-                  bgColor="#ffffff"
-                  level="M"
-                />
+                {vcfContent ? (
+                  <QRCodeSVG
+                    value={vcfContent}
+                    size={160}
+                    fgColor="#1c1917"
+                    bgColor="#ffffff"
+                    level="M"
+                  />
+                ) : (
+                  <div className="w-40 h-40" />
+                )}
               </div>
               <button
-                onClick={downloadVcf}
+                onClick={() => downloadVcf(vcfContent)}
+                disabled={!vcfContent}
                 className="mt-4 px-5 py-2 text-sm font-sans font-medium text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition-colors border-0 cursor-pointer"
               >
                 Download Contact (.vcf)

@@ -87,29 +87,29 @@ body {
 
 /* Prose customization for journal entries */
 .prose {
-  @apply text-stone-700 dark:text-stone-300;
+  @apply text-stone-700;
 }
 
 .prose h1,
 .prose h2,
 .prose h3 {
-  @apply font-serif font-normal text-stone-900 dark:text-stone-100;
+  @apply font-serif font-normal text-stone-900;
 }
 
 .prose strong {
-  @apply font-semibold text-stone-900 dark:text-stone-100;
+  @apply font-semibold text-stone-900;
 }
 
 .prose a {
-  @apply text-stone-900 dark:text-stone-100 underline decoration-stone-400 dark:decoration-stone-600 hover:decoration-stone-900 dark:hover:decoration-stone-100 transition-colors;
+  @apply text-stone-900 underline decoration-stone-400 hover:decoration-stone-900 transition-colors;
 }
 
 .prose code {
-  @apply text-stone-900 dark:text-stone-100 bg-stone-100 dark:bg-stone-800 px-1 py-0.5 rounded-sm text-sm;
+  @apply text-stone-900 bg-stone-100 px-1 py-0.5 rounded-sm text-sm;
 }
 
 .prose blockquote {
-  @apply border-l-4 border-stone-300 dark:border-stone-700 italic text-stone-600 dark:text-stone-400;
+  @apply border-l-4 border-stone-300 italic text-stone-600;
 }
 
 .prose img {
@@ -117,7 +117,13 @@ body {
 }
 
 .prose hr {
-  @apply border-stone-300 dark:border-stone-700 my-12;
+  @apply border-stone-300 my-12;
+}
+
+/* Paper stays light in dark mode, so its text keeps the light-mode colour */
+.paper-texture,
+.journal-page {
+  color: #1c1917;
 }
 
 /* Paper texture effect */

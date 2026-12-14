@@ -7,7 +7,7 @@ export default function Projects() {
       {/* Closeup Projects Background */}
       <div className="absolute inset-0 z-0">
         <img
-          src="/images/studio/projects.png"
+          src="https://media.visheshvs.com/site/backgrounds/projects.jpg"
           alt="Projects closeup"
           className="object-cover w-full h-full"
         />

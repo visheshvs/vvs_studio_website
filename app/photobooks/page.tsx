@@ -6,7 +6,7 @@ export default function Photobooks() {
       {/* Closeup Photobooks Background */}
       <div className="absolute inset-0 z-0">
         <img
-          src="/images/studio/photobooks.png"
+          src="https://media.visheshvs.com/site/backgrounds/photobooks.jpg"
           alt="Photobooks closeup"
           className="object-cover w-full h-full"
         />
