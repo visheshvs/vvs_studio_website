@@ -8,7 +8,7 @@ export default async function JournalList() {
   return (
     <main className="relative min-h-screen w-full overflow-hidden">
       {/* Closeup Journal Background */}
-      <div className="absolute inset-0 z-0">
+      <div className="fixed inset-0 z-0">
         <img
           src="https://media.visheshvs.com/site/backgrounds/journal.jpg"
           alt="Journal closeup"
