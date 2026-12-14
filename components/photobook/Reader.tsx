@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Photobook } from '@/lib/photobook/model';
 import { spreads } from '@/lib/photobook/model';
 import { PageView, type Side } from './PageView';
+import TurningLeaf from './TurningLeaf';
 import styles from './photobook.module.css';
 
 export default function Reader({ book, photoBase }: { book: Photobook; photoBase: string }) {
@@ -65,7 +66,18 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
   // While a leaf turns, the pages under it are the ones it uncovers or has not covered yet.
   const left = turn ? (forward ? from[0] : to[0]) : from[0];
   const right = turn ? (forward ? to[1] : from[1]) : from[1];
-  const half = (side: Side, where: string) => <div className={`${styles.half} ${where}`} style={{ visibility: side === null ? 'hidden' : 'visible' }}>{page(side)}</div>;
+  // The shading by the spine belongs to the sheet, so it travels with a turning page.
+  const sheet = (side: Side, onLeft: boolean) => (
+    <>
+      {page(side)}
+      {side !== null && <div className={onLeft ? styles.gutterLeft : styles.gutterRight} />}
+    </>
+  );
+  const half = (side: Side, onLeft: boolean) => (
+    <div className={`${styles.half} ${onLeft ? styles.left : styles.right}`} style={{ visibility: side === null ? 'hidden' : 'visible' }}>
+      {sheet(side, onLeft)}
+    </div>
+  );
 
   return (
     <main ref={root} className={styles.reader}>
@@ -100,20 +112,22 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
           </div>
         ) : (
           <div className={styles.spread} style={{ aspectRatio: ratio * 2, width: `min(100cqw, ${ratio * 200}cqh)` }}>
-            {half(left, styles.left)}
-            {half(right, styles.right)}
+            {half(left, true)}
+            {half(right, false)}
             {turn && (
-              <div
-                key={`${turn.from}-${turn.to}`}
-                className={`${styles.leaf} ${forward ? styles.turnForward : styles.turnBack}`}
-                onAnimationEnd={() => {
-                  setIndex(turn.to);
-                  setTurn(null);
-                }}
-              >
-                <div className={styles.face}>{page(forward ? from[1] : from[0])}</div>
-                <div className={`${styles.face} ${styles.reverse}`}>{page(forward ? to[0] : to[1])}</div>
-              </div>
+              <>
+                <div data-shadow className={`${styles.cast} ${forward ? styles.castRight : styles.castLeft}`} />
+                <TurningLeaf
+                  key={`${turn.from}-${turn.to}`}
+                  forward={forward}
+                  front={sheet(forward ? from[1] : from[0], !forward)}
+                  back={sheet(forward ? to[0] : to[1], forward)}
+                  onDone={() => {
+                    setIndex(turn.to);
+                    setTurn(null);
+                  }}
+                />
+              </>
             )}
           </div>
         )}

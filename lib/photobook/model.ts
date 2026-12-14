@@ -126,7 +126,8 @@ export function visibleElements(pages: Page[], index: number): Element[] {
   const spill = (facing?.elements ?? [])
     .map((e) => ({ ...e, x: e.x + shift }))
     .filter((e) => e.x < 1 && e.x + e.w > 0);
-  return [...spill, ...pages[index].elements];
+  // Same stacking on both halves of a spread: the left page's elements, then the right's.
+  return isRight ? [...spill, ...pages[index].elements] : [...pages[index].elements, ...spill];
 }
 
 export type Preset = { id: string; label: string; boxes: [number, number, number, number][] };

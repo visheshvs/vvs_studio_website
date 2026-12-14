@@ -6,7 +6,7 @@ import {
   applyPreset, changeShape, newPage, newPhoto, newText, PRESETS, snap, spineWidth, spreads, updatePage,
   type Element, type Page, type Photo, type Photobook,
 } from '@/lib/photobook/model';
-import { PageView, SpineView, type Side } from './PageView';
+import { ElementView, PageView, SpineView, type Side } from './PageView';
 import Inspector from './Inspector';
 import ShapePicker from './ShapePicker';
 import { useDraft } from './useDraft';
@@ -280,16 +280,36 @@ export default function Designer({ initial }: { initial: Photobook }) {
 
       <section className={styles.work} onPointerDown={() => setSelectedId(null)}>
         <div ref={canvas} className={styles.canvas} style={{ aspectRatio: ratio, width: `min(92cqw, ${ratio * 92}cqh)` }}>
+          {/* Backgrounds first, then every element drawn exactly once, so a moving photo can never show twice. */}
           {slots.map((slot) => (
             <div
               key={slot.page.id}
-              style={{ position: 'absolute', top: 0, bottom: 0, left: percent(slot.offset), width: percent(1) }}
+              style={{ position: 'absolute', top: 0, bottom: 0, left: percent(slot.offset), width: percent(1), background: slot.page.background }}
               onPointerDown={() => setActiveId(slot.page.id)}
             >
-              <PageView book={book} side={slot.side} photoBase={photoBase} designing />
               {activeSlot.page.id === slot.page.id && !selected && <div className={styles.active} />}
             </div>
           ))}
+          {/* Covers clip to their own page. An inside spread clips only at its outer edges. */}
+          {(cover ? slots.map((s) => [s]) : [slots]).map((group) => {
+            const from = group[0].offset;
+            const span = group[group.length - 1].offset + 1 - from;
+            return (
+              <div key={group[0].page.id} className={styles.art} style={{ left: percent(from), width: percent(span) }}>
+                {items
+                  .filter((i) => group.some((s) => s.page.id === i.pageId))
+                  .map(({ element, offset }) => (
+                    <ElementView
+                      key={element.id}
+                      element={{ ...element, x: (element.x + offset - from) / span, w: element.w / span }}
+                      photos={book.photos}
+                      photoBase={photoBase}
+                      designing
+                    />
+                  ))}
+              </div>
+            );
+          })}
           {cover && (
             <div style={{ position: 'absolute', top: 0, bottom: 0, left: percent(1), width: percent(spine) }}>
               <SpineView spine={book.spine} />

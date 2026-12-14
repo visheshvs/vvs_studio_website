@@ -17,16 +17,28 @@
 .half { position: absolute; top: 0; bottom: 0; width: 50%; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
 .left { left: 0; }
 .right { left: 50%; }
-.half::after { content: ''; position: absolute; top: 0; bottom: 0; width: 4%; pointer-events: none; }
-.left::after { right: 0; background: linear-gradient(to left, rgba(0, 0, 0, 0.18), transparent); }
-.right::after { left: 0; background: linear-gradient(to right, rgba(0, 0, 0, 0.18), transparent); }
-.leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; z-index: 2; }
-.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.gutterLeft, .gutterRight { position: absolute; top: 0; bottom: 0; width: 9%; pointer-events: none; }
+.gutterLeft { right: 0; background: linear-gradient(to left, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.07) 35%, transparent); }
+.gutterRight { left: 0; background: linear-gradient(to right, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.07) 35%, transparent); }
+.cast { position: absolute; top: 0; bottom: 0; width: 50%; opacity: 0; pointer-events: none; }
+.castRight { left: 50%; background: linear-gradient(to right, rgba(0, 0, 0, 0.35), transparent 85%); }
+.castLeft { left: 0; background: linear-gradient(to left, rgba(0, 0, 0, 0.35), transparent 85%); }
+.leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; transform: translateZ(1px); z-index: 2; pointer-events: none; }
+.strip { position: absolute; top: 0; bottom: 0; transform-style: preserve-3d; }
+.turnForward { left: 50%; }
+.turnForward .strip { left: 0; width: 100%; transform-origin: left center; }
+.turnForward .strip .strip { left: 100%; }
+.turnBack { left: 0; }
+.turnBack .strip { right: 0; width: 100%; transform-origin: right center; }
+.turnBack .strip .strip { right: 100%; }
+/* A hair wider than its strip, to hide the seams. */
+.face { position: absolute; top: 0; bottom: 0; left: -0.5px; right: -0.5px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .reverse { transform: rotateY(180deg); }
-.turnForward { left: 50%; transform-origin: left center; animation: forward 0.8s ease-in-out forwards; }
-.turnBack { left: 0; transform-origin: right center; animation: back 0.8s ease-in-out forwards; }
-@keyframes forward { to { transform: rotateY(-180deg); } }
-@keyframes back { to { transform: rotateY(180deg); } }
+.slice { position: absolute; top: 0; bottom: 0; }
+.shade { position: absolute; inset: 0; }
+.turnForward .shade { background: linear-gradient(to right, rgba(0, 0, 0, var(--near)), rgba(0, 0, 0, var(--far))); }
+.turnBack .shade, .turnForward .shadeReverse { background: linear-gradient(to left, rgba(0, 0, 0, var(--near)), rgba(0, 0, 0, var(--far))); }
+.turnBack .shadeReverse { background: linear-gradient(to right, rgba(0, 0, 0, var(--near)), rgba(0, 0, 0, var(--far))); }
 
 .shelf { min-height: 100dvh; background: #1c1917; color: #e7e5e4; padding: 6rem 1.5rem 3rem; }
 .shelfGrid { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 2.5rem; max-width: 70rem; margin: 0 auto; }

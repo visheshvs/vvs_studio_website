@@ -6,7 +6,7 @@ type Art = { photos: Photo[]; photoBase: string };
 
 export const fontCss = (id: string) => FONTS.find((f) => f.id === id)?.css ?? FONTS[0].css;
 
-function ElementView({ element: e, photos, photoBase, designing }: { element: Element; designing?: boolean } & Art) {
+export function ElementView({ element: e, photos, photoBase, designing }: { element: Element; designing?: boolean } & Art) {
   const box: CSSProperties = {
     position: 'absolute',
     left: `${e.x * 100}%`,
