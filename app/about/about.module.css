@@ -1,6 +1,6 @@
 /* The About page as a diary page. Dark values are at the bottom. */
 .page {
-  --paper: #f7f4ec; --ink: #1c1917; --soft: #57534e; --rule: #e4ddcf;
+  --paper: #f7f4ec; --ink: #1c1917; --soft: #57534e;
   --margin: #d9a99a; --note: #efe6d0; --tape: rgba(214, 196, 150, 0.85);
   --grain: rgba(0, 0, 0, 0.05);
   position: relative; max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 3rem;
@@ -16,7 +16,7 @@
 .photo img { display: block; width: 100%; height: auto; }
 .photo figcaption { color: #44403c; text-align: center; font-style: italic; font-size: 0.85rem; padding: 4px 0; }
 .page h1 { font-size: 1.75rem; margin: 0 0 1rem; }
-.entry { line-height: 32px; background-image: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px); }
+.entry { line-height: 32px; }
 .entry p { margin: 0 0 32px; font-size: 1rem; line-height: 32px; }
 .note { background: var(--note); padding: 1.25rem; margin: 0.5rem 0 2rem; transform: rotate(0.6deg); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); font-size: 0.95rem; }
 .note p { font-size: 1.1rem; margin: 0 0 0.5rem; }
@@ -37,7 +37,7 @@
 
 @media (prefers-color-scheme: dark) {
   .page {
-    --paper: rgba(42, 36, 30, 0.88); --ink: #f5ead8; --soft: #c3b8a6; --rule: rgba(245, 234, 216, 0.09);
+    --paper: rgba(42, 36, 30, 0.88); --ink: #f5ead8; --soft: #c3b8a6;
     --margin: #6e463b; --note: #382f25; --tape: rgba(150, 130, 95, 0.75);
     --grain: rgba(245, 234, 216, 0.055);
     backdrop-filter: blur(18px);

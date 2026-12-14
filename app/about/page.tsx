@@ -32,7 +32,6 @@ export default function AboutPage() {
         <div className={styles.inner}>
           <div className={styles.dateline}>
             <span>About</span>
-            <span>Oakland, CA</span>
           </div>
 
           <figure className={styles.photo}>
