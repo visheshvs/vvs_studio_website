@@ -1,8 +1,37 @@
 /*
-  Dark mode: "lamp-lit glass" cards with a faint paper grain.
-  Follows the visitor's system setting; light mode is untouched.
-  !important is needed to override the light-only utility classes on the cards.
+  Glass cards with a faint paper grain, in both modes.
+  Light mode: frosted cream glass, dark text. Dark mode (below): "lamp-lit" dark glass.
+  The 404 sheet keeps its own flat-paper look in light mode.
+  !important is needed to override the utility classes on the cards.
 */
+.paper-texture:not(:where(.not-found-paper)) {
+  background-color: rgba(244, 241, 234, 0.78) !important;
+  background-image: radial-gradient(rgba(28, 25, 23, 0.06) 0.7px, transparent 1px) !important;
+  background-size: 4px 4px !important;
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+/* List cards only: book pages keep their book shape */
+.paper-texture:not(.journal-page):not(:where(.not-found-paper)) {
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Entry pages: the section's photo behind the book. A fixed layer, so it stays put on phones too */
+.entry-journal, .entry-music { position: relative; isolation: isolate; }
+.entry-journal::before, .entry-music::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)),
+    url('https://media.visheshvs.com/site/backgrounds/journal.jpg') center / cover;
+}
+.entry-music::before {
+  background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)),
+    url('https://media.visheshvs.com/site/backgrounds/music.jpg');
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
@@ -40,20 +69,9 @@
   }
   .journal-binding { background: #1c1813 !important; box-shadow: 0 0 0 4px #1c1813; }
 
-  /* Entry pages: the section's photo behind the book. A fixed layer, so it stays put on phones too */
-  .entry-journal, .entry-music { position: relative; isolation: isolate; }
-  .entry-journal::before, .entry-music::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)),
-      url('https://media.visheshvs.com/site/backgrounds/journal.jpg') center / cover;
-  }
-  .entry-music::before {
-    background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)),
-      url('https://media.visheshvs.com/site/backgrounds/music.jpg');
-  }
+  /* 404 sheet: its "<404>" is dark slate on paper, which vanishes on the dark glass */
+  .not-found-code { color: var(--card-head); }
+  .not-found-code-bracket { color: var(--card-muted); }
 
   /* "Step Back" buttons and the Substack signup box */
   a[class*='bg-white/90'] { background: rgba(28, 25, 23, 0.85) !important; color: #e7e5e4 !important; }
