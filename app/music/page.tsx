@@ -50,14 +50,9 @@ export default async function Music() {
             </div>
           ) : (
             <div className="space-y-4">
-              {allPosts.map((entry, index) => (
-                <MusicCard
-                  key={entry.slug}
-                  entry={entry}
-                  animationDelay={index * 100}
-                />
-              ))}
-              <div className="animate-fade-in" style={{ animationDelay: `${allPosts.length * 100}ms` }}>
+              {/* The first post (lowest `order`, DJ Sets) leads, with Nexportify right after it */}
+              <MusicCard entry={allPosts[0]} animationDelay={0} />
+              <div className="animate-fade-in" style={{ animationDelay: '100ms' }}>
                 <ProjectCard
                   title="Nexportify"
                   description="An open-source fork of Exportify that turns your Spotify into data. Export any playlist to CSV and analyze its genres, artists, labels, release years and audio features, or load your Extended Streaming History to explore years of listening habits, skips and obsessions. Everything runs in your browser."
@@ -67,6 +62,13 @@ export default async function Music() {
                   compact
                 />
               </div>
+              {allPosts.slice(1).map((entry, index) => (
+                <MusicCard
+                  key={entry.slug}
+                  entry={entry}
+                  animationDelay={(index + 2) * 100}
+                />
+              ))}
             </div>
           )}
         </div>
