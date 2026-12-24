@@ -319,3 +319,18 @@ body {
   margin: 0;
 }
 
+
+/* The dip to dark between the studio room and a page (components/RoomVeil.tsx) */
+.room-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #14110e;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+.room-veil[data-closed='true'] {
+  opacity: 1;
+  transition-delay: 0.1s;
+}

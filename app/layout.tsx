@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Lora, Inter } from 'next/font/google';
 import { Analytics } from '@/components/Analytics';
+import RoomVeil from '@/components/RoomVeil';
 import "./globals.css";
 import "./dark.css";
 
@@ -33,6 +34,7 @@ export default function RootLayout({
     <html lang="en" className={`${lora.variable} ${inter.variable}`}>
       <body className="antialiased">
         {children}
+        <RoomVeil />
         <Analytics />
       </body>
     </html>
