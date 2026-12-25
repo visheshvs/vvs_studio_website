@@ -6,10 +6,9 @@ export type RoomFacts = {
   webgl2: boolean;             // WebGL2 started with failIfMajorPerformanceCaveat
   softwareRenderer: boolean;   // the graphics driver draws on the processor, not a graphics card
   switchedOff: boolean;        // the visitor has switched 3D off
-  forced?: boolean;            // test page only: skip the pointer and width rules
+  forced?: boolean;            // no longer changes the answer; kept for the test page's address
 };
 
-export const MIN_WIDTH = 768;
 
 // Graphics drivers that draw without a graphics card. They run the room at a few frames a second.
 export function isSoftwareRenderer(renderer: string | null | undefined): boolean {
@@ -28,12 +27,12 @@ export function framesTooSlow(averageMs: number, displayMs: number): boolean {
   return averageMs > limit;
 }
 
-// All must hold. `forced` skips only the two rules that mean "a computer".
+// All must hold. Phones and tablets get the 3D room too (Vishesh, 25 Dec 2026): what decides is
+// the graphics card, not the pointer or the window's width. A device that then draws slowly
+// falls back to the 2D room by itself (framesTooSlow).
 export function canRun3D(facts: RoomFacts): boolean {
   if (facts.switchedOff) return false;
-  if (!facts.webgl2 || facts.softwareRenderer) return false;
-  if (facts.forced) return true;
-  return facts.finePointer && facts.width >= MIN_WIDTH;
+  return facts.webgl2 && !facts.softwareRenderer;
 }
 
 // The facts themselves, asked in the browser. The graphics card is asked with a throwaway canvas,

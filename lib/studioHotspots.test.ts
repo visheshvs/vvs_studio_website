@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync } from 'node:fs';
-import { closeUp, closeUpFocus, hotspots, inPicture, placeInStill, stills, stops, wideView } from './studioHotspots.ts';
+import { closeUp, closeUpFocus, hotspots, inPicture, placeInStill, stills, stops, wideView, inStill } from './studioHotspots.ts';
 
 test('the dock and the number keys follow the agreed order', () => {
   assert.deepEqual(
@@ -63,15 +63,21 @@ test('the point a camera looks at is in the middle of its picture', () => {
 });
 
 test('a lens shift draws the horizon higher', () => {
-  const { view, ratio } = stills.tall;
-  assert.ok(Math.abs(inPicture(view, ratio, view.target)[1] - (50 - 100 * view.shift!)) < 1e-9);
+  const view = { position: [0, 1, 9] as [number, number, number], target: [0, 1, 0] as [number, number, number], fov: 60, shift: 0.08 };
+  assert.ok(Math.abs(inPicture(view, 0.5, view.target)[1] - 42) < 1e-9);
 });
 
-test('every section has its object inside both pictures', () => {
-  for (const still of [stills.wide, stills.tall]) for (const h of hotspots) {
-    const { x, y, w, h: tall } = placeInStill(h, still);
+test('every section has its object inside the wide picture', () => {
+  for (const h of hotspots) {
+    const { x, y, w, h: tall } = placeInStill(h, stills.wide);
     assert.ok(x > 0 && y > 0 && w > 0 && tall > 0 && x + w < 100 && y + tall < 100, h.id);
   }
+});
+
+test('the upright picture is closer: it shows the computer and the notebook, and is the 3D room\'s own upright view', () => {
+  assert.equal(stills.tall.view, wideView.portrait);
+  const seen = hotspots.filter((h) => inStill(placeInStill(h, stills.tall))).map((h) => h.stop);
+  assert.ok(seen.includes('computer') && seen.includes('notebook'), seen.join());
 });
 
 test('the links lie where the objects were measured in the wide picture', () => {

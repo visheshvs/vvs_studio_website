@@ -150,7 +150,8 @@ export async function run(api: DevApi) {
     say(tabs === ids && picks === ids, 'stop ' + stop + ': the Tab key reaches ' + tabs + ', and a click on each chooses ' + picks);
   }
   key('Escape'); await until(() => api.state().stop === 0 && atView(0)); await wait(200);
-  say(seen().length >= (api.state().tall ? 5 : 6), 'at the wide view the things in sight can all be reached: ' + seen().join(', '));
+  // An upright window stands closer: the computer and the notebook, the rest by scrolling.
+  say(api.state().tall ? ['screen', 'notebook'].every((id) => seen().includes(id as never)) : seen().length >= 6, 'at the wide view the things in sight can all be reached: ' + seen().join(', '));
   button('notebook').focus({ focusVisible: true } as FocusOptions); await until(() => api.state().stop === 2 && atView(2));
   say(api.state().stop === 2 && document.activeElement === button('notebook'), 'the Tab key on the notebook\'s button takes the camera there');
   key('0'); await until(() => api.state().stop === 0 && atView(0));

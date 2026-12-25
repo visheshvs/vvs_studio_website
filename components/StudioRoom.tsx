@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type 
 import { GIVE_UP, LEAVE_ROOM } from '@/components/RoomVeil';
 import TopBar from '@/components/room3d/TopBar';
 import bar from '@/components/room3d/room3d.module.css';
-import { closeUp, closeUpFocus, hotspots, placeInStill, PLAIN_SITE, stills, type Hotspot, type StopId } from '@/lib/studioHotspots';
+import { closeUp, closeUpFocus, hotspots, placeInStill, PLAIN_SITE, stills, type Hotspot, type StopId, inStill } from '@/lib/studioHotspots';
 import styles from './studio-room.module.css';
 
 // how long the push-in is watched before the veil starts to close, in milliseconds
@@ -110,7 +110,7 @@ export default function StudioRoom({ onPlain, on3D }: { onPlain: () => void; on3
 
         {places.map(({ h, wide, tall }) => (
           <a
-            key={h.id} id={`spot-${h.id}`} data-section={h.id} data-active={h.id === activeId} href={h.href} aria-label={`${h.label}: ${h.line}`} className={styles.spot}
+            key={h.id} id={`spot-${h.id}`} data-tall={inStill(tall)} data-section={h.id} data-active={h.id === activeId} href={h.href} aria-label={`${h.label}: ${h.line}`} className={styles.spot}
             style={{
               '--x': percent(wide.x), '--y': percent(wide.y), '--w': percent(wide.w), '--h': percent(wide.h),
               '--tall-x': percent(tall.x), '--tall-y': percent(tall.y), '--tall-w': percent(tall.w), '--tall-h': percent(tall.h),

@@ -57,6 +57,7 @@
 @media (max-aspect-ratio: 4/5) {
   .stage { --width: max(100vw, 46.154vh); --width: max(100vw, 46.154dvh); --height: calc(var(--width) * 2340 / 1080); }
   .spot { left: var(--tall-x); top: var(--tall-y); width: var(--tall-w); height: var(--tall-h); }
+  .spot[data-tall='false'] { display: none; }
   .spot .wide { display: none; }
   .spot .tall { display: block; }
   .title { bottom: 17%; }

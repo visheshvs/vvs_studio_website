@@ -9,12 +9,12 @@ export type RoomView = { position: Vec3; target: Vec3; fov: number; shift?: numb
 export type RoomStop = RoomView & { id: StopId; object: string; anchor: Vec3; portrait: RoomView };
 
 // The wide view of the whole room: the start of the route, not a stop. It never moves.
-// `portrait` is the same view composed again for an upright window: at eye height and exactly
-// level (the walls stay upright), with the lens shifted so the room sits in the upper middle of
-// the picture and not under a third of bare ceiling.
+// `portrait` is for an upright window, which is too narrow for the whole room: it stands closer
+// and looks across the rug at the desk, the sofa and the round table, so the picture is full of
+// room and not of ceiling and floor. The other stops are reached by scrolling or from the bar.
 export const wideView: RoomView & { portrait: RoomView } = {
   position: [0, 1.72, 9.0], target: [0, 0.56, 0], fov: 31.5,
-  portrait: { position: [-0.2, 1.45, 8.9], target: [-0.2, 1.45, 0], fov: 62, shift: 0.08 },
+  portrait: { position: [1.0, 1.6, 6.6], target: [-0.9, 0.95, 0.5], fov: 48 },
 };
 
 // The five stops, in route order. All plain numbers, in metres, in the room's own space.
@@ -73,9 +73,9 @@ export const ROOM_SITE = '/?view=room';
 // Stills taken from the 3D room, each with the camera it was taken with, so that where an object
 // lies in a picture is worked out and not measured by eye. If the room or a camera here changes,
 // take the pictures again: /room?still=1&stop=1..5&light=day|evening in a 1600 x 1000 window for the
-// close-ups; components/room3d/RoomShell.tsx says how for the wide view. The upright picture has a
-// camera of its own, a little further right and with a wider lens than the 3D room's, because a
-// phone has to show all five objects at once.
+// close-ups; components/room3d/RoomShell.tsx says how for the wide view. The upright picture is taken
+// with the 3D room's upright wide view, so nothing moves when 3D fades in over it. It shows only
+// some of the objects; the 2D room leaves out the links of the ones outside it.
 export type Still = { view: RoomView; ratio: number; day: string; evening: string };
 export const stills: { wide: Still; tall: Still } = {
   wide: {
@@ -84,7 +84,7 @@ export const stills: { wide: Still; tall: Still } = {
     day: '/images/room/room-day.jpg', evening: '/images/room/room-evening.jpg',
   },
   tall: {
-    view: { position: [0.4, 1.45, 9], target: [0.4, 1.45, 0], fov: 71, shift: 0.08 }, ratio: 1080 / 2340,
+    view: wideView.portrait, ratio: 1080 / 2340,
     day: '/images/room/home-tall-day.jpg', evening: '/images/room/home-tall-evening.jpg',
   },
 };
@@ -179,3 +179,6 @@ export const oldMenuPhotos = {
   projects: 'https://media.visheshvs.com/site/backgrounds/projects.jpg',
   about: 'https://media.visheshvs.com/about/headshot.webp',
 };
+
+// Is this place inside its picture (enough to be seen and tapped)?
+export const inStill = (p: { x: number; y: number; w: number; h: number }) => p.x + p.w / 2 > 2 && p.x + p.w / 2 < 98 && p.y + p.h / 2 > 2 && p.y + p.h / 2 < 98;

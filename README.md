@@ -8,7 +8,7 @@ Studio is not a portfolio or a feed. It is a room, drawn in code after a real st
 
 ## Current Features
 
-- **Studio Homepage**: A 3D room the visitor scrolls through, with a still picture of it for phones and slower computers, and a plain site without the room (see [The studio room](#the-studio-room))
+- **Studio Homepage**: A 3D room the visitor scrolls through, with a still picture of it for slower devices, and a plain site without the room (see [The studio room](#the-studio-room))
 - **Journal**: Chronological entries with clean reading experience
   - List view with pagination
   - Individual entry view with MDX support
@@ -23,7 +23,7 @@ Studio is not a portfolio or a feed. It is a room, drawn in code after a real st
 
 ## The studio room
 
-- The home page is published as the **2D room**: a still picture with a link on every object. On a computer with a mouse and a graphics card, the **3D room** then takes its place. Phones never download the 3D code.
+- The home page is published as the **2D room**: a still picture with a link on every object. On any device with a graphics card, phones included, the **3D room** then takes its place. A device that draws it slowly goes back to the 2D room by itself. On an upright phone the wide view stands closer, so it shows the desk, the sofa and the round table and not the whole room.
 - `lib/studioHotspots.ts` is the one list of sections, stops and pictures. `lib/roomRoute.ts` holds the scroll route and its feel (`SCROLL`).
 - `components/room3d/` is the 3D room: `scene/room.js` builds the room, `engine.ts` moves the camera, `RoomShell.tsx` is the page around it.
 - `components/StudioRoom.tsx` is the 2D room, `components/lofi/Programme.tsx` the plain site.

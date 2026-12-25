@@ -51,7 +51,7 @@ One of the six parts of the site: About, Projects, Journal, Photobooks, Music, M
 _Avoid_: Category, tab
 
 **2D room**:
-The studio room as one flat picture (a still) with a link on each object. Shown first while the 3D room loads, on phones, on devices that can't run the 3D room, and to visitors who switched 3D off.
+The studio room as one flat picture (a still) with a link on each object. Shown first while the 3D room loads, on devices that can't run the 3D room, and to visitors who switched 3D off.
 _Avoid_: Photo room, fallback page
 
 **3D room**:
