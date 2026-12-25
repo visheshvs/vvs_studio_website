@@ -8,7 +8,7 @@ Studio is not a portfolio or a feed. It is a room, drawn in code after a real st
 
 ## Current Features
 
-- **Studio Homepage**: A 3D room the visitor scrolls through, and a plain view, one long page without the room (see [The studio room](#the-studio-room))
+- **Studio Homepage**: A 3D room the visitor scrolls through, and a Pages view, one long page without the room (see [The studio room](#the-studio-room))
 - **Journal**: Chronological entries with clean reading experience
   - List view with pagination
   - Individual entry view with MDX support
@@ -23,24 +23,32 @@ Studio is not a portfolio or a feed. It is a room, drawn in code after a real st
 
 ## The studio room
 
-- On any device with a graphics card, phones included, the home page is the **3D room**. A device that cannot run it, or draws it slowly, gets the **plain view**. The published page holds the plain view's words, so it also works without scripts. On an upright phone the wide view stands closer, so it shows the desk, the sofa and the round table and not the whole room.
+- On any device with a graphics card, phones included, the home page is the **3D room**. A device that cannot run it, or draws it slowly, gets the **Pages view**. The published page holds the Pages view's words, so it also works without scripts. On an upright phone the wide view stands closer, so it shows the desk, the sofa and the round table and not the whole room.
 - `lib/studioHotspots.ts` is the one list of sections, stops and pictures. `lib/roomRoute.ts` holds the scroll route and its feel (`SCROLL`).
 - `components/room3d/` is the 3D room: `scene/room.js` builds the room, `engine.ts` moves the camera, `RoomShell.tsx` is the page around it.
-- `components/PlainView.tsx` is the plain view: all six sections on one page, with a room panel that changes with the scroll (sums in `lib/plainScroll.ts`). A visitor who chose it is sent from a section's own page to that section in it.
-- Two choices of the visitor's are remembered in their browser: **Room view / Plain view** (`lib/useViewMode.ts`) and **Day / Evening** (`lib/light.ts`, which marks `<html data-light>`; without a choice the system's setting counts). Both stand in the room's rail and at the top of every page's room panel.
-- Every page of the site has a **room panel** at its side (`components/pages/RoomPanel.tsx`): a picture of the room at that section's stop. On a computer that runs the 3D room, a live view with the same framing fades in over it (`components/room3d/PanelRoom.tsx`). Phones and the plain view keep the picture.
+- `components/PagesView.tsx` is the Pages view: all six sections on one page, with a room panel that changes with the scroll (sums in `lib/pagesScroll.ts`). A visitor who chose it is sent from a section's own page to that section in it.
+- Two choices of the visitor's are remembered in their browser: **Room view / Pages view** (`lib/useViewMode.ts`) and **Day / Evening** (`lib/light.ts`, which marks `<html data-light>`; without a choice the system's setting counts). Both stand in the room's rail and at the top of every page's room panel.
+- Every page of the site has a **room panel** at its side (`components/pages/RoomPanel.tsx`): a picture of the room at that section's stop. On a computer that runs the 3D room, a live view with the same framing fades in over it (`components/room3d/PanelRoom.tsx`). Phones and the Pages view keep the picture.
 - Colours for the room's bar and all pages are in `app/tokens.css`.
-- Only in `npm run dev`: `/room` is the 3D room on its own (`?debug=1` adds "Save wide view" and a readout, `?test=1` runs a self-test, `?check=1` checks the camera's path), and `/pictures` takes in photos for the room (see below).
-- After changing how the room looks, take the pictures in `public/images/room/` again, or the pages and the plain view show the old one.
+- Only in `npm run dev`: `/room` is the 3D room on its own (`?debug=1` adds "Save wide view" and a readout, `?test=1` runs a self-test, `?check=1` checks the camera's path), and the Designer takes in photos and music for the room (see below).
+- After changing how the room looks, take the pictures in `public/images/room/` again, or the pages and the Pages view show the old one.
 - Terms are in [GLOSSARY.md](GLOSSARY.md), the reasons in [docs/adr](docs/adr/0002-home-page-becomes-a-3d-room-built-in-code.md).
 
 ### Your own photos in the room
 
-Run `npm run dev`, then open `http://localhost:3000/pictures`. Drop a photo on a place: the desktop background, the frame above the computer, or one of the two black frames on the bookshelf. Click the photo to choose the part that stays in sight, and reload the room to see it. The same page takes photos of the real wall art, as references for drawings; those are never published.
+Run `npm run dev`, then open `http://localhost:3000/designer` and choose **Pictures for the room**. Drop a photo on a place: the desktop background, the frame above the computer, or one of the two black frames on the bookshelf. Click the photo to choose the part that stays in sight, and reload the room to see it. The same page takes photos of the real wall art, as references for drawings; those are never published.
 
 - Photos are kept in `room-pictures/`, which git ignores: the originals as they are, and web copies without the camera's data.
 - **Upload to Cloudflare** sends the originals to the private bucket and the web copies of the four photos to the public one, and writes `content/room-pictures.json`. They go live when that is committed and pushed. It needs the same `R2_` values as the photobooks.
 - The public bucket lets only the live site and `localhost:3000` load its pictures into the 3D room (its CORS rule). On any other port a published photo is replaced by the drawing; photos still on this Mac show everywhere.
+
+### Your own recordings
+
+In the Designer choose **Music for the studio** and drop MP3 or M4A files on it (up to 300 MB each). They play on the DJ Sets page and at the room's record player, on this Mac at once.
+
+- Files are kept in `studio-music/`, which git ignores.
+- **Upload to Cloudflare** sends them to the public bucket (`music/`) and writes `content/music-tracks.json`. They go live when that is committed and pushed. It needs the same `R2_` values as the photobooks.
+- Anyone can play and download what is uploaded, so only upload what you may share.
 
 ## Photobooks
 
@@ -179,7 +187,7 @@ studio/
 │   └── projects/
 │       └── page.tsx       # Projects page
 ├── components/            # React components
-│   ├── StudioHome.tsx    # Home page: 3D room or plain view
+│   ├── StudioHome.tsx    # Home page: 3D room or Pages view
 │   ├── room3d/           # The 3D room
 │   ├── pages/            # Page contents, shared by the pages and the 3D room
 │   ├── JournalCard.tsx   # Entry preview card
@@ -228,7 +236,7 @@ The content layer (`lib/journal.ts`) automatically discovers and parses all MDX 
 ### Typography
 
 Fonts are configured in `app/layout.tsx`:
-- Schibsted Grotesk: the pages, the room's rail and the plain view
+- Schibsted Grotesk: the pages, the room's rail and the Pages view
 - Lora, Inter and Mansalva: things inside the room (the notebook, the computer's desktop)
 
 ### Colors

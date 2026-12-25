@@ -74,12 +74,12 @@ _Avoid_: Top bar (its old name), dock (that is the row of icons on the computer'
 The picture of the room at the side of every page, at that section's stop, with the page's title over it. On a computer that runs the 3D room it is a live view.
 _Avoid_: Sidebar, hero
 
-**Plain view**:
+**Pages view**:
 The home page without the room: one long page with an index and all six sections, beside a room panel that changes with the scroll. A visitor can choose it, and the choice is remembered. Devices that can't run the 3D room get it too.
-_Avoid_: Plain site (its old name), menu, lo-fi, text mode
+_Avoid_: Plain view, plain site (its old names), menu, lo-fi, text mode
 
 **Room view**:
-The site with its 3D room. The other half of the "Room view / Plain view" choice.
+The site with its 3D room. The other half of the "Room view / Pages view" choice.
 _Avoid_: Studio mode, 3D mode
 
 **Step in**:
@@ -91,4 +91,4 @@ A 3D copy of a real room made from photos, as a Gaussian splat. The last resort 
 _Avoid_: Scan
 
 **Still**:
-A flat picture taken from the 3D room. The pages' room panels and the plain view show stills.
+A flat picture taken from the 3D room. The pages' room panels and the Pages view show stills.
