@@ -6,7 +6,7 @@
 import type { PictureChoice } from './scene/room.js';
 
 export const pictures: Record<string, PictureChoice> = {
-  wallpaper: { draw: 'hills' },       // the monitor's desktop, behind the About and Projects icons
+  wallpaper: { draw: 'folds' },       // the monitor's desktop (its drawing is lib/roomWallpaper.ts)
   deskPhoto: { draw: 'doorway' },     // the small frame on the wall above the desk
   shelfPrint: { draw: 'dunes' },      // the large print leaning in the middle of the white shelf
   shelfSmall: { draw: 'bridge' },     // the smaller print standing in front of it

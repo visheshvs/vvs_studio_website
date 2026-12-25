@@ -1,7 +1,6 @@
 import Link from 'next/link';
+import MusicContent from '@/components/pages/MusicContent';
 import { getMusicPostMetadata } from '@/lib/music';
-import MusicCard from '@/components/MusicCard';
-import ProjectCard from '@/components/ProjectCard';
 
 export default async function Music() {
   const allPosts = await getMusicPostMetadata();
@@ -34,44 +33,7 @@ export default async function Music() {
 
       {/* Music Posts - Centered, Journal Style */}
       <div className="relative z-10 min-h-screen flex items-center justify-center py-20 px-4">
-        <div className="w-full max-w-2xl">
-          <h1 className="text-4xl md:text-5xl text-stone-200 font-serif font-normal mb-8 text-center">
-            Music
-          </h1>
-          <p className="text-stone-300 font-serif text-center mb-10">
-            Sounds, rhythms, and melodies that fill the Studia Medio space.
-          </p>
-
-          {allPosts.length === 0 ? (
-            <div className="paper-texture bg-[#f4f1ea] p-8 rounded-lg shadow-2xl">
-              <p className="text-stone-700 text-center font-serif">
-                No posts yet. Check back soon.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {/* The first post (lowest `order`, DJ Sets) leads, with Nexportify right after it */}
-              <MusicCard entry={allPosts[0]} animationDelay={0} />
-              <div className="animate-fade-in" style={{ animationDelay: '100ms' }}>
-                <ProjectCard
-                  title="Nexportify"
-                  description="An open-source fork of Exportify that turns your Spotify into data. Export any playlist to CSV and analyze its genres, artists, labels, release years and audio features, or load your Extended Streaming History to explore years of listening habits, skips and obsessions. Everything runs in your browser."
-                  liveUrl="https://visheshvs.github.io/nexportify/"
-                  githubUrl="https://github.com/visheshvs/nexportify"
-                  tags={["Music", "Data Visualization", "Spotify API", "Open Source"]}
-                  compact
-                />
-              </div>
-              {allPosts.slice(1).map((entry, index) => (
-                <MusicCard
-                  key={entry.slug}
-                  entry={entry}
-                  animationDelay={(index + 2) * 100}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+        <MusicContent posts={allPosts} />
       </div>
     </main>
   );

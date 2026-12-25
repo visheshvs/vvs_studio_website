@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import PhotobooksEmpty from '@/components/pages/PhotobooksEmpty';
 import Shelf from '@/components/photobook/Shelf';
 import { bookFonts } from '@/lib/photobook/fonts';
 import { publicPhotoBase } from '@/lib/photobook/model';
@@ -49,21 +50,7 @@ export default async function Photobooks() {
 
       {/* Coming Soon Message - Centered */}
       <div className="relative z-10 min-h-screen flex items-center justify-center py-20 px-4">
-        <div className="w-full max-w-2xl">
-          <div className="paper-texture bg-[#f4f1ea] p-12 md:p-16 rounded-lg shadow-2xl text-center animate-fade-in">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl text-stone-900 font-serif font-normal mb-6 max-md:leading-tight">
-              Photobooks
-            </h1>
-            <p className="text-lg md:text-xl text-stone-700 font-serif italic">
-              Coming Soon
-            </p>
-            <div className="mt-8 text-stone-600 font-serif text-sm md:text-base">
-              <p>
-                A curated collection of visual stories and memories, bound and preserved.
-              </p>
-            </div>
-          </div>
-        </div>
+        <PhotobooksEmpty />
       </div>
     </main>
   );

@@ -20,6 +20,12 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+// site: three tables of plain numbers kept in lib/, where `npm test` can check them: where the
+// things on the record console stand, where the desktop's icons are, where the photobooks stand.
+import { consoleTop, DECK as DECK_SIZE } from '../../../lib/roomLayout.ts';
+import { dockPlaces, iconBox, ICON_LABEL } from '../../../lib/roomDesktop.ts';
+import { shelfSlots } from '../../../lib/roomBooks.ts';
+import { paintWallpaper } from '../../../lib/roomWallpaper.ts'; // shared with the page's own desktop
 
 // ---------------------------------------------------------------------------------------------
 // Palette
@@ -694,16 +700,167 @@ function createContactShadows(max = 1400) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Glows: a soft, dim light round each thing a visitor can choose (the screen, the notebook,
+// the photobooks, the things on the record console, the projector). Made like the contact
+// shadows: one instanced mesh of rounded rectangles whose soft edge is worked out in the
+// shader. Each patch lies on the surface its thing stands on, or just behind it, and is
+// brightest along the thing's outline, fading away from it. It is drawn as added light; by
+// day a hair of shade is laid just outside the bright ring, so the ring has an edge on a
+// sunlit surface.
+// ---------------------------------------------------------------------------------------------
+
+const GLOW_FADE = 0.4;     // seconds for a glow to come up or go down
+const GLOW_PULSE = 2.8;    // seconds for one slow pulse
+const GLOW_STEADY = 0.85;  // its strength when it does not pulse
+
+function createGlows(still, max = 24) {
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  const half = new Float32Array(max * 2), shape = new Float32Array(max * 3), level = new Float32Array(max);
+  const levels = new THREE.InstancedBufferAttribute(level, 1);
+  levels.setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('aHalf', new THREE.InstancedBufferAttribute(half, 2));
+  geometry.setAttribute('aShape', new THREE.InstancedBufferAttribute(shape, 3));
+  const seam = new Float32Array(max);
+  geometry.setAttribute('aLevel', levels);
+  geometry.setAttribute('aSeam', new THREE.InstancedBufferAttribute(seam, 1));
+  const material = new THREE.ShaderMaterial({
+    name: 'glows',
+    uniforms: { uColor: { value: new THREE.Color('#ffc278') }, uStrength: { value: 1 }, uShade: { value: 0 }, uPulse: { value: GLOW_STEADY } },
+    vertexShader: /* glsl */`
+      attribute vec2 aHalf;   // half size of the thing's outline, metres
+      attribute vec3 aShape;  // corner radius, how far the light spreads outwards, and inwards
+      attribute float aLevel; // 0 (off) to 1, and a little over for the thing under the mouse
+      varying vec2 vP;
+      varying vec2 vHalf;
+      varying vec3 vShape;
+      attribute float aSeam;  // 1: its top edge touches another glow, -1: its bottom edge, 0: neither
+      varying float vLevel;
+      varying float vSeam;
+      void main() {
+        vSeam = aSeam;
+        vHalf = aHalf;
+        vShape = aShape;
+        vLevel = aLevel;
+        vP = position.xy * (aHalf + aShape.y) * 2.0;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(vP, 0.0, 1.0);
+      }`,
+    fragmentShader: /* glsl */`
+      uniform vec3 uColor;
+      uniform float uStrength;
+      uniform float uShade;
+      uniform float uPulse;
+      varying vec2 vP;
+      varying vec2 vHalf;
+      varying vec3 vShape;
+      varying float vLevel;
+      varying float vSeam;
+      void main() {
+        float r = min(vShape.x, min(vHalf.x, vHalf.y));
+        vec2 q = abs(vP) - (vHalf - r);
+        float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; // distance outside the outline
+        float spread = vShape.y;
+        // Brightest on the outline; away from it the light dies off, and is gone at the patch's edge.
+        // (A bell curve, with no sharp crest: a crest reads as a neon tube.)
+        float away = d > 0.0 ? d / (spread * 0.46) : d / (vShape.z * 0.6);
+        float ring = exp(-away * away) * (1.0 - smoothstep(spread * 0.7, spread, d));
+        // Two glows that share an edge give half each there, so together they are one line.
+        ring *= 1.0 - 0.5 * abs(vSeam) * smoothstep(vHalf.y - 0.09, vHalf.y - 0.02, vP.y * vSeam);
+        // The shade sits in a band outside the bright part.
+        float band = smoothstep(0.0, spread * 0.25, d) * (1.0 - smoothstep(spread * 0.45, spread, d));
+        float on = vLevel * uPulse;
+        gl_FragColor = vec4(uColor * ring * on * uStrength, band * uShade * min(1.0, vLevel));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    // Added light, with the alpha taking a little of what is behind away (the shade).
+    transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+  });
+  const mesh = new THREE.InstancedMesh(geometry, material, max);
+  mesh.name = 'glows';
+  mesh.frustumCulled = false;
+  mesh.count = 0;
+  mesh.renderOrder = 2.5;
+  mesh.visible = false;
+
+  const groups = {}; // target id -> { patches: [instance index], now, goal }
+  let hover = null, pulse = true, phase = 0;
+  const write = () => {
+    let any = false;
+    for (const [id, g] of Object.entries(groups)) {
+      const shown = g.now * (hover === id ? 1.35 : 1);
+      for (const i of g.patches) level[i] = shown;
+      if (g.now > 0) any = true;
+    }
+    levels.needsUpdate = true;
+    mesh.visible = any;
+  };
+  return {
+    mesh,
+    // A patch for target `id`. `matrix` places a rectangle lying in its local xy plane; `hw`
+    // and `hh` are the half sizes of the thing's outline, `r` its corner radius, `out` how
+    // far the light spreads outside the outline and `into` how far inside (metres). `seam`:
+    // 1 when its top edge lies against another glow, -1 when its bottom edge does.
+    add(id, { matrix, hw, hh, r = 0.01, out = 0.12, into = 0.03, seam: touches = 0 }) {
+      const i = mesh.count;
+      if (i >= max) return;
+      mesh.setMatrixAt(i, matrix);
+      half[i * 2] = hw; half[i * 2 + 1] = hh;
+      shape[i * 3] = r; shape[i * 3 + 1] = out; shape[i * 3 + 2] = into;
+      seam[i] = touches;
+      mesh.count = i + 1;
+      (groups[id] = groups[id] || { patches: [], now: 0, goal: 0 }).patches.push(i);
+    },
+    // The light's own numbers: how strong the glow is and how much shade edges it.
+    light(strength, shadeAmount) { material.uniforms.uStrength.value = strength; material.uniforms.uShade.value = shadeAmount; },
+    set(wanted, pulsing) {
+      pulse = pulsing;
+      for (const [id, g] of Object.entries(groups)) {
+        g.goal = Math.min(1, Math.max(0, Number(wanted[id]) || 0));
+        if (still) g.now = g.goal;
+      }
+      if (!pulse || still) material.uniforms.uPulse.value = GLOW_STEADY;
+      if (still) write();
+    },
+    hover(id) { if (hover !== id) { hover = id; write(); } },
+    // Moves time on. Returns true while a glow is still coming up or going down. The slow
+    // pulse only moves when the room's small movements do (`ambient`); otherwise it holds.
+    step(dt, ambient) {
+      let fading = false, lit = false;
+      for (const g of Object.values(groups)) {
+        if (g.now !== g.goal) {
+          const step = dt / GLOW_FADE;
+          g.now = g.goal > g.now ? Math.min(g.goal, g.now + step) : Math.max(g.goal, g.now - step);
+          fading = fading || g.now !== g.goal;
+          lit = true;
+        }
+      }
+      if (lit) write();
+      if (pulse && ambient && mesh.visible) {
+        phase += dt;
+        material.uniforms.uPulse.value = 0.7 + 0.3 * Math.sin(phase * Math.PI * 2 / GLOW_PULSE);
+      }
+      return fading;
+    },
+    levels: () => Object.fromEntries(Object.entries(groups).map(([id, g]) => [id, g.now])),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
 // Words and pictures that go on things
 // ---------------------------------------------------------------------------------------------
 
 // The words shown in the room come from the site's content, passed to buildCorner as
 // `content`. This is only the shape, with nothing in it, for when no content is given.
 const EMPTY_CONTENT = {
-  journal: { date: '', title: '', blocks: [] },   // blocks: { p: text } | { h: text } | { list: [text] }
-  newer: { heading: '', note: '', entries: [] },  // entries: { date, title, href }
-  screen: { menu: '', clock: '', icons: [] },     // icons: labels, in dock order
+  entries: [],                                    // the notebook's list: { date, title, href, external }
+  listHeading: '',                                // the word above that list
+  substack: '',                                   // a small boxed line at the foot of the list
+  screen: { menu: '', layout: null },             // layout: the desktop's places (lib/roomDesktop.ts)
   projector: { title: '', line: '' },             // the film title card on the wall
+  books: [],                                      // the photobooks on the shelf (lib/roomBooks.ts)
+  fonts: {},                                      // book font id -> a font family the canvas can use
   pictures: {},                                   // see PICTURES below: one entry per picture in the room
 };
 
@@ -711,7 +868,7 @@ const EMPTY_CONTENT = {
 // otherwise. The content's `pictures` table can replace any line with another drawing
 // ({ draw: 'dunes' }) or with a real image ({ src: 'pictures/name.jpg' }).
 const PICTURES = {
-  wallpaper: { draw: 'hills' },
+  wallpaper: { draw: 'folds' },
   deskPhoto: { draw: 'doorway' },
   shelfPrint: { draw: 'dunes' },
   shelfSmall: { draw: 'bridge' },
@@ -785,10 +942,12 @@ function drawTape(ctx, cx, cy, w, h, angle, color, rand) {
 
 // The open notebook as one picture: left page on the left half, right page on the right half.
 // The look is the journal's "paper, ink and tape": dot-grid cream paper, navy ink, red dates.
-// The writing is large on purpose (about twice real handwriting) so that the title, the date
-// and the first lines can be read from the desk view, not only from right above the page.
-// Returns the texture and, for each newer entry, the rectangle it covers (0..1 across the
-// whole spread, y down), so the page can lay real links over them.
+// The left page is left empty. The right page lists the journal's entries, newest first, in
+// large handwriting so the list can be read from the notebook stop; an entry kept somewhere
+// else (Substack) carries a small arrow out. An entry's own text is not drawn here: the page
+// shows it in real text after the leaf has turned.
+// Returns the texture and, for each row, the rectangle it covers (0..1 across the whole
+// spread, y down), so the page can lay real links over them; `foot` is the boxed line's.
 function drawNotebookSpread(content, page, pagePx) {
   const PW = pagePx, PH = Math.round(pagePx * page.h / page.w);
   const mm = PW / (page.w * 1000);
@@ -797,7 +956,6 @@ function drawNotebookSpread(content, page, pagePx) {
   const rand = makeRandom(1201);
   const ink = PALETTE.ink, red = PALETTE.red;
   const px = (v) => Math.round(v * mm);
-  const journal = content.journal, newer = content.newer;
 
   // Paper, with the dot grid.
   ctx.fillStyle = PALETTE.paper;
@@ -836,276 +994,336 @@ function drawNotebookSpread(content, page, pagePx) {
     return ctx.font;
   };
 
-  // ---- Right page: the entry ----
+  // ---- Left page: empty. Right page: the list of entries ----
   const R = PW; // x offset of the right page
-  const left = R + 17 * mm, right = R + PW - 13 * mm, bottom = PH - 13 * mm;
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = red;
-  ctx.font = `bold ${px(13)}px ${HAND}`;
-  ctx.fillText(journal.date, left, 26 * mm);
-
-  ctx.save();
-  ctx.translate(left - 2, 50 * mm);
-  ctx.rotate(-0.012);
-  ctx.fillStyle = ink;
-  fit(journal.title, 'bold', 25, HAND, right - left);
-  ctx.fillText(journal.title, 0, 0);
-  const titleWidth = ctx.measureText(journal.title).width;
-  ctx.strokeStyle = red;
-  ctx.lineWidth = 0.9 * mm;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  for (let x = 0; x <= titleWidth * 0.82; x += 6) {
-    const y = 5.5 * mm + Math.sin(x / (6.4 * mm)) * 1.0 * mm;
-    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-  ctx.restore();
-
-  let y = 74 * mm;
-  const lineHeight = 15.6 * mm;
-  const bodyFont = `400 ${px(11.4)}px ${HAND_BODY}`;
-  const headFont = `bold ${px(14)}px ${HAND}`;
-  let stopped = false;
-  const writeLine = (text, x, font, color) => {
-    ctx.save();
-    ctx.translate(x + (rand() - 0.5) * 3, y + (rand() - 0.5) * 2.5);
-    ctx.rotate((rand() - 0.5) * 0.006);
-    ctx.font = font;
-    ctx.fillStyle = color;
-    ctx.fillText(text, 0, 0);
-    ctx.restore();
-  };
-  for (const block of journal.blocks) {
-    if (block.h) {
-      if (y + lineHeight * 2.4 > bottom) { stopped = true; break; }
-      y += 5 * mm;
-      writeLine(block.h, left, headFont, red);
-      y += lineHeight + 2 * mm;
-    } else if (block.p) {
-      ctx.font = bodyFont;
-      const lines = wrapWords(ctx, block.p, right - left);
-      // A paragraph that does not fit is written as far as the page goes.
-      for (const line of lines) {
-        if (y > bottom) { stopped = true; break; }
-        writeLine(line, left, bodyFont, ink);
-        y += lineHeight;
-      }
-      if (stopped) break;
-      y += 4.5 * mm;
-    } else if (block.list) {
-      for (const item of block.list) {
-        if (y > bottom) { stopped = true; break; }
-        ctx.strokeStyle = red; ctx.lineWidth = 0.6 * mm;
-        ctx.strokeRect(left + 1.5 * mm, y - 7 * mm, 6.5 * mm, 6.5 * mm);
-        writeLine(item, left + 13 * mm, bodyFont, ink);
-        y += lineHeight * 0.92;
-      }
-      if (stopped) break;
-      y += 4.5 * mm;
-    }
-  }
-  if (stopped) {
-    // The entry runs on: a small arrow in the corner says so.
-    ctx.strokeStyle = red; ctx.lineWidth = 0.8 * mm; ctx.lineCap = 'round';
-    const ax = R + PW - 30 * mm, ay = PH - 7.5 * mm;
-    handLine(ctx, ax, ay, ax + 17 * mm, ay - 2, 3, rand);
-    handLine(ctx, ax + 17 * mm, ay - 2, ax + 13 * mm, ay - 3 * mm, 1, rand);
-    handLine(ctx, ax + 17 * mm, ay - 2, ax + 13 * mm, ay + 2.6 * mm, 1, rand);
-  }
-
-  // A doodle in the margin, because that is what the entry is about.
-  ctx.save();
-  ctx.strokeStyle = ink; ctx.globalAlpha = 0.6; ctx.lineWidth = 0.6 * mm; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const mx = R + PW - 21 * mm, my = 24 * mm;
-  ctx.beginPath(); // a star beside the date
-  for (let i = 0; i <= 5; i++) {
-    const a = -Math.PI / 2 + i * (Math.PI * 4 / 5);
-    const sx = mx + Math.cos(a) * 5 * mm, sy = my + Math.sin(a) * 5 * mm;
-    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
-  }
-  ctx.stroke();
-  ctx.restore();
-
-  // ---- Left page: a taped-in slip listing the newest entries ----
+  const left = R + 18 * mm, right = R + PW - 14 * mm;
   const links = [];
-  const slip = { x: 14 * mm, y: 27 * mm, w: 166 * mm, h: 222 * mm, tilt: -0.018 };
-  const toSpread = (lx, ly) => {
-    // A point on the slip (before its tilt) as a fraction of the whole spread.
-    const cx = lx - slip.w / 2, cy = ly - slip.h / 2;
-    const c = Math.cos(slip.tilt), s = Math.sin(slip.tilt);
-    return [(slip.x + slip.w / 2 + cx * c - cy * s) / (PW * 2), (slip.y + slip.h / 2 + cx * s + cy * c) / PH];
-  };
-  ctx.save();
-  ctx.translate(slip.x + slip.w / 2, slip.y + slip.h / 2);
-  ctx.rotate(slip.tilt);
-  ctx.shadowColor = 'rgba(45, 32, 18, 0.32)';
-  ctx.shadowBlur = 4 * mm; ctx.shadowOffsetY = 1.4 * mm;
-  ctx.fillStyle = PALETTE.paperSlip;
-  ctx.fillRect(-slip.w / 2, -slip.h / 2, slip.w, slip.h);
-  ctx.shadowColor = 'transparent';
-  ctx.translate(-slip.w / 2, -slip.h / 2);
-  const sl = 11 * mm;
-  ctx.fillStyle = ink;
-  ctx.font = `bold ${px(19)}px ${HAND}`;
-  ctx.fillText(newer.heading, sl, 25 * mm);
-  const headingWidth = ctx.measureText(newer.heading).width;
-  ctx.strokeStyle = red; ctx.lineWidth = 0.9 * mm; ctx.lineCap = 'round';
-  handLine(ctx, sl, 30 * mm, sl + headingWidth * 1.05, 29.4 * mm, 4, rand);
-  if (newer.note) {
-    ctx.fillStyle = red;
-    fit(newer.note, 'bold', 6.6, HAND, slip.w - sl - headingWidth - 16 * mm);
-    ctx.fillText(newer.note, sl + headingWidth + 9 * mm, 24 * mm);
+  const toSpread = (x, y) => [x / (PW * 2), y / PH];
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  const heading = content.listHeading || '';
+  if (heading) {
+    ctx.save();
+    ctx.translate(left - 1 * mm, 33 * mm);
+    ctx.rotate(-0.012);
+    ctx.fillStyle = ink;
+    ctx.font = `bold ${px(23)}px ${HAND}`;
+    ctx.fillText(heading, 0, 0);
+    const headingWidth = ctx.measureText(heading).width;
+    ctx.strokeStyle = red; ctx.lineWidth = 0.9 * mm;
+    handLine(ctx, 0, 6 * mm, headingWidth * 1.05, 5.4 * mm, 4, rand);
+    ctx.restore();
   }
-  const rows = newer.entries.slice(0, 7);
-  const rowPitch = 26.2 * mm;
-  let ly = 46 * mm;
+
+  const rows = (content.entries || []).slice(0, 8);
+  const footTop = PH - 30 * mm;                          // the boxed line starts here
+  const first = 58 * mm, room = (content.substack ? footTop : PH - 12 * mm) - 8 * mm - first;
+  const rowPitch = Math.min(27 * mm, room / Math.max(1, rows.length - 0.35));
+  const k = Math.min(1, rowPitch / (24 * mm));           // many rows: the writing shrinks a little
+  let ly = first;
   for (const entry of rows) {
     ctx.fillStyle = red;
-    ctx.font = `bold ${px(6.8)}px ${HAND}`;
-    ctx.fillText(entry.date, sl, ly);
+    ctx.font = `bold ${px(6.8 * k)}px ${HAND}`;
+    ctx.fillText(entry.date || '', left, ly);
     ctx.fillStyle = ink;
-    fit(entry.title, '400', 11.2, HAND_BODY, slip.w - sl * 2 - 12 * mm);
-    ctx.fillText(entry.title, sl, ly + 12.2 * mm);
-    // Underlined like a link, with a small arrow out.
-    const tw = ctx.measureText(entry.title).width;
+    fit(entry.title || '', '400', 11.4 * k, HAND_BODY, right - left - (entry.external ? 13 * mm : 0));
+    ctx.save();
+    ctx.translate(left + (rand() - 0.5) * 3, ly + 12.2 * mm * k + (rand() - 0.5) * 2);
+    ctx.rotate((rand() - 0.5) * 0.006);
+    ctx.fillText(entry.title || '', 0, 0);
+    ctx.restore();
+    const tw = ctx.measureText(entry.title || '').width;
+    // Underlined like a link.
     ctx.strokeStyle = ink; ctx.globalAlpha = 0.5; ctx.lineWidth = 0.5 * mm;
-    handLine(ctx, sl, ly + 14.6 * mm, sl + tw, ly + 14.6 * mm, 2.5, rand);
-    ctx.globalAlpha = 0.9; ctx.strokeStyle = red; ctx.lineWidth = 0.75 * mm;
-    const ax = sl + tw + 4.5 * mm, ay = ly + 11 * mm, k = 4.6 * mm;
-    ctx.beginPath();
-    ctx.moveTo(ax, ay); ctx.lineTo(ax + k, ay - k);
-    ctx.moveTo(ax + k * 0.28, ay - k * 1.04); ctx.lineTo(ax + k, ay - k); ctx.lineTo(ax + k * 0.96, ay - k * 0.28);
-    ctx.stroke();
+    handLine(ctx, left, ly + 14.8 * mm * k, left + tw, ly + 14.8 * mm * k, 2.5, rand);
     ctx.globalAlpha = 1;
-    const [u0, v0] = toSpread(sl - 2 * mm, ly - 7 * mm), [u1, v1] = toSpread(sl + tw + 11 * mm, ly + 17 * mm);
-    links.push({ title: entry.title, href: entry.href || '', rect: [u0, v0, u1, v1] });
+    if (entry.external) {
+      // A small arrow out: this one is kept somewhere else.
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = red; ctx.lineWidth = 0.75 * mm;
+      const ax = left + tw + 4.5 * mm, ay = ly + 11 * mm * k, a = 4.6 * mm * k;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay); ctx.lineTo(ax + a, ay - a);
+      ctx.moveTo(ax + a * 0.28, ay - a * 1.04); ctx.lineTo(ax + a, ay - a); ctx.lineTo(ax + a * 0.96, ay - a * 0.28);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    const [u0, v0] = toSpread(left - 2 * mm, ly - 7 * mm * k), [u1, v1] = toSpread(Math.min(right + 4 * mm, left + tw + 12 * mm), ly + 17 * mm * k);
+    links.push({ title: entry.title || '', href: entry.href || '', external: !!entry.external, rect: [u0, v0, u1, v1] });
     ly += rowPitch;
   }
-  ctx.restore();
-  drawTape(ctx, slip.x + slip.w * 0.5, slip.y - 2 * mm, 40 * mm, 12 * mm, 0.05, PALETTE.tape, rand);
-  drawTape(ctx, slip.x + slip.w - 5 * mm, slip.y + slip.h - 1 * mm, 26 * mm, 10 * mm, -0.7, '#8fbcae', rand);
 
-  return { texture: toTexture(canvas, { anisotropy: 16 }), links };
-}
-
-// The monitor's desktop: a calm wallpaper, a thin menu bar, and two big icons with their
-// names on dark pills so they stay readable in both lights. Nothing is open.
-// The wallpaper is cool on purpose: in the evening the screen is a cool glow in a warm room.
-function paintWallpaper(ctx) {
-  const W = 1280, H = 720;
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#2f4f86');
-  sky.addColorStop(0.45, '#5f7fae');
-  sky.addColorStop(0.72, '#c99d8c');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
-  const sun = ctx.createRadialGradient(860, 450, 10, 860, 450, 260);
-  sun.addColorStop(0, 'rgba(255, 232, 200, 0.85)');
-  sun.addColorStop(0.3, 'rgba(255, 214, 180, 0.35)');
-  sun.addColorStop(1, 'rgba(255, 230, 200, 0)');
-  ctx.fillStyle = sun;
-  ctx.fillRect(0, 0, W, H);
-  const hills = [
-    { color: '#5d7aa0', base: 470, amp: 42, f: 0.0042, ph: 0.6 },
-    { color: '#40618a', base: 535, amp: 52, f: 0.0031, ph: 2.4 },
-    { color: '#2a466c', base: 610, amp: 40, f: 0.0048, ph: 4.4 },
-    { color: '#182c48', base: 676, amp: 24, f: 0.0066, ph: 1.2 },
-  ];
-  for (const h of hills) {
-    ctx.fillStyle = h.color;
+  // The foot of the list: a small boxed line, drawn by hand.
+  let foot = null;
+  if (content.substack) {
+    ctx.font = `bold ${px(9.4)}px ${HAND}`;
+    const wide = Math.min(right - left, ctx.measureText(content.substack).width + 20 * mm);
+    const bx = left, by = footTop, bh = 16 * mm;
+    ctx.strokeStyle = red; ctx.lineWidth = 0.8 * mm;
+    handLine(ctx, bx, by, bx + wide, by - 1, 2.5, rand);
+    handLine(ctx, bx + wide, by - 1, bx + wide + 1, by + bh, 2.5, rand);
+    handLine(ctx, bx + wide + 1, by + bh, bx - 1, by + bh + 1, 2.5, rand);
+    handLine(ctx, bx - 1, by + bh + 1, bx, by, 2.5, rand);
+    ctx.fillStyle = red;
+    fit(content.substack, 'bold', 9.4, HAND, wide - 21 * mm);
+    ctx.fillText(content.substack, bx + 6 * mm, by + bh * 0.68);
+    const tw = ctx.measureText(content.substack).width;
+    ctx.lineWidth = 0.75 * mm;
+    const ax = bx + 6 * mm + tw + 3.5 * mm, ay = by + bh * 0.66, a = 4.2 * mm;
     ctx.beginPath();
-    ctx.moveTo(0, H);
-    for (let x = 0; x <= W; x += 8) {
-      ctx.lineTo(x, h.base + Math.sin(x * h.f + h.ph) * h.amp + Math.sin(x * h.f * 2.7 + h.ph * 1.7) * h.amp * 0.28);
-    }
-    ctx.lineTo(W, H);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(ax, ay); ctx.lineTo(ax + a, ay - a);
+    ctx.moveTo(ax + a * 0.28, ay - a * 1.04); ctx.lineTo(ax + a, ay - a); ctx.lineTo(ax + a * 0.96, ay - a * 0.28);
+    ctx.stroke();
+    const [u0, v0] = toSpread(bx - 2 * mm, by - 2 * mm), [u1, v1] = toSpread(bx + wide + 3 * mm, by + bh + 3 * mm);
+    foot = [u0, v0, u1, v1];
   }
+
+  return { texture: toTexture(canvas, { anisotropy: 16 }), links, foot };
 }
 
-// Where the desktop's icons sit, in a picture 1280 x 720: the first one's middle, the step to
-// the next, the tile's size and how much larger it is drawn. The painter and the click targets
-// (desktopIconBoxes) both read this, so they cannot drift apart.
-const DESKTOP_ICONS = { x: 300, y: 290, step: 420, tile: 176, grow: 1.32 };
-
+// The monitor's desktop: the wallpaper (lib/roomWallpaper.ts), a glass menu bar, a column of
+// icons with their names, and a slim glass dock of small ones. Nothing is open. All of it is
+// the room's own drawing. It is cool on the whole on purpose: in the evening the screen is a
+// cool glow in a warm room.
 // The part of the screen each icon and its name cover, as (u, v) from the screen's top left
-// corner, for telling which icon a click landed on.
+// corner, for telling which icon a click landed on. `name` is the icon's id. The places come
+// from the layout in lib/roomDesktop.ts, which the painter below reads too, so they cannot
+// drift apart.
 function desktopIconBoxes(screen) {
-  const { x, y, step, tile, grow } = DESKTOP_ICONS;
-  return screen.icons.slice(0, 2).map((name, i) => {
-    const cx = x + i * step, half = (tile / 2) * grow;
-    return {
-      name,
-      u0: (cx - half - 34) / 1280, u1: (cx + half + 34) / 1280,
-      v0: (y - half - 6) / 720, v1: (y + (tile / 2 + 66 + 39) * grow + 6) / 720,
-    };
-  });
+  return screen.layout ? screen.layout.icons.map(iconBox) : [];
 }
 
-// What the desktop lays over its wallpaper: the menu bar and the two icons. Drawn for a
-// picture 1280 wide; `W` and `H` are the real size, so it also fits over a supplied image.
+// A pane of frosted glass: what is behind it blurred and lightened, a bright hairline round
+// it and a soft sheen down from its top edge. (x, y) is its middle.
+function paintGlass(ctx, x, y, w, h, r, { tint = 0.2, shadow = 0 } = {}) {
+  const outline = () => { ctx.beginPath(); roundedRect(ctx2path(ctx), w, h, r, x, y); };
+  if (shadow) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(8, 12, 30, 0.5)'; ctx.shadowBlur = shadow; ctx.shadowOffsetY = shadow * 0.35;
+    ctx.fillStyle = 'rgba(8, 12, 30, 0.22)';
+    outline(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.save();
+  outline(); ctx.clip();
+  // The picture so far, drawn over itself out of focus. (A browser whose canvas cannot blur
+  // leaves this step out, and the pane is plain tinted glass.)
+  if (typeof ctx.filter === 'string') {
+    const m = ctx.getTransform();
+    ctx.filter = `blur(${Math.round(16 * m.a)}px)`;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(ctx.canvas, 0, 0);
+    ctx.setTransform(m);
+    ctx.filter = 'none';
+  }
+  ctx.fillStyle = `rgba(255, 255, 255, ${tint})`;
+  ctx.fillRect(x - w / 2, y - h / 2, w, h);
+  const sheen = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
+  sheen.addColorStop(Math.min(0.5, 60 / h), 'rgba(255, 255, 255, 0.04)');
+  sheen.addColorStop(1, 'rgba(20, 30, 60, 0.08)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(x - w / 2, y - h / 2, w, h);
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); roundedRect(ctx2path(ctx), w - 2, h - 2, Math.max(0, r - 1), x, y); ctx.stroke();
+  ctx.restore();
+}
+
+// One of the dock's tiles: a rounded square with a soft sheen, and `draw` laid on it.
+function paintTile(ctx, cx, cy, s, top, bottom, draw) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(10, 14, 30, 0.45)'; ctx.shadowBlur = s * 0.12; ctx.shadowOffsetY = s * 0.05;
+  const face = ctx.createLinearGradient(0, cy - s / 2, 0, cy + s / 2);
+  face.addColorStop(0, top); face.addColorStop(1, bottom);
+  ctx.fillStyle = face;
+  ctx.beginPath(); roundedRect(ctx2path(ctx), s * 0.92, s * 0.92, s * 0.22, cx, cy); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  draw(s);
+  ctx.restore();
+}
+const pane = (ctx, x, y, w, h, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); roundedRect(ctx2path(ctx), w, h, r, x, y); ctx.fill(); };
+const dot = (ctx, x, y, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+
+// The icons, one small drawing per kind. Each is drawn round (cx, cy) to fit a square `s` across.
+const DESKTOP_PICTURES = {
+  // A contact card: a rounded card with a head-and-shoulders figure and two lines.
+  profile(ctx, cx, cy, s) {
+    const w = s * 0.98, h = s * 0.74, r = s * 0.12;
+    ctx.save();
+    ctx.shadowColor = 'rgba(10, 14, 30, 0.45)'; ctx.shadowBlur = s * 0.1; ctx.shadowOffsetY = s * 0.04;
+    ctx.fillStyle = '#f7f1e3';
+    ctx.beginPath(); roundedRect(ctx2path(ctx), w, h, r, cx, cy); ctx.fill();
+    ctx.restore();
+    // The figure, in a round window at the card's left.
+    const fx = cx - w * 0.24, fr = h * 0.33;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(fx, cy, fr, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = '#ecd9c4'; ctx.fillRect(fx - fr, cy - fr, fr * 2, fr * 2);
+    ctx.fillStyle = PALETTE.rust;
+    ctx.beginPath(); ctx.arc(fx, cy - fr * 0.22, fr * 0.36, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(fx, cy + fr * 1.02, fr * 0.72, Math.PI, 0); ctx.fill();
+    ctx.restore();
+    // Two lines: a name and something under it.
+    ctx.fillStyle = PALETTE.rust;
+    ctx.beginPath(); roundedRect(ctx2path(ctx), w * 0.36, h * 0.11, h * 0.055, cx + w * 0.22, cy - h * 0.12); ctx.fill();
+    ctx.fillStyle = 'rgba(181, 87, 58, 0.45)';
+    ctx.beginPath(); roundedRect(ctx2path(ctx), w * 0.27, h * 0.09, h * 0.045, cx + w * 0.175, cy + h * 0.1); ctx.fill();
+  },
+  // A folder: a back flap with a tab, and a lighter front.
+  folder(ctx, cx, cy, s) {
+    const w = s * 0.96, h = s * 0.7;
+    ctx.save();
+    ctx.shadowColor = 'rgba(10, 14, 30, 0.45)'; ctx.shadowBlur = s * 0.1; ctx.shadowOffsetY = s * 0.04;
+    ctx.fillStyle = '#a9c1ea';
+    ctx.beginPath(); roundedRect(ctx2path(ctx), w * 0.44, h * 0.3, s * 0.06, cx - w * 0.28, cy - h * 0.48); ctx.fill();
+    ctx.beginPath(); roundedRect(ctx2path(ctx), w, h * 0.92, s * 0.08, cx, cy + h * 0.04); ctx.fill();
+    ctx.restore();
+    const front = ctx.createLinearGradient(0, cy - h * 0.2, 0, cy + h * 0.5);
+    front.addColorStop(0, '#6f93cf'); front.addColorStop(1, '#4868a6');
+    ctx.fillStyle = front;
+    ctx.beginPath(); roundedRect(ctx2path(ctx), w, h * 0.7, s * 0.08, cx, cy + h * 0.15); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.fillRect(cx - w / 2 + s * 0.08, cy - h * 0.2, w - s * 0.16, 2.5);
+  },
+  // A wire waste basket with a ball of crumpled paper in it.
+  bin(ctx, cx, cy, s) {
+    const top = cy - s * 0.2, foot = cy + s * 0.44, wide = s * 0.36, narrow = s * 0.27;
+    ctx.save();
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(10, 14, 30, 0.45)'; ctx.shadowBlur = s * 0.08; ctx.shadowOffsetY = s * 0.03;
+    // The paper: an uneven ball with two creases.
+    ctx.fillStyle = '#f4ecd8';
+    ctx.beginPath();
+    [[-0.2, -0.2], [-0.24, -0.33], [-0.1, -0.45], [0.05, -0.42], [0.17, -0.47], [0.25, -0.34], [0.21, -0.18]].forEach(([x, y], i) => (i ? ctx.lineTo(cx + x * s, cy + y * s) : ctx.moveTo(cx + x * s, cy + y * s)));
+    ctx.closePath(); ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(110, 90, 60, 0.55)'; ctx.lineWidth = s * 0.014;
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.17, cy - s * 0.3); ctx.lineTo(cx - s * 0.03, cy - s * 0.36); ctx.lineTo(cx + s * 0.04, cy - s * 0.24); ctx.moveTo(cx - s * 0.03, cy - s * 0.36); ctx.lineTo(cx + s * 0.12, cy - s * 0.4); ctx.stroke();
+    // The basket: a pale body with wires down it, a rim and a foot.
+    ctx.beginPath(); ctx.moveTo(cx - wide, top); ctx.lineTo(cx + wide, top); ctx.lineTo(cx + narrow, foot); ctx.lineTo(cx - narrow, foot); ctx.closePath();
+    ctx.fillStyle = 'rgba(214, 224, 242, 0.5)'; ctx.fill();
+    ctx.strokeStyle = '#eef3fb'; ctx.lineWidth = s * 0.02;
+    ctx.beginPath();
+    for (let i = 0; i <= 6; i++) { const k = i / 3 - 1; ctx.moveTo(cx + k * wide, top); ctx.lineTo(cx + k * narrow, foot); }
+    ctx.moveTo(cx - wide * 0.89, top + (foot - top) * 0.45); ctx.lineTo(cx + wide * 0.89, top + (foot - top) * 0.45);
+    ctx.stroke();
+    ctx.lineWidth = s * 0.05;
+    ctx.beginPath(); ctx.moveTo(cx - wide * 1.04, top); ctx.lineTo(cx + wide * 1.04, top); ctx.moveTo(cx - narrow, foot); ctx.lineTo(cx + narrow, foot); ctx.stroke();
+    ctx.restore();
+  },
+  // An open notebook with a ribbon.
+  journal(ctx, cx, cy, s) {
+    paintTile(ctx, cx, cy, s, '#3a5488', PALETTE.navy, () => {
+      for (const k of [-1, 1]) {
+        pane(ctx, k * s * 0.17, 0, s * 0.31, s * 0.46, s * 0.03, PALETTE.paper);
+        ctx.fillStyle = 'rgba(29, 36, 64, 0.5)';
+        for (let i = 0; i < 4; i++) ctx.fillRect(k * s * 0.17 - s * 0.1, -s * 0.14 + i * s * 0.08, s * (i === 3 ? 0.12 : 0.2), s * 0.022);
+      }
+      ctx.fillStyle = PALETTE.rust; ctx.fillRect(s * 0.2, -s * 0.23, s * 0.05, s * 0.36);
+    });
+  },
+  // A photograph on the cover of a book.
+  photobooks(ctx, cx, cy, s) {
+    paintTile(ctx, cx, cy, s, '#6d8f79', PALETTE.forest, () => {
+      pane(ctx, 0, 0, s * 0.56, s * 0.6, s * 0.04, PALETTE.paper);
+      ctx.fillStyle = 'rgba(29, 36, 64, 0.28)'; ctx.fillRect(-s * 0.28, -s * 0.28, s * 0.05, s * 0.56);
+      ctx.fillStyle = PALETTE.dustyBlue; ctx.fillRect(-s * 0.16, -s * 0.2, s * 0.36, s * 0.27);
+      dot(ctx, s * 0.1, -s * 0.11, s * 0.045, '#f6dfae');
+      ctx.fillStyle = PALETTE.leafDark;
+      ctx.beginPath(); ctx.moveTo(-s * 0.16, s * 0.07); ctx.lineTo(-s * 0.05, -s * 0.09); ctx.lineTo(s * 0.04, s * 0.01); ctx.lineTo(s * 0.1, -s * 0.04); ctx.lineTo(s * 0.2, s * 0.07); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(29, 36, 64, 0.5)'; ctx.fillRect(-s * 0.16, s * 0.15, s * 0.2, s * 0.025);
+    });
+  },
+  // A record.
+  music(ctx, cx, cy, s) {
+    paintTile(ctx, cx, cy, s, '#e3b65a', '#c98a35', () => {
+      dot(ctx, 0, 0, s * 0.33, '#17161a');
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'; ctx.lineWidth = s * 0.012;
+      for (const r of [0.18, 0.235, 0.285]) { ctx.beginPath(); ctx.arc(0, 0, s * r, 0, Math.PI * 2); ctx.stroke(); }
+      dot(ctx, 0, 0, s * 0.12, PALETTE.rust); dot(ctx, 0, 0, s * 0.025, '#f4ecd8');
+    });
+  },
+  // A film reel with a tail of film.
+  films(ctx, cx, cy, s) {
+    paintTile(ctx, cx, cy, s, '#a8504a', PALETTE.burgundy, () => {
+      ctx.strokeStyle = '#1b1a20'; ctx.lineWidth = s * 0.09;
+      ctx.beginPath(); ctx.moveTo(-s * 0.02, s * 0.27); ctx.lineTo(s * 0.32, s * 0.27); ctx.stroke();
+      dot(ctx, -s * 0.03, -s * 0.02, s * 0.31, PALETTE.paper);
+      for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4 - Math.PI / 2; dot(ctx, -s * 0.03 + Math.cos(a) * s * 0.185, -s * 0.02 + Math.sin(a) * s * 0.185, s * 0.066, PALETTE.burgundy); }
+      dot(ctx, -s * 0.03, -s * 0.02, s * 0.04, PALETTE.burgundy);
+    });
+  },
+  // A written page with a bookmark hanging from it (not that site's own mark).
+  substack(ctx, cx, cy, s) {
+    paintTile(ctx, cx, cy, s, '#e08a5c', PALETTE.rust, () => {
+      pane(ctx, 0, 0, s * 0.5, s * 0.62, s * 0.04, PALETTE.paper);
+      ctx.fillStyle = 'rgba(29, 36, 64, 0.75)'; ctx.fillRect(-s * 0.17, -s * 0.2, s * 0.17, s * 0.045);
+      ctx.fillStyle = 'rgba(29, 36, 64, 0.4)';
+      for (let i = 0; i < 4; i++) ctx.fillRect(-s * 0.17, -s * 0.08 + i * s * 0.08, s * (i === 3 ? 0.2 : 0.34), s * 0.024);
+      ctx.fillStyle = PALETTE.navy;
+      ctx.beginPath(); ctx.moveTo(s * 0.07, -s * 0.31); ctx.lineTo(s * 0.18, -s * 0.31); ctx.lineTo(s * 0.18, -s * 0.1); ctx.lineTo(s * 0.125, -s * 0.15); ctx.lineTo(s * 0.07, -s * 0.1); ctx.closePath(); ctx.fill();
+    });
+  },
+  // A folded letter closed with a seal.
+  mail(ctx, cx, cy, s) {
+    paintTile(ctx, cx, cy, s, '#8fb0d6', '#4f78b0', () => {
+      pane(ctx, 0, s * 0.01, s * 0.64, s * 0.44, s * 0.05, PALETTE.paper);
+      ctx.strokeStyle = 'rgba(29, 36, 64, 0.45)'; ctx.lineWidth = s * 0.022;
+      ctx.beginPath(); ctx.moveTo(-s * 0.29, -s * 0.17); ctx.lineTo(0, s * 0.06); ctx.lineTo(s * 0.29, -s * 0.17); ctx.stroke();
+      dot(ctx, 0, s * 0.06, s * 0.06, PALETTE.red);
+    });
+  },
+};
+
+// What the desktop lays over its wallpaper: the menu bar, the column of icons and the dock.
+// Drawn for a picture 1280 wide; `W` and `H` are the real size, so it also fits over a
+// supplied image. The page's own desktop holds the same things in the same order, drawn
+// smaller: here they have to be read from across the room.
 function paintDesktop(ctx, W, H, screen) {
+  const layout = screen.layout;
+  if (!layout) return;
   ctx.save();
   ctx.scale(W / 1280, W / 1280);
   H = H * 1280 / W; W = 1280;
-  // Menu bar.
-  ctx.fillStyle = 'rgba(16, 22, 40, 0.55)';
-  ctx.fillRect(0, 0, W, 44);
-  ctx.fillStyle = 'rgba(250, 246, 236, 0.95)';
-  ctx.font = `600 24px ${SANS}`;
+  // Menu bar: glass across the top, with the word and, quieter, the other menus.
+  const bar = layout.menuBar * H;
+  paintGlass(ctx, W / 2, bar / 2 - 2, W + 8, bar + 4, 0, { tint: 0.24 });
   ctx.textBaseline = 'middle';
-  ctx.fillText(screen.menu, 28, 23);
-  ctx.font = `400 24px ${SANS}`;
-  ctx.textAlign = 'right';
-  ctx.fillText(screen.clock, W - 28, 23);
-  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
+  ctx.shadowColor = 'rgba(8, 12, 30, 0.45)'; ctx.shadowBlur = 5;
+  ctx.font = `700 ${Math.round(bar * 0.56)}px ${SANS}`;
+  ctx.fillText(screen.menu, 26, bar * 0.52);
+  let mx = 26 + ctx.measureText(screen.menu).width + 30;
+  ctx.font = `500 ${Math.round(bar * 0.5)}px ${SANS}`;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+  for (const name of ['Go', 'Window']) { ctx.fillText(name, mx, bar * 0.52); mx += ctx.measureText(name).width + 26; } // as in Desk.tsx
+  ctx.shadowColor = 'transparent';
 
-  // The icons, with their names under them.
-  const pictures = [
-    (cx, cy) => { // a simple portrait: head and shoulders
-      ctx.fillStyle = PALETTE.rust;
-      ctx.beginPath(); ctx.arc(cx, cy - 22, 31, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(cx, cy + 70, 58, Math.PI, 0); ctx.fill();
-    },
-    (cx, cy) => { // a folder
-      ctx.fillStyle = '#31466e';
-      ctx.beginPath(); roundedRect(ctx2path(ctx), 62, 30, 9, cx - 27, cy - 38); ctx.fill();
-      ctx.fillStyle = PALETTE.navy;
-      ctx.beginPath(); roundedRect(ctx2path(ctx), 116, 80, 13, cx, cy + 8); ctx.fill();
-      ctx.fillStyle = '#3d5484';
-      ctx.beginPath(); roundedRect(ctx2path(ctx), 116, 56, 12, cx, cy + 20); ctx.fill();
-    },
-  ];
-  screen.icons.slice(0, 2).forEach((label, i) => {
-    const s = DESKTOP_ICONS.tile, cx = DESKTOP_ICONS.x + i * DESKTOP_ICONS.step, cy = DESKTOP_ICONS.y + (H - 720) / 2;
-    // Drawn a third larger than they were laid out, so they can be made out from across the room.
+  // The dock: a slim pane of glass with the small icons in it and a line before the bin.
+  const d = layout.dock, places = dockPlaces(layout);
+  paintGlass(ctx, (d.u0 + d.u1) / 2 * W, (d.v0 + d.v1) / 2 * H, (d.u1 - d.u0) * W, (d.v1 - d.v0) * H, 24, { tint: 0.24, shadow: 24 });
+  for (const app of places.apps) DESKTOP_PICTURES[app.kind](ctx, app.u * W, app.v * H, app.size * H);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.fillRect(places.divider * W - 1, (d.v0 + (d.v1 - d.v0) * 0.2) * H, 2, (d.v1 - d.v0) * 0.6 * H);
+
+  // The icons, each with its name beneath.
+  for (const icon of layout.icons) {
+    const cx = icon.u * W, cy = icon.v * H, s = icon.size * H;
+    DESKTOP_PICTURES[icon.kind](ctx, cx, cy, s);
     ctx.save();
-    ctx.translate(cx, cy); ctx.scale(DESKTOP_ICONS.grow, DESKTOP_ICONS.grow); ctx.translate(-cx, -cy);
-    ctx.save();
-    ctx.shadowColor = 'rgba(10, 14, 30, 0.45)';
-    ctx.shadowBlur = 22; ctx.shadowOffsetY = 8;
-    ctx.fillStyle = '#f7f1e3';
-    ctx.beginPath();
-    roundedRect(ctx2path(ctx), s, s, 38, cx, cy);
-    ctx.fill();
-    ctx.restore();
-    pictures[i % pictures.length](cx, cy);
-    // The name, on a dark pill.
-    ctx.font = `600 54px ${SANS}`;
-    const wide = ctx.measureText(label).width;
-    ctx.fillStyle = 'rgba(14, 20, 38, 0.72)';
-    ctx.beginPath();
-    roundedRect(ctx2path(ctx), wide + 52, 78, 39, cx, cy + s / 2 + 66);
-    ctx.fill();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.font = `600 ${Math.round(s * ICON_LABEL.height * 0.82)}px ${SANS}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(8, 12, 30, 0.7)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 2;
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(label, cx, cy + s / 2 + 68);
-    ctx.textAlign = 'left';
+    ctx.fillText(icon.label, cx, cy + s * ICON_LABEL.drop);
+    ctx.fillText(icon.label, cx, cy + s * ICON_LABEL.drop); // twice: the shade under it has to hold on a bright sky
     ctx.restore();
-  });
+  }
   ctx.restore();
 }
 
@@ -1367,6 +1585,37 @@ function paintTitleCard(ctx, card) {
   ctx.font = `500 40px ${grot}`;
   ctx.fillStyle = '#e2b25a';
   ctx.fillText(card.line, W / 2, H * 0.82);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+// The card a projector shows while it warms up: colour bars, a grid, and a circle with the
+// site's name in it. The room's own drawing, the same size as the title card.
+function paintTestCard(ctx) {
+  const W = 1024, H = 576;
+  ctx.fillStyle = '#10151c'; ctx.fillRect(0, 0, W, H);
+  const bars = ['#e9e2cf', '#e2b25a', '#6fb7b0', '#7fae6a', '#c77a9e', '#d9713f', '#3d5c94'];
+  bars.forEach((bar, i) => { ctx.fillStyle = bar; ctx.fillRect(Math.round(i * W / bars.length), 0, Math.ceil(W / bars.length), H * 0.7); });
+  const steps = 10;
+  for (let i = 0; i < steps; i++) { const v = Math.round(255 * i / (steps - 1)); ctx.fillStyle = `rgb(${v}, ${v}, ${v})`; ctx.fillRect(Math.round(i * W / steps), H * 0.7, Math.ceil(W / steps), H * 0.3); }
+  ctx.strokeStyle = 'rgba(16, 21, 28, 0.55)'; ctx.lineWidth = 2;
+  for (let x = W / 16; x < W; x += W / 16) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = H / 9; y < H; y += H / 9) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  // The circle, with the name across its middle.
+  ctx.fillStyle = '#10151c';
+  ctx.beginPath(); ctx.arc(W / 2, H / 2, 190, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#f0e6cf'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(W / 2, H / 2, 178, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(W / 2 - 178, H / 2 - 62); ctx.lineTo(W / 2 + 178, H / 2 - 62); ctx.moveTo(W / 2 - 178, H / 2 + 62); ctx.lineTo(W / 2 + 178, H / 2 + 62); ctx.stroke();
+  const grot = 'Futura, "Avenir Next", "Helvetica Neue", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#f0e6cf';
+  ctx.font = `700 40px ${grot}`;
+  ctx.fillText('STUDIA MEDIO', W / 2, H / 2 + 2);
+  ctx.fillStyle = '#e2b25a';
+  ctx.font = `500 24px ${grot}`;
+  ctx.fillText('FOCUS', W / 2, H / 2 - 104);
+  ctx.fillText('16 : 9', W / 2, H / 2 + 106);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 
@@ -1820,7 +2069,7 @@ function paintPhoto(ctx, kind, x, y, w, h, seed) {
 // The drawings a picture surface can show, by name: its own size in pixels and how to paint
 // it. `words` is the room's content, for the drawings that carry text.
 const DRAWINGS = {
-  hills: { w: 1280, h: 720, paint: (ctx) => paintWallpaper(ctx) },
+  folds: { w: 2048, h: 1152, paint: (ctx) => paintWallpaper(ctx, 2048, 1152) },
   titleCard: { w: 1024, h: 576, paint: (ctx, seed, words) => paintTitleCard(ctx, words.projector) },
 };
 for (const kind of ['cutouts', 'sunset', 'weave', 'lino', 'blocks', 'dunes', 'bridge', 'pool', 'doorway']) {
@@ -1846,21 +2095,31 @@ function createPictures(words, changed, failed, long = 1024) {
     const drawing = DRAWINGS[entry.draw] || DRAWINGS[PICTURES[name].draw];
     const canvas = makeCanvas(drawing.w, drawing.h);
     const ctx = canvas.getContext('2d');
-    drawing.paint(ctx, seed, words);
-    if (over) over(ctx, canvas.width, canvas.height);
+    let image = null;
+    // The drawing, or the supplied image once it has arrived, and then whatever is laid over.
+    const paint = () => {
+      if (image) {
+        const W = canvas.width, H = canvas.height;
+        const k = Math.max(W / image.width, H / image.height);
+        ctx.drawImage(image, (W - image.width * k) / 2, (H - image.height * k) / 2, image.width * k, image.height * k);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawing.paint(ctx, seed, words);
+      }
+      if (over) over(ctx, canvas.width, canvas.height);
+    };
+    paint();
     const texture = toTexture(canvas, { anisotropy });
     if (entry.src) {
       loader = loader || new THREE.ImageLoader();
-      loader.load(entry.src, (image) => {
+      loader.load(entry.src, (loaded) => {
         if (gone) return; // the room was disposed of while the image was on its way
         // The canvas takes the surface's own shape, and the image is cropped to fill it.
         // `size` is its longer side: the big surfaces seen close up ask for more.
         const L = Math.min(size, long);
-        const W = w >= h ? L : Math.round(L * w / h), H = w >= h ? Math.round(L * h / w) : L;
-        canvas.width = W; canvas.height = H;
-        const k = Math.max(W / image.width, H / image.height);
-        ctx.drawImage(image, (W - image.width * k) / 2, (H - image.height * k) / 2, image.width * k, image.height * k);
-        if (over) over(ctx, W, H);
+        canvas.width = w >= h ? L : Math.round(L * w / h); canvas.height = w >= h ? Math.round(L * h / w) : L;
+        image = loaded;
+        paint();
         texture.dispose(); // its size changed, so the graphics card needs a fresh one
         texture.needsUpdate = true;
         if (changed) changed();
@@ -2162,6 +2421,35 @@ function tintTowards(target, mapAverage) {
   return new THREE.Color(t.r / a.r, t.g / a.g, t.b / a.b);
 }
 
+// What the chair's chrome mirrors: a dark floor, a hard dark line where it ends, pale walls, and
+// a bright window to the left and narrower ones round the rest. The room's own surroundings are too even
+// for it: metal that mirrors only pale walls looks like cream paint.
+function paintChromeSurroundings() {
+  const W = 128, H = 64, data = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat;
+  const soft = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const up = ((j + 0.5) / H - 0.5) * 2, round = (i + 0.5) / W;   // -1 straight down to 1 straight up; 0..1 round
+    const floor = 1 - soft(up, -0.1, -0.04);
+    let v = 0.03 + 0.06 * soft(-up, 0.3, 0.9);                     // the floor, lighter right below
+    const wall = 0.16 + 0.3 * soft(up, 0.2, 0.85);
+    v = v * floor + wall * (1 - floor);
+    // A window, and its long shine on the polished floor below it.
+    const window = (at, wide) => {
+      const d = Math.abs(((round - at + 1.5) % 1) - 0.5), across = 1 - soft(d, wide * 0.7, wide);
+      return across * (soft(up, 0.02, 0.06) * (1 - soft(up, 0.46, 0.52)) + 0.3 * floor);
+    };
+    v += 2.6 * window(0, 0.075) + 1.7 * window(0.25, 0.03) + 1.7 * window(0.62, 0.035) + 0.9 * window(0.42, 0.02);
+    const k = (j * W + i) * 4;
+    data[k] = half(v * (floor > 0.5 ? 1.25 : 1)); data[k + 1] = half(v); data[k + 2] = half(v * (floor > 0.5 ? 0.8 : 1)); data[k + 3] = half(1);
+  }
+  const texture = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.LinearSRGBColorSpace;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function createMaterials(quality) {
   const wood = drawWood(11), planks = drawPlanks(23), plaster = drawPlaster(31), weave = drawWeave(41),
     brushed = drawBrushed(53), pebble = drawPebble(61), speckle = drawSpeckle(71), kraft = drawKraft(83), rug = drawRug(),
@@ -2233,6 +2521,9 @@ function createMaterials(quality) {
     // Satin, not mirror: a mirror-bright ring catches a lamp and turns into a neon circle from far away.
     chrome: std('chrome', { color: '#c9c8c4', metalness: 0.6, roughness: 0.56, roughnessMap: brushed.relief }),
     blackMetal: std('black-metal', { color: '#19191b', metalness: 0.6, roughness: 0.48 }),
+    greenLeather: std('greenLeather', { color: '#1f3d2e', roughness: 0.5, roughnessMap: pebble.relief, bumpMap: pebble.relief, bumpScale: 0.0003 }),
+    // Bright chrome needs something to mirror: it has its own small painted surroundings.
+    chairChrome: std('chairChrome', { color: '#dcdcda', metalness: 1, roughness: 0.13, envMap: paintChromeSurroundings() }),
     leatherette: std('leatherette', { color: '#1b1b1d', roughness: 0.9, roughnessMap: pebble.relief, bumpMap: pebble.relief, bumpScale: 0.00035 }),
     strap: std('strap', { color: '#6b4026', roughness: 0.74 }),
     lens: physical('lens', { color: '#0d0e1a', roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, iridescence: 0.5, iridescenceIOR: 1.6 }),
@@ -2306,7 +2597,7 @@ const TABLE = { cx: -0.32, cz: 2.2, r: 0.45, top: 0.42 };
 const RUG = { cx: -0.2, cz: 2.94, w: 3.0, d: 2.64, h: 0.016 };              // longer than the sofa, which stands on its edge
 const SHELF = { x0: 0.58, x1: 1.75, depth: 0.32, t: 0.022, boards: [0.07, 0.45, 0.75, 1.35, 1.68, 2.0] };
 const LANTERN = { x: 2.02, y: 1.84, z: 0.37, r: 0.27 };
-const CONSOLE = { x0: 1.9, z0: 0.5, z1: 1.8, top: 0.74 };               // the record console, on the right wall
+const CONSOLE = { x0: 1.9, z0: 0.5, z1: 1.9, top: 0.74 };               // the record console, on the right wall (1.40 long: see lib/roomLayout.ts)
 // The picture is 16:9 and as wide as the wall allows: it ends where the fig's trunk crosses the
 // wall in the wide view, and the gallery wall was moved up to make room at its far end.
 const PROJECTOR = { x0: 1.9, z0: 2.15, z1: 3.45, top: 0.5, picture: { z0: 2.0, z1: 3.52, y0: 0.86, y1: 1.715 } };
@@ -2870,8 +3161,8 @@ function buildCamera(kit, M, ao, x, y, z, yaw) {
 // ---------------------------------------------------------------------------------------------
 
 // The open notebook. Each side is a stack of pages whose top curves down into the gutter.
-// Returns the four corners of the spread and of each link on the left page, in room
-// coordinates, so the page can lay real links over them.
+// Returns the four corners of the spread, of each row of the list on the right page and of
+// the boxed line at its foot, in room coordinates, so the page can lay real links over them.
 const PAGE = { w: 0.2, h: 0.27 };
 function buildNotebook(kit, M, ao, content, quality, x, y, z, yaw) {
   const place = at(x, y, z, 0, yaw, 0);
@@ -2937,7 +3228,8 @@ function buildNotebook(kit, M, ao, content, quality, x, y, z, yaw) {
     new THREE.Vector3((u - 0.5) * PW * 2, surface, (v - 0.5) * PH).applyMatrix4(place).toArray());
   return {
     corners: corners([0, 0, 1, 1]),
-    links: spread.links.map((link) => ({ title: link.title, href: link.href, corners: corners(link.rect) })),
+    links: spread.links.map((link) => ({ title: link.title, href: link.href, external: link.external, corners: corners(link.rect) })),
+    foot: spread.foot ? corners(spread.foot) : null,
   };
 }
 
@@ -3236,34 +3528,83 @@ function buildOrchid(kit, M, ao, parent, x, y, z) {
   });
 }
 
-// The black mesh desk chair: a five-star base on castors, a column, a seat, a tall back and
-// two arms. Faces local +z.
+// A thin board with rounded corners that can be bent: `w` along x, `h` along y, `d` thick along z.
+// (RoundedBoxGeometry has no points across its flat faces, so there is nothing in it to bend.)
+// `corner` rounds its outline, `r` its edges, `puff` swells its front, `seam` presses a stitched
+// line across the front at that height, and `bend(x, y)` says how far each point moves along z.
+function board(w, h, d, { r = 0.007, corner = 0.04, puff = 0, seam = null, across = 18, down = 8, bend = null }) {
+  const places = (length, parts, extra = []) => {
+    const edge = length / 2, flat = edge - r, list = [-edge, -edge + r * 0.4, edge - r * 0.4, edge, ...extra];
+    for (let i = 0; i <= parts; i++) list.push(-flat + 2 * flat * i / parts);
+    return list.sort((a, b) => a - b);
+  };
+  const xs = places(w, across), ys = places(h, down, seam === null ? [] : [-0.012, -0.005, 0, 0.005, 0.012].map((s) => seam + s)), zs = places(d, 1);
+  const g = new THREE.BoxGeometry(1, 1, 1, xs.length - 1, ys.length - 1, zs.length - 1);
+  const pos = g.attributes.position, p = new THREE.Vector3(), core = new THREE.Vector3();
+  const nearest = (list, share) => list[Math.round((share + 0.5) * (list.length - 1))];
+  for (let i = 0; i < pos.count; i++) {
+    p.set(nearest(xs, pos.getX(i)), nearest(ys, pos.getY(i)), nearest(zs, pos.getZ(i)));
+    const front = p.z > 0, fx = 1 - Math.pow(2 * p.x / w, 2), fy = 1 - Math.pow(2 * p.y / h, 2);
+    // Round the edges: keep each point within `r` of a box that much smaller.
+    core.set(THREE.MathUtils.clamp(p.x, r - w / 2, w / 2 - r), THREE.MathUtils.clamp(p.y, r - h / 2, h / 2 - r), THREE.MathUtils.clamp(p.z, r - d / 2, d / 2 - r));
+    p.sub(core);
+    if (p.lengthSq() > 0) p.setLength(r);
+    p.add(core);
+    if (front && puff) p.z += puff * Math.sqrt(Math.max(0, fx * fy));
+    if (front && seam !== null) p.z -= 0.008 * Math.exp(-Math.pow((p.y - seam) / 0.005, 2));
+    // Round the outline: each square corner is drawn in to a quarter circle.
+    const ox = Math.abs(p.x) - (w / 2 - corner), oy = Math.abs(p.y) - (h / 2 - corner);
+    if (ox > 0 && oy > 0) {
+      const k = Math.max(ox, oy) / Math.hypot(ox, oy);
+      p.x = Math.sign(p.x) * (w / 2 - corner + ox * k); p.y = Math.sign(p.y) * (h / 2 - corner + oy * k);
+    }
+    pos.setXYZ(i, p.x, p.y, p.z + (bend ? bend(p.x, p.y) : 0));
+  }
+  return g.toNonIndexed();
+}
+
+// The mid-century desk chair: dark green leather pads in a bent walnut shell, slim walnut arms
+// that grow out of the shell and stand on a chrome hoop, and a four-star chrome base. Its back
+// stays low so the monitor is never hidden. Faces local +z.
 function buildDeskChair(kit, M, ao, x, z, yaw) {
   const base = at(x, 0, z, 0, yaw, 0);
   const P = (...a) => inside(base, ...a);
-  for (let i = 0; i < 5; i++) {
-    const a = i * Math.PI * 2 / 5 + 0.3;
-    kit.add(rbox(0.3, 0.028, 0.045, 0.01, 2), M.blackPlastic, P(Math.sin(a) * 0.16, 0.085, Math.cos(a) * 0.16, 0, a - Math.PI / 2, 0.12));
-    kit.add(new THREE.SphereGeometry(0.028, 14, 10), M.blackPlastic, P(Math.sin(a) * 0.3, 0.028, Math.cos(a) * 0.3));
-    const foot = new THREE.Vector3(Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3).applyMatrix4(base);
+  const wood = (g) => smoothSkin(g, 1.2, 0.6), leather = (g) => smoothSkin(g, 0.6);
+  // The base: four arms sloping down to small black feet, from a hub on the column.
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    kit.add(rbox(0.3, 0.02, 0.034, 0.009, 3), M.chairChrome, P(Math.sin(a) * 0.16, 0.069, Math.cos(a) * 0.16, 0, a - Math.PI / 2, -0.14));
+    kit.add(new THREE.CylinderGeometry(0.015, 0.02, 0.042, 18), M.blackPlastic, P(Math.sin(a) * 0.29, 0.021, Math.cos(a) * 0.29));
+    const foot = new THREE.Vector3(Math.sin(a) * 0.29, 0, Math.cos(a) * 0.29).applyMatrix4(base);
     ao.flat(foot.x, 0, foot.z, 0.05, 0.05, { r: 0.025, soft: 0.03, o: 0.5 });
   }
-  kit.add(new THREE.CylinderGeometry(0.026, 0.032, 0.34, 16), M.blackMetal, P(0, 0.26, 0));
-  kit.add(rbox(0.2, 0.05, 0.22, 0.015, 2), M.blackPlastic, P(0, 0.435, 0));
-  kit.add(pillow(0.5, 0.06, 0.47, 0.028, 0.012), M.mesh, P(0, 0.485, 0.02));
-  // The back: a tall panel curved round the sitter, on a spine.
-  const panel = new RoundedBoxGeometry(0.46, 0.44, 0.03, 5, 0.014);
-  const pos = panel.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const px = pos.getX(i), py = pos.getY(i);
-    pos.setX(i, px * (1 - 0.14 * Math.pow(Math.max(0, py / 0.22), 2)));     // narrower at the top
-    pos.setZ(i, pos.getZ(i) + 0.9 * px * px + 0.12 * py * py);            // wraps the sitter
+  kit.add(puck(0.036, 0.045, 0.008, 28), M.chairChrome, P(0, 0.066, 0));
+  kit.add(new THREE.CylinderGeometry(0.021, 0.026, 0.33, 24), M.chairChrome, P(0, 0.245, 0));
+  kit.add(new THREE.CylinderGeometry(0.095, 0.05, 0.022, 32), M.chairChrome, P(0, 0.404, 0));
+  // The seat: a walnut pan that curves up at the sides and rolls over at the front, with a thick
+  // leather cushion in it. (Both are made upright and laid down: their top is the seat's front.)
+  const pan = (px, py) => 0.55 * px * px - 1.1 * Math.pow(Math.max(0, -py - 0.12), 2);
+  const lay = (g) => g.rotateX(-Math.PI / 2);
+  kit.add(lay(wood(board(0.53, 0.46, 0.018, { corner: 0.07, bend: pan }))), M.walnut, P(0, 0.425, 0.045));
+  kit.add(lay(leather(board(0.49, 0.43, 0.075, { r: 0.026, corner: 0.06, puff: 0.012, seam: 0.03, bend: pan }))), M.greenLeather, P(0, 0.471, 0.05));
+  // The back: two leather pads against one bent walnut shell, all wrapped round the sitter.
+  const wrap = (px) => 0.95 * px * px;
+  const tilt = -0.17;
+  const back = P(0, 0.685, -0.245, tilt, 0, 0);
+  kit.add(wood(board(0.54, 0.35, 0.016, { corner: 0.055, bend: wrap })), M.walnut, back);
+  for (const y of [-0.08, 0.08]) {
+    kit.add(leather(board(0.485, 0.148, 0.046, { r: 0.018, corner: 0.032, puff: 0.007, down: 6, bend: wrap })), M.greenLeather, inside(back, 0, y, 0.032));
   }
-  kit.add(smoothSkin(panel, 0.05), M.mesh, P(0, 0.76, -0.24, -0.14, 0, 0));
-  kit.add(rbox(0.06, 0.36, 0.035, 0.012, 2), M.blackPlastic, P(0, 0.62, -0.262, -0.22, 0, 0));
+  // The chrome spine: up the shell's back from a bracket that runs out from under the seat.
+  kit.add(rbox(0.055, 0.34, 0.012, 0.005, 2), M.chairChrome, inside(back, 0, -0.108, -0.0135));
+  kit.add(rbox(0.055, 0.012, 0.232, 0.005, 2), M.chairChrome, P(0, 0.406, -0.103));
+  // The arms: a chrome hoop under the pan and up each side, and a walnut rest from it back to
+  // the edge of the shell.
+  kit.add(new THREE.CylinderGeometry(0.008, 0.008, 0.572, 14).rotateZ(Math.PI / 2), M.chairChrome, P(0, 0.402, 0.085));
   for (const s of [-1, 1]) {
-    kit.add(rbox(0.03, 0.2, 0.045, 0.01, 2), M.blackPlastic, P(s * 0.27, 0.575, -0.03, 0.1, 0, s * -0.12));
-    kit.add(rbox(0.075, 0.03, 0.25, 0.012, 3), M.blackPlastic, P(s * 0.285, 0.69, 0.0));
+    kit.add(new THREE.CylinderGeometry(0.008, 0.008, 0.232, 14), M.chairChrome, P(s * 0.286, 0.518, 0.085));
+    kit.add(new THREE.SphereGeometry(0.0085, 14, 10), M.chairChrome, P(s * 0.286, 0.402, 0.085));
+    kit.add(rbox(0.045, 0.02, 0.33, 0.009, 3), M.walnut, P(s * 0.28, 0.638, -0.022, 0.04, 0, 0));
   }
   ao.flat(x, 0, z, 0.5, 0.5, { turn: yaw, r: 0.24, soft: 0.22, o: 0.3 });
 }
@@ -3291,6 +3632,53 @@ function buildDesk(kit, M, ao) {
   ao.side(ROOM.left, top / 2, cz, d, top, { r: 0.05, soft: 0.2, o: 0.2 });
 }
 
+// Paper notes stuck to the monitor's rim. `x` and `y` are the middle of the note from the middle
+// of the panel, in metres. `size` is its side (0.062 if left
+// out). Each hangs off the edge, so none covers the picture.
+// The lines are placeholders: change them here.
+const STICKY_NOTES = [
+  { x: -0.285, y: -0.253, turn: 0.07, paper: '#ffe06a', lines: ['call the', 'record', 'shop'] },
+  { x: 0.232, y: -0.252, turn: -0.12, paper: '#ffb59c', lines: ['water', 'the ferns!'] },
+  { x: 0.411, y: 0.118, turn: 0.17, size: 0.05, paper: '#cfe3b4', lines: ['film to', 'the lab', 'friday'] },
+];
+
+function buildStickyNotes(kit, M, head) {
+  const CELL = 256;
+  const canvas = makeCanvas(CELL * STICKY_NOTES.length, CELL);
+  const ctx = canvas.getContext('2d');
+  STICKY_NOTES.forEach((note, i) => {
+    const left = i * CELL;
+    ctx.fillStyle = note.paper;
+    ctx.fillRect(left, 0, CELL, CELL);
+    const shade = ctx.createLinearGradient(0, 0, 0, CELL);   // the glued strip, then the curl
+    shade.addColorStop(0, 'rgba(60,40,10,0.14)');
+    shade.addColorStop(0.2, 'rgba(60,40,10,0)');
+    shade.addColorStop(1, 'rgba(255,255,255,0.18)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(left, 0, CELL, CELL);
+    ctx.fillStyle = '#2c2a33';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `bold 52px ${HAND}`;
+    const step = 62, first = CELL / 2 + 8 - step * (note.lines.length - 1) / 2;
+    note.lines.forEach((line, n) => ctx.fillText(line, left + CELL / 2, first + n * step, CELL - 28));
+  });
+  // They hang in the panel's shade, so they carry a little light of their own (see lightPresets).
+  const map = toTexture(canvas);
+  const paper = M.stickyNotes = M.make('sticky-notes', { map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0, roughness: 0.95, side: THREE.DoubleSide });
+  STICKY_NOTES.forEach((note, i) => {
+    const SIZE = note.size || 0.062, sheet = new THREE.PlaneGeometry(SIZE, SIZE, 1, 8);
+    const { position, uv } = sheet.attributes;
+    for (let k = 0; k < position.count; k++) {
+      const down = 0.5 - position.getY(k) / SIZE;             // 0 at the glue, 1 at the free edge
+      position.setZ(k, 0.009 * down * down);
+      uv.setX(k, (i + uv.getX(k)) / STICKY_NOTES.length);
+    }
+    sheet.computeVertexNormals();
+    kit.add(sheet, paper, inside(head, note.x, note.y, 0.0168, 0, 0, note.turn));
+  });
+}
+
 // The monitor: a large thin black panel on a silver foot. Returns where the screen is, for
 // the light it gives off, for laying links over it and for the pointer that moves on it.
 function buildMonitor(kit, M, ao, content, picture, x, y, z, yaw) {
@@ -3305,6 +3693,7 @@ function buildMonitor(kit, M, ao, content, picture, x, y, z, yaw) {
     color: '#050506', roughness: 0.32, emissive: '#ffffff', emissiveMap: desktop, emissiveIntensity: 1,
   });
   screenMaterial.userData.castShadow = false;
+  buildStickyNotes(kit, M, head);
   kit.add(new THREE.PlaneGeometry(SW, SH), screenMaterial, inside(head, 0, 0.003, HD / 2 + 0.0011));
   ao.flat(x, y, z - 0.02, 0.3, 0.2, { turn: yaw, r: 0.02, soft: 0.03, o: 0.5 });
   ao.flat(x, y, z - 0.03, 0.62, 0.1, { turn: yaw, r: 0.05, soft: 0.12, o: 0.2 });
@@ -3338,7 +3727,9 @@ function buildScreenPointer(parent, screen) {
       mesh.position.copy(tl).addScaledVector(tr.clone().sub(tl), u).addScaledVector(bl.clone().sub(tl), v).addScaledVector(screen.normal, 0.0012);
       mesh.visible = true;
     },
-    hide() { mesh.visible = false; },
+    hide() { mesh.visible = false; mesh.scale.setScalar(1); },
+    // The arrow dips a little about its own point while the button is down.
+    press(down) { mesh.scale.setScalar(down ? 0.86 : 1); },
   };
 }
 
@@ -3897,28 +4288,188 @@ function buildPothos(parent, room, M, x, y, z) {
   return group;
 }
 
+// A photobook's front cover, painted from the book's own design: its background, its photos
+// (those that have arrived: `images` maps an address to a loaded image) and its words, each in
+// the place and at the size the book gives them, as fractions of the cover.
+const BOOK_FONTS = {
+  lora: 'Georgia, "Times New Roman", serif', garamond: 'Garamond, Georgia, "Times New Roman", serif',
+  playfair: 'Didot, Georgia, "Times New Roman", serif', inter: SANS, mono: '"Courier New", Courier, monospace', caveat: HAND,
+};
+function paintBookCover(ctx, W, H, book, fonts, images) {
+  const cover = book.cover || {};
+  ctx.fillStyle = cover.background || '#f4f1ea';
+  ctx.fillRect(0, 0, W, H);
+  for (const photo of cover.photos || []) {
+    const image = images.get(photo.src);
+    if (!image) continue;
+    const bx = photo.x * W, by = photo.y * H, bw = photo.w * W, bh = photo.h * H;
+    const k = Math.max(bw / image.width, bh / image.height);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+    ctx.drawImage(image, bx + (bw - image.width * k) * photo.focusX, by + (bh - image.height * k) * photo.focusY, image.width * k, image.height * k);
+    ctx.restore();
+  }
+  for (const t of cover.texts || []) {
+    const bx = t.x * W, by = t.y * H, bw = t.w * W, bh = t.h * H, size = t.size * H, line = size * (t.lineHeight || 1.3);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+    ctx.font = `${size.toFixed(1)}px ${fonts[t.font] || BOOK_FONTS[t.font] || t.font || BOOK_FONTS.lora}`;
+    ctx.fillStyle = t.color || '#1c1917';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = t.align || 'center';
+    const x = t.align === 'left' ? bx : (t.align === 'right' ? bx + bw : bx + bw / 2);
+    let y = by + line / 2;
+    for (const paragraph of String(t.text).split('\n')) {
+      for (const row of wrapWords(ctx, paragraph.trim(), bw)) { ctx.fillText(row, x, y); y += line; }
+      if (!paragraph.trim()) y += line;
+    }
+    ctx.restore();
+  }
+  // The board's edge catches a little light; the spine side falls into a little shade.
+  const edge = ctx.createLinearGradient(0, 0, W * 0.05, 0);
+  edge.addColorStop(0, 'rgba(40, 28, 16, 0.22)'); edge.addColorStop(0.5, 'rgba(40, 28, 16, 0.05)'); edge.addColorStop(1, 'rgba(40, 28, 16, 0)');
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, W * 0.05, H);
+}
+
+// The photobooks: the real ones, from the site's content, standing face out on the second
+// shelf and leaning back on the wall. Each is its own small group, because it moves: the book
+// under the mouse slides forward and stands a little straighter, and stepping in at the shelf
+// brings them all out one after another. Returns where they are and what moves them.
+function buildPhotobooks(parent, M, words, { x, y, width, long = 1024, still = false, changed = null, failed = null }) {
+  const LEAN = 0.2, STRAIGHTER = 0.105, T = 0.014; // lean back (radians), 6 degrees straighter, thickness
+  const list = words.books || [];
+  const COVER_LIGHT = 0.22;
+  const OUT = list.length <= 3 ? 0.1 : 0.04; // how far they come forward: a few on their own have room for more
+  const slots = shelfSlots(list, width);
+  const deepest = slots.reduce((most, slot) => Math.max(most, slot.back), 0);
+  const front = 0.085 + deepest; // the front book's foot; the back one still leans clear of the wall
+  const blockMaterial = M.make('photobook-block', { vertexColors: true, roughness: 0.82 });
+  const tint = new THREE.Color();
+  const part = (w, h, d, px, py, pz, hex) => {
+    const g = new THREE.BoxGeometry(w, h, d).translate(px, py, pz);
+    tint.set(hex);
+    const colours = new Float32Array(g.attributes.position.count * 3);
+    for (let i = 0; i < colours.length; i += 3) { colours[i] = tint.r; colours[i + 1] = tint.g; colours[i + 2] = tint.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+    return g;
+  };
+  let loader = null, gone = false;
+  const books = slots.map((slot) => {
+    const book = list[slot.index], w = slot.w, h = slot.h, cover = book.cover || {};
+    const group = new THREE.Group();
+    group.name = 'photobook:' + book.slug;
+    const z0 = front - slot.back;
+    group.position.set(x + slot.x, y, z0);
+    group.rotation.x = -LEAN;
+    // Two boards, the pages between them (seen at the top and the open edge) and the spine.
+    const board = cover.background || '#f4f1ea';
+    const pieces = [
+      part(w, h, 0.0022, 0, h / 2, -T + 0.0011, board),
+      part(w - 0.007, h - 0.008, T - 0.0044, 0.0015, h / 2, -T / 2, '#efe6d0'),
+      part(w, h, 0.0022, 0, h / 2, -0.0011, board),
+      part(0.0022, h, T, -w / 2 + 0.0011, h / 2, -T / 2, (book.spine && book.spine.background) || board),
+    ];
+    const block = new THREE.Mesh(mergeGeometries(pieces, false), blockMaterial);
+    for (const g of pieces) g.dispose();
+    block.name = 'photobook-block';
+    block.castShadow = true; block.receiveShadow = true;
+    // The cover: its own picture, 16:9 or whatever the book's shape is.
+    const W = w >= h ? long : Math.round(long * w / h), H = w >= h ? Math.round(long * h / w) : long;
+    const canvas = makeCanvas(W, H), ctx = canvas.getContext('2d'), images = new Map();
+    paintBookCover(ctx, W, H, book, words.fonts || {}, images);
+    const texture = toTexture(canvas, { anisotropy: 8 });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.0006, h - 0.0006).translate(0, h / 2, 0.0004), M.make('photobook-cover', { map: texture, roughness: 0.78, emissive: '#ffffff', emissiveMap: texture, emissiveIntensity: 0 }));
+    face.name = 'photobook-cover';
+    face.receiveShadow = true;
+    group.add(block, face);
+    parent.add(group);
+    // Photos on the cover arrive later; one that cannot be loaded is left out and reported.
+    for (const photo of cover.photos || []) {
+      loader = loader || new THREE.ImageLoader().setCrossOrigin('anonymous');
+      loader.load(photo.src, (image) => {
+        if (gone) return;
+        images.set(photo.src, image);
+        paintBookCover(ctx, W, H, book, words.fonts || {}, images);
+        texture.needsUpdate = true;
+        if (changed) changed();
+      }, undefined, () => { if (failed && !gone) failed('photobook ' + book.slug, photo.src); });
+    }
+    group.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(group);
+    box.max.z += OUT; // where it comes to when it is out
+    return { slug: book.slug, title: book.title, group, z0, box, centre: new THREE.Vector3(x + slot.seen, y + h * 0.5, z0 - Math.sin(LEAN) * h * 0.5 + 0.002), at: 0, speed: 0, goal: 0, wait: 0, w, h, pull: 1 + (slot.back + 0.035) / OUT };
+  });
+
+  // Out from under the shelf above, a cover catches a little more light.
+  const pose = (b) => {
+    const e = b.at;
+    b.group.children[1].material.emissiveIntensity = COVER_LIGHT * Math.min(1, Math.max(0, e));
+    b.group.position.z = b.z0 + OUT * e;
+    b.group.rotation.x = -(LEAN - STRAIGHTER * Math.min(e, 1));
+  };
+  let out = false, hover = null, jumped = false;
+  const aim = (b, i, stagger, instant) => {
+    // With the whole row out, the one under the mouse is pulled clear of its neighbours, so its cover shows.
+    const goal = out ? (hover === b.slug ? b.pull : 1) : hover === b.slug ? 1 : 0;
+    if (goal !== b.goal) { b.goal = goal; b.wait = stagger ? i * 0.09 : 0; }
+    if ((still || instant) && b.at !== b.goal) { b.at = b.goal; b.speed = 0; b.wait = 0; pose(b); jumped = true; }
+  };
+  // The row as a whole: its ends, for the glow behind and under it.
+  const row = books.reduce((all, b) => all.union(b.box), new THREE.Box3());
+  return {
+    books, row, front, lean: LEAN,
+    setOut(on, instant = false) { out = !!on; books.forEach((b, i) => aim(b, i, true, instant)); },
+    setHover(slug, instant = false) { hover = slug || null; books.forEach((b, i) => aim(b, i, false, instant)); },
+    // Moves time on. Returns 'moving' while a book is on its way, 'settled' on the step it
+    // comes to rest (its shadow has to be drawn again), and '' otherwise.
+    step(dt) {
+      let moving = false, settled = jumped;
+      jumped = false;
+      for (const b of books) {
+        if (b.at === b.goal && b.speed === 0) continue;
+        if (b.wait > 0) { b.wait -= dt; moving = true; continue; }
+        for (let left = dt; left > 1e-6; left -= 1 / 120) {
+          const h = Math.min(left, 1 / 120), w = 15;
+          b.speed += (-w * w * (b.at - b.goal) - 2 * 0.78 * w * b.speed) * h;
+          b.at += b.speed * h;
+        }
+        if (Math.abs(b.at - b.goal) < 0.002 && Math.abs(b.speed) < 0.02) { b.at = b.goal; b.speed = 0; settled = true; }
+        else moving = true;
+        pose(b);
+      }
+      return moving ? 'moving' : (settled ? 'settled' : '');
+    },
+    dispose() { gone = true; },
+  };
+}
+
 // What stands on the white shelf: cameras on the top two shelves, a big black-and-white
-// print in the tall middle bay, bowls and small things, and photobooks along the bottom.
-// Returns the clock's hands and the pothos, which move.
-function buildShelfContents(kit, kits, M, ao, books, parent, picture) {
+// print in the tall middle bay, the photobooks facing out on the second shelf, and plain
+// books, bowls and small things along the bottom.
+// Returns the clock's hands, the pothos and the photobooks, which move.
+function buildShelfContents(kit, kits, M, ao, books, parent, picture, words, options) {
   const { x0, x1, depth } = SHELF;
   const [b0, b1, b2, b3, b4, b5] = SHELF.boards;
   const xL = x0 + 0.04, xR = x1 - 0.04, zMid = depth / 2;
   const frame = new THREE.Matrix4();
 
-  // Bottom: photobooks, two of them facing out.
-  const end = books.run(frame, xL, xL + 0.27, b0, { palette: 'cool', hMin: 0.25, hMax: 0.33, tMin: 0.02, tMax: 0.04, dMin: 0.2, dVar: 0.04 });
-  addFaceOut(kit, M, ao, frame, end + 0.15, b0, 0.1, 0.25, 0.3, COVERS.contactSheets, 0.16);
-  const end2 = books.run(frame, end + 0.3, end + 0.54, b0, { palette: 'warm', hMin: 0.24, hMax: 0.32, tMin: 0.018, tMax: 0.036, dMin: 0.2, dVar: 0.04 });
-  addFaceOut(kit, M, ao, frame, Math.min(end2 + 0.15, xR - 0.13), b0, 0.1, 0.24, 0.29, COVERS.grain, 0.15, M.cover);
+  // Bottom: two runs of books, and between and beside them the bowl, the mug, a pile and stones.
+  const end = books.run(frame, xL, xL + 0.3, b0, { palette: 'cool', hMin: 0.25, hMax: 0.33, tMin: 0.02, tMax: 0.04, dMin: 0.2, dVar: 0.04 });
+  addBowl(kit, M, ao, end + 0.11, b0, zMid + 0.04, 0.085, 0.06, M.terracotta);
+  buildMug(kit, M, ao, end + 0.26, b0, zMid + 0.07, 0.7);
+  const end2 = books.run(frame, end + 0.34, end + 0.56, b0, { palette: 'warm', hMin: 0.24, hMax: 0.32, tMin: 0.018, tMax: 0.036, dMin: 0.2, dVar: 0.04 });
+  const pileX = Math.min(end2 + 0.14, xR - 0.125);
+  const top = books.pile(frame, pileX, b0, 3, { palette: 'warm', len: 0.23 });
+  addBowl(kit, M, ao, pileX, top, zMid + 0.04, 0.05, 0.035, M.stoneware);
+  for (let i = 0; i < 4; i++) kit.add(new THREE.SphereGeometry(1, 12, 8), M.concrete, at(end + 0.07 + i * 0.045, b0 + 0.008, zMid + 0.125 - (i % 2) * 0.03, 0, i, 0, 0.02, 0.008, 0.016));
 
-  // Second shelf: bowls, a mug, stones and a short pile.
-  addBowl(kit, M, ao, xL + 0.14, b1, zMid + 0.02, 0.085, 0.06, M.terracotta);
-  addBowl(kit, M, ao, xL + 0.36, b1, zMid + 0.06, 0.055, 0.035, M.brass);
-  buildMug(kit, M, ao, xL + 0.56, b1, zMid + 0.03, 0.7);
-  const top = books.pile(frame, xL + 0.85, b1, 3, { palette: 'warm', len: 0.23 });
-  addBowl(kit, M, ao, xL + 0.85, top, zMid + 0.04, 0.05, 0.035, M.stoneware);
-  for (let i = 0; i < 4; i++) kit.add(new THREE.SphereGeometry(1, 12, 8), M.concrete, at(xR - 0.2 + i * 0.045, b1 + 0.008, zMid + 0.08 - (i % 2) * 0.04, 0, i, 0, 0.02, 0.008, 0.016));
+  // Second shelf: the photobooks. Where the row leaves room at its right end, a small bowl.
+  const photobooks = buildPhotobooks(parent, M, words, Object.assign({ x: xL, y: b1, width: xR - xL }, options));
+  for (const b of photobooks.books) ao.flat(b.group.position.x, b1, b.z0 - 0.012, b.w, 0.04, { r: 0.004, soft: 0.022, o: 0.42 });
+  const rowEnd = photobooks.books.length ? photobooks.row.max.x : xL;
+  if (xR - rowEnd > 0.2) addBowl(kit, M, ao, xR - 0.09, b1, zMid + 0.03, 0.055, 0.035, M.brass);
+  if (!photobooks.books.length) books.pile(frame, xL + 0.2, b1, 2, { palette: 'cool', len: 0.24 });
 
   // The tall bay: a large print leaning on the wall, a smaller one in front of it, a vase.
   addFrame(kit, M, ao, xL + 0.66, b2, 0.03, 0.66, 0.52, { art: (w, h) => picture('shelfPrint', w, h, { seed: 3 }), frame: M.blackPlastic, tilt: 0.1, mat: 0.05, bar: 0.016 });
@@ -3942,7 +4493,7 @@ function buildShelfContents(kit, kits, M, ao, books, parent, picture) {
   // On top: the pothos that trails down the side.
   const pothos = buildPothos(parent, kit, M, xL + 0.1, b5, zMid + 0.02);
   ao.flat(xL + 0.1, b5, zMid + 0.02, 0.13, 0.13, { r: 0.065, soft: 0.03, o: 0.45 });
-  return { clock, pothos };
+  return { clock, pothos, photobooks, bay: { x0: xL, x1: xR, y0: b1, y1: b2 - SHELF.t } };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3954,7 +4505,7 @@ function buildShelfContents(kit, kits, M, ao, books, parent, picture) {
 // z comes out of the wall into the room.
 const wallFrame = (z, y = 0, out = 0) => at(ROOM.right - out, y, z, 0, -Math.PI / 2, 0);
 
-// The big onion-shaped paper lantern in the far right corner. It hangs from the ceiling as its
+// The big round paper lantern in the far right corner: a globe, cut flat at its two wooden rings. It hangs from the ceiling as its
 // own group, so it can swing on its cord. Returns that group and where its light sits.
 function buildLantern(room, M, ao, parent) {
   const { x, z, r } = LANTERN;
@@ -3967,17 +4518,24 @@ function buildLantern(room, M, ao, parent) {
 
 function buildLanternParts(kit, M, y, k) {
   const x = 0, z = 0;
-  const outline = new THREE.SplineCurve([
-    [0.07, -0.34], [0.13, -0.325], [0.205, -0.27], [0.262, -0.17], [0.29, -0.04], [0.282, 0.07], [0.24, 0.18], [0.175, 0.27], [0.118, 0.335], [0.085, 0.385], [0.075, 0.42],
-  ].map(([pr, py]) => new THREE.Vector2(pr * k, py * k)));
-  const shade = new THREE.LatheGeometry(outline.getPoints(48), 72);
+  // A circle of radius 0.29 about the light, cut off where it has narrowed to the neck. The
+  // last points ease into the rings, so there is no crease where the paper meets the wood.
+  const R = 0.29, neck = 0.075, cut = Math.sqrt(R * R - neck * neck); // the rings sit at +cut and -cut
+  const a0 = Math.asin(cut / R), points = [[neck - 0.004, -cut - 0.012]];
+  for (let i = 0; i <= 14; i++) {
+    const a = -a0 + (2 * a0 * i) / 14;
+    points.push([R * Math.cos(a), R * Math.sin(a)]);
+  }
+  points.push([neck - 0.004, cut + 0.012]);
+  const outline = new THREE.SplineCurve(points.map(([pr, py]) => new THREE.Vector2(pr * k, py * k)));
+  const shade = new THREE.LatheGeometry(outline.getPoints(56), 72);
   const uv = shade.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 2);
   kit.add(shade, M.lantern, at(x, y, z));
   // A wooden ring at the neck and at the foot, and the cord up to the ceiling.
-  kit.add(new THREE.TorusGeometry(0.076 * k, 0.008, 10, 40).rotateX(Math.PI / 2), M.oakPale, at(x, y + 0.42 * k, z));
-  kit.add(new THREE.TorusGeometry(0.07 * k, 0.006, 10, 40).rotateX(Math.PI / 2), M.oakPale, at(x, y - 0.34 * k, z));
-  const top = y + 0.42 * k, cord = -top;
+  kit.add(new THREE.TorusGeometry((neck + 0.001) * k, 0.008, 10, 40).rotateX(Math.PI / 2), M.oakPale, at(x, y + (cut + 0.008) * k, z));
+  kit.add(new THREE.TorusGeometry((neck - 0.003) * k, 0.006, 10, 40).rotateX(Math.PI / 2), M.oakPale, at(x, y - (cut + 0.008) * k, z));
+  const top = y + (cut + 0.008) * k, cord = -top;
   kit.add(new THREE.CylinderGeometry(0.003, 0.003, cord, 6), M.white, at(x, top + cord / 2, z));
 }
 
@@ -4024,26 +4582,29 @@ function buildSpeaker(kit, M, ao, x, y, z, yaw) {
 }
 
 // The DJ deck: a wide flat controller with two jog wheels, knobs and faders. Faces local +z.
-function buildDeck(kit, M, ao, x, y, z, yaw) {
+// It was first drawn 0.5 wide and 0.3 deep; `W` and `D` make it smaller and everything on it
+// moves in by the same share.
+function buildDeck(kit, M, ao, x, y, z, yaw, W = 0.5, D = 0.3) {
   const base = at(x, y, z, 0, yaw, 0);
-  const W = 0.5, D = 0.3, H = 0.04;
+  const H = 0.04, kx = W / 0.5, kz = D / 0.3, k = Math.min(kx, kz);
   kit.add(slab(W, D, H, 0.014, 0.004), M.blackPlastic, inside(base, 0, H / 2, 0));
   for (const s of [-1, 1]) {
-    kit.add(puck(0.066, 0.012, 0.004, 48), M.aluminium, inside(base, s * 0.155, H, -0.03));
-    kit.add(puck(0.05, 0.014, 0.003, 40), M.graphite, inside(base, s * 0.155, H, -0.03));
+    kit.add(puck(0.066 * k, 0.012, 0.004, 48), M.aluminium, inside(base, s * 0.155 * kx, H, -0.03 * kz));
+    kit.add(puck(0.05 * k, 0.014, 0.003, 40), M.graphite, inside(base, s * 0.155 * kx, H, -0.03 * kz));
     // Pads under each wheel, the first one lit.
-    for (let i = 0; i < 4; i++) kit.add(rbox(0.024, 0.005, 0.02, 0.003, 1), i === 0 ? M.rainbow : M.darkKeyAlt, inside(base, s * 0.155 + (i - 1.5) * 0.03, H + 0.002, 0.095));
+    for (let i = 0; i < 4; i++) kit.add(rbox(0.024 * k, 0.005, 0.02 * k, 0.003, 1), i === 0 ? M.rainbow : M.darkKeyAlt, inside(base, (s * 0.155 + (i - 1.5) * 0.03) * kx, H + 0.002, 0.095 * kz));
     // The pitch fader at the outer edge.
-    kit.add(rbox(0.006, 0.002, 0.1, 0.001, 1), M.darkKey, inside(base, s * 0.235, H + 0.001, -0.02));
-    kit.add(rbox(0.016, 0.008, 0.008, 0.002, 1), M.aluminium, inside(base, s * 0.235, H + 0.004, -0.04 + s * 0.02));
+    kit.add(rbox(0.006, 0.002, 0.1 * kz, 0.001, 1), M.darkKey, inside(base, s * 0.235 * kx, H + 0.001, -0.02 * kz));
+    kit.add(rbox(0.016 * k, 0.008, 0.008, 0.002, 1), M.aluminium, inside(base, s * 0.235 * kx, H + 0.004, (-0.04 + s * 0.02) * kz));
   }
   // The mixer in the middle: two rows of knobs and three faders.
-  for (let r = 0; r < 3; r++) for (const dx of [-0.036, 0, 0.036]) kit.add(puck(0.008, 0.012, 0.002, 16), r === 0 ? M.aluminium : M.darkKeyAlt, inside(base, dx, H, -0.105 + r * 0.036));
+  for (let r = 0; r < 3; r++) for (const dx of [-0.036, 0, 0.036]) kit.add(puck(0.008 * k, 0.012, 0.002, 16), r === 0 ? M.aluminium : M.darkKeyAlt, inside(base, dx * kx, H, (-0.105 + r * 0.036) * kz));
   for (const dx of [-0.036, 0, 0.036]) {
-    kit.add(rbox(0.004, 0.002, 0.07, 0.001, 1), M.darkKey, inside(base, dx, H + 0.001, 0.06));
-    kit.add(rbox(0.014, 0.008, 0.008, 0.002, 1), M.aluminium, inside(base, dx, H + 0.004, 0.045 + dx * 0.5));
+    kit.add(rbox(0.004, 0.002, 0.07 * kz, 0.001, 1), M.darkKey, inside(base, dx * kx, H + 0.001, 0.06 * kz));
+    kit.add(rbox(0.014 * k, 0.008, 0.008, 0.002, 1), M.aluminium, inside(base, dx * kx, H + 0.004, (0.045 + dx * 0.5) * kz));
   }
   ao.flat(x, y, z, W, D, { turn: yaw, r: 0.014, soft: 0.03, o: 0.55 });
+  return { W, D, H };
 }
 
 // The turntable. The record is its own mesh so it can turn; returned with the tonearm's pivot.
@@ -4080,21 +4641,32 @@ function buildTurntable(kit, M, ao, parent, x, y, z, yaw) {
   return { record, centre: record.position.clone() };
 }
 
-// What is on and in the record console. Returns the record, which turns.
+// A box in a frame's own coordinates, as a box in the room.
+function boxIn(frame, min, max) {
+  const box = new THREE.Box3(), corner = new THREE.Vector3();
+  for (const x of [min[0], max[0]]) for (const y of [min[1], max[1]]) for (const z of [min[2], max[2]]) box.expandByPoint(corner.set(x, y, z).applyMatrix4(frame));
+  return box;
+}
+
+// What is on and in the record console. Returns the record, which turns, and where the four
+// things a visitor can choose are: the turntable, the deck, the records and the books.
 function buildConsoleContents(kit, M, ao, books, parent, slots) {
   const { frame, base, mid, cell, front, top } = slots;
-  const depth = ROOM.right - CONSOLE.x0;
-  // Top, from the far end: a speaker, the DJ deck, the turntable, the other speaker.
-  const on = (lx, lz = depth / 2) => new THREE.Vector3(lx, top, lz).applyMatrix4(frame);
+  const depth = ROOM.right - CONSOLE.x0, length = CONSOLE.z1 - CONSOLE.z0;
+  // Top, from the far end: a speaker, the turntable, the DJ deck, the other speaker. Where each
+  // stands comes from lib/roomLayout.ts, whose test proves that none of them touches another.
+  // (The frame starts 0.025 in from the console's end; the layout is measured from the end.)
+  const [speakerFar, player, deck, speakerNear] = consoleTop(length, depth);
+  const on = (item) => new THREE.Vector3(item.centre - 0.025, top, item.across).applyMatrix4(frame);
   const yaw = -Math.PI / 2;
-  let p = on(0.07, depth / 2 - 0.02);
-  buildSpeaker(kit, M, ao, p.x, top, p.z, yaw + 0.2);
-  p = on(0.385, depth / 2);
+  let p = on(speakerFar);
+  buildSpeaker(kit, M, ao, p.x, top, p.z, yaw + speakerFar.turn);
+  p = on(player);
   const turntable = buildTurntable(kit, M, ao, parent, p.x, top, p.z, yaw);
-  p = on(0.88, depth / 2 + 0.02);
-  buildDeck(kit, M, ao, p.x, top, p.z, yaw);
-  p = on(1.2, depth / 2 - 0.02);
-  buildSpeaker(kit, M, ao, p.x, top, p.z, yaw - 0.22);
+  p = on(deck);
+  const deckSize = buildDeck(kit, M, ao, p.x, top, p.z, yaw, DECK_SIZE.width, DECK_SIZE.depth);
+  p = on(speakerNear);
+  buildSpeaker(kit, M, ao, p.x, top, p.z, yaw + speakerNear.turn);
 
   // Bottom row: records in the first two cubbies, a sleeve facing out, then photobooks.
   const x = (i) => 0.004 + i * cell;
@@ -4109,6 +4681,34 @@ function buildConsoleContents(kit, M, ao, books, parent, slots) {
   kit.add(slab(0.24, 0.13, 0.04, 0.012, 0.003), M.make('synth', { color: PALETTE.mustard, roughness: 0.5 }), inside(synth, 0, 0.02, 0));
   for (let i = 0; i < 8; i++) kit.add(rbox(0.02, 0.006, 0.05, 0.002, 1), i % 3 === 1 ? M.darkKey : M.white, inside(synth, -0.084 + i * 0.024, 0.042, 0.03));
   addFaceOut(kit, M, ao, frame, x(3) + cell / 2 - 0.012, mid, 0.14, 0.28, 0.28, COVERS.sideA, 0.14);
+
+  // site: where the things are. Each is a flat patch (for its glow) and a box (for the mouse).
+  // A thing on the top: its footprint, lying on the top. A row of cubbies: its opening, standing
+  // in the console's front face, its `centre` at `high` of the way up: the lower row runs off the
+  // foot of the picture at the turntable stop, so its point is near the top (the box starts a hair proud of the wood, so the console itself
+  // does not hide it from the mouse).
+  const onTop = (item, w, d, h) => {
+    const c = on(item);
+    return {
+      box: new THREE.Box3(new THREE.Vector3(c.x - d / 2, top, c.z - w / 2), new THREE.Vector3(c.x + d / 2, top + h, c.z + w / 2)),
+      centre: [c.x, top + h, c.z],
+      patches: [{ matrix: at(c.x, top + 0.0012, c.z, -Math.PI / 2, 0, 0), hw: d / 2, hh: w / 2, r: 0.016 }],
+    };
+  };
+  const cubbies = (y0, y1, seam, high = 0.5) => {
+    const x0 = -0.012, x1 = x(1) + cell - 0.012, face = depth + 0.004;
+    return {
+      box: boxIn(frame, [x0, y0, depth - 0.2], [x1, y1, face + 0.004]),
+      centre: new THREE.Vector3((x0 + x1) / 2, y0 + (y1 - y0) * high, face).applyMatrix4(frame).toArray(),
+      patches: [{ matrix: inside(frame, (x0 + x1) / 2, (y0 + y1) / 2, face), hw: (x1 - x0) / 2, hh: (y1 - y0) / 2, r: 0.012, out: 0.05, into: 0.04, seam }],
+    };
+  };
+  turntable.parts = {
+    turntable: onTop(player, player.width, player.depth, 0.11),
+    deck: onTop(deck, deckSize.W, deckSize.D, deckSize.H + 0.016),
+    records: cubbies(base, mid - 0.012, 1, 0.86),
+    musicBooks: cubbies(mid - 0.012, top - 0.03, -1),
+  };
   return turntable;
 }
 
@@ -4257,8 +4857,17 @@ function buildProjector(kit, M, ao, x, y, z) {
   kit.add(slab(0.16, 0.09, 0.006, 0.02, 0.001), M.blackPlastic, inside(base, 0, 0.107, -0.06));
   kit.add(new THREE.SphereGeometry(0.03, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), M.lens, inside(base, 0, 0.104, -0.06, 0, 0, 0, 1, 0.5, 1));
   kit.add(rbox(0.2, 0.05, 0.004, 0.002, 1), M.darkKeyAlt, inside(base, 0, 0.056, 0.13));
+  // site: the projector is switched on: a small bright spot in the middle of the lens.
+  const lamp = M.make('projector-lamp', { color: '#17120c', roughness: 0.4, emissive: '#ffe9c4', emissiveIntensity: 1 });
+  lamp.userData.castShadow = false;
+  kit.add(new THREE.SphereGeometry(0.014, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), lamp, inside(base, 0, 0.1125, -0.06, 0, 0, 0, 1, 0.55, 1));
   ao.flat(x, y, z, 0.26, 0.36, { r: 0.03, soft: 0.04, o: 0.5 });
-  return { position: new THREE.Vector3(0, 0.11, -0.06).applyMatrix4(base) };
+  const lens = new THREE.Vector3(0, 0.11, -0.06).applyMatrix4(base);
+  return {
+    position: lens, lamp, lens: [lens.x, y + 0.108, lens.z],
+    box: new THREE.Box3(new THREE.Vector3(x - 0.13, y, z - 0.18), new THREE.Vector3(x + 0.13, y + 0.122, z + 0.18)),
+    foot: [x, y, z],
+  };
 }
 
 // A few DVD cases on the projector's console: a small pile lying flat with their spines to
@@ -4295,10 +4904,65 @@ function buildDvds(kit, M, ao, wall, top) {
 
 // The picture the projector throws on the wall: a film title card. It is drawn as light
 // (it does not take the room's light), so it shows by day and glows in the evening.
-function buildProjection(parent, picture) {
+// site: the projector is always on. Its picture is drawn by a small shader of its own, so that
+// it can also play the projector's start-up: the lamp warming (a dim warm white), a test card
+// out of focus, the focus pulled sharp, then the film card. `start` holds where that has got to
+// (gain: how bright; white: how much of the picture is plain lamp light; mix: 0 the film card,
+// 1 the test card; blur: how far out of focus) and refresh() writes it, with the light's own
+// numbers, to everything the projector lights: the picture, its day twin, the beam, the lens.
+function buildProjection(parent, picture, projector) {
   const { z0, z1, y0, y1 } = PROJECTOR.picture;
   const map = picture('projection', z1 - z0, y1 - y0, { over: paintLensEdge, anisotropy: 16, size: 2048 });
-  const material = new THREE.MeshBasicMaterial({ name: 'projection', map, transparent: true, depthWrite: false });
+  const testCanvas = makeCanvas(1024, 576), testCtx = testCanvas.getContext('2d');
+  paintTestCard(testCtx);
+  paintLensEdge(testCtx, 1024, 576);
+  const test = toTexture(testCanvas, { anisotropy: 4 });
+  const shared = { map: { value: map }, uTest: { value: test }, uGain: { value: 1 }, uWhite: { value: 0 }, uMix: { value: 0 }, uBlur: { value: 0 } };
+  const make = (name, extra) => {
+    const material = new THREE.ShaderMaterial(Object.assign({
+      name,
+      uniforms: Object.assign({ uColor: { value: new THREE.Color(1, 1, 1) }, uOpacity: { value: 1 } }, shared),
+      vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D map;
+        uniform sampler2D uTest;
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        uniform float uGain;
+        uniform float uWhite;
+        uniform float uMix;
+        uniform float uBlur;
+        varying vec2 vUv;
+        // Out of focus: a smaller copy of the picture (a mip level), taken at five places.
+        vec4 soft(sampler2D picture, vec2 uv) {
+          if (uBlur < 0.01) return texture2D(picture, uv);
+          vec2 d = vec2(0.0035, 0.006) * uBlur;
+          return (texture2D(picture, uv, uBlur) * 2.0 + texture2D(picture, uv + d, uBlur) + texture2D(picture, uv - d, uBlur)
+            + texture2D(picture, uv + vec2(d.x, -d.y), uBlur) + texture2D(picture, uv - vec2(d.x, -d.y), uBlur)) / 6.0;
+        }
+        void main() {
+          // While the lamp warms or the picture is out of focus its own soft edge is lost, so the
+          // edge is made here: rounded, and softer the further out of focus it is.
+          vec2 side = abs(vUv - 0.5) * vec2(1.7778, 1.0) - vec2(0.8889, 0.5) + 0.075;
+          float past = length(max(side, 0.0)) + min(max(side.x, side.y), 0.0);
+          float frame = mix(1.0, 1.0 - smoothstep(0.075 - 0.02 - 0.014 * uBlur, 0.07, past), min(1.0, max(uBlur, uWhite)));
+          vec4 shown = mix(soft(map, vUv), soft(uTest, vUv), uMix);
+          vec3 lamp = vec3(1.0, 0.9, 0.74) * 0.6;
+          gl_FragColor = vec4(mix(shown.rgb, lamp, uWhite) * uColor, mix(shown.a, 1.0, min(1.0, max(uBlur, uWhite))) * frame * uOpacity * uGain);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false,
+    }, extra));
+    material.map = map; // the card's picture, where the page and the tests look for it
+    return material;
+  };
+  const material = make('projection', {});
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0, y1 - y0), material);
   mesh.name = 'projection';
   mesh.position.set(ROOM.right - 0.004, (y0 + y1) / 2, (z0 + z1) / 2);
@@ -4306,9 +4970,8 @@ function buildProjection(parent, picture) {
   mesh.renderOrder = 1;
   parent.add(mesh);
   // By day a projector cannot darken a sunlit wall: the same picture, only added as light.
-  const wash = new THREE.MeshBasicMaterial({
-    name: 'projection-day', map: material.map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0x000000,
-  });
+  const wash = make('projection-day', { blending: THREE.AdditiveBlending });
+  wash.uniforms.uColor.value.setRGB(0, 0, 0);
   const washMesh = new THREE.Mesh(mesh.geometry, wash);
   washMesh.name = 'projection-day';
   washMesh.position.copy(mesh.position);
@@ -4317,7 +4980,56 @@ function buildProjection(parent, picture) {
   washMesh.renderOrder = 1.5;
   parent.add(washMesh);
   const corners = [[z0, y1], [z1, y1], [z1, y0], [z0, y0]].map(([z, y]) => [ROOM.right - 0.004, y, z]);
-  return { material, wash, centre: mesh.position.clone(), corners };
+
+  // The beam: a very faint fan of light from the lens up to the picture's lower edge,
+  // brightest near the lens, drawn as light and fading to nothing at both sides and at its far
+  // end, so it has no edges. (Only the fan's underside is drawn: its other sides lie in front
+  // of the picture and would wash it out.)
+  const beamGeometry = new THREE.BufferGeometry();
+  const apex = projector.position, points = [], shades = [], faces = [];
+  {
+    const a = new THREE.Vector3(...corners[3]).add(new THREE.Vector3(-0.006, 0.02, 0.03));
+    const b = new THREE.Vector3(...corners[2]).add(new THREE.Vector3(-0.006, 0.02, -0.03));
+    const LONG = 8, WIDE = 12, end = new THREE.Vector3(), spot = new THREE.Vector3();
+    for (let i = 0; i <= LONG; i++) for (let j = 0; j <= WIDE; j++) {
+      const t = i / LONG, s = j / WIDE;
+      spot.copy(apex).lerp(end.copy(a).lerp(b, s), t);
+      const shade = Math.pow(1 - t, 1.3) * Math.pow(Math.sin(Math.PI * s), 1.4);
+      points.push(spot.x, spot.y, spot.z);
+      shades.push(shade, shade, shade);
+      if (i < LONG && j < WIDE) { const k = i * (WIDE + 1) + j, up = k + WIDE + 1; faces.push(k, k + 1, up, k + 1, up + 1, up); }
+    }
+    beamGeometry.setIndex(faces);
+  }
+  beamGeometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  beamGeometry.setAttribute('color', new THREE.Float32BufferAttribute(shades, 3));
+  const beam = new THREE.MeshBasicMaterial({ name: 'projector-beam', vertexColors: true, color: 0x000000, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const beamMesh = new THREE.Mesh(beamGeometry, beam);
+  beamMesh.name = 'projector-beam';
+  beamMesh.renderOrder = 1.6;
+  parent.add(beamMesh);
+
+  const lit = { color: new THREE.Color(1, 1, 1), opacity: 1, wash: new THREE.Color(0, 0, 0), beam: 0, lens: 1 };
+  const start = { gain: 1, white: 0, mix: 0, blur: 0 };
+  const warm = new THREE.Color(1.0, 0.9, 0.74);
+  function refresh() {
+    material.uniforms.uColor.value.copy(lit.color);
+    material.uniforms.uOpacity.value = lit.opacity;
+    wash.uniforms.uColor.value.copy(lit.wash);
+    shared.uGain.value = start.gain; shared.uWhite.value = start.white; shared.uMix.value = start.mix; shared.uBlur.value = start.blur;
+    beam.color.copy(warm).multiplyScalar(lit.beam * start.gain);
+    beamMesh.visible = lit.beam * start.gain > 0.0005;
+    projector.lamp.emissiveIntensity = lit.lens * (0.35 + 0.65 * Math.min(1, start.gain * 1.6));
+  }
+  return {
+    material, wash, centre: mesh.position.clone(), corners, start, refresh,
+    // The light's own numbers (see lightPresets): the picture's colour and strength, its day
+    // twin, the beam and the lens.
+    light(color, opacity, washColor, beamStrength, lens) {
+      lit.color.copy(color); lit.opacity = opacity; lit.wash.copy(washColor); lit.beam = beamStrength; lit.lens = lens;
+      refresh();
+    },
+  };
 }
 
 // The floor lamp by the near end of the sofa: a round black foot, a thin stem and a linen drum
@@ -4521,6 +5233,11 @@ function lightPresets() {
       // By day the picture is the card itself at a little over half strength (so the navy and the
       // orange keep their colour and the small line can be read) with the same picture added as light.
       projection: rgb(0.95, 1.0, 1.16), projectionOpacity: 0.8, projectionWash: rgb(0.45, 0.45, 0.45),
+      beam: 0.022, lensLight: 0.9,                           // the projector's fan of light and its lit lens
+      // The glow round the thing to click: on a sunlit wall added light hardly shows, so by day it
+      // is stronger and a hair of shade is laid just outside it to give the ring an edge.
+      glow: 0.72, glowShade: 0.14,
+      noteLift: 0.3, chairShine: 1,
       steam: 0.34,
       ceiling: 0.2, sheer: 0.3, outdoor: 0.45, dust: 0.22,
       skyTop: rgb(0.8, 0.9, 1.05), skyHorizon: rgb(1.2, 1.26, 1.32), skyGlow: rgb(0, 0, 0), skyCloud: rgb(1.55, 1.55, 1.52),
@@ -4541,6 +5258,9 @@ function lightPresets() {
       floorLampColor: color('#ffb872'), floorLamp: 4.6, floorLampGlow: 0.7, floorLampPool: 0.3, figLift: 0.16,
       screenColor: color('#8fb0f0'), screenLight: 1.0, screen: 1.0, laptop: 0.7,
       projection: rgb(1.5, 1.5, 1.5), projectionOpacity: 1, projectionWash: rgb(0, 0, 0),
+      beam: 0.05, lensLight: 2.6,
+      glow: 0.35, glowShade: 0,
+      noteLift: 0.04, chairShine: 0.3,
       steam: 0.2,
       ceiling: 0.02, sheer: 0.03, outdoor: 0.012, dust: 0,
       skyTop: rgb(0.03, 0.055, 0.15), skyHorizon: rgb(0.16, 0.2, 0.38), skyGlow: rgb(0.75, 0.32, 0.12), skyCloud: rgb(0.07, 0.09, 0.19),
@@ -4680,13 +5400,14 @@ function buildLights(scene, M, refs, quality) {
     refs.floorLamp.pool.material.opacity = s.floorLampPool;
     refs.floorLamp.pool.visible = s.floorLampPool > 0.001;
     M.figLeaf.emissiveIntensity = s.figLift;
+    M.stickyNotes.emissiveIntensity = s.noteLift;
+    M.chairChrome.envMapIntensity = s.chairShine;
     refs.steam.material.uniforms.uOpacity.value = s.steam;
     screenLight.color.copy(s.screenColor); screenLight.intensity = s.screenLight;
     refs.screen.material.emissiveIntensity = s.screen;
     refs.laptop.material.emissiveIntensity = s.laptop;
-    refs.projection.material.color.copy(s.projection);
-    refs.projection.material.opacity = s.projectionOpacity;
-    refs.projection.wash.color.copy(s.projectionWash);
+    refs.projection.light(s.projection, s.projectionOpacity, s.projectionWash, s.beam, s.lensLight);
+    refs.glows.light(s.glow, s.glowShade);
     refs.dust.material.opacity = s.dust;
     M.bulb.emissiveIntensity = s.bulb;
     M.lampInner.emissiveIntensity = s.inner;
@@ -4882,6 +5603,8 @@ const TRANSITION = 1.6; // seconds for day to become evening when the room is li
 //            to 1 across the picture, y up. Nudges the plant, curtain or lantern under the
 //            mouse and moves the arrow on the monitor. The page decides when to call it (not
 //            on touch screens, not for people who asked for less motion).
+//            With { nudge: false } only the arrow moves.
+//   pressPointer: (down) => void, the arrow dips a little while the button is down
 //   pointerLeave: () => void, when the mouse has left the picture
 //   screenAt: (ndc, camera) => where on the monitor that point of the picture is, and which
 //            desktop icon is there, for clicks. Changes nothing.
@@ -4896,10 +5619,13 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   const Q = QUALITY[quality] || QUALITY.high;
   textureScale = Q.textureScale || 1;
   const words = {
-    journal: Object.assign({}, EMPTY_CONTENT.journal, content.journal),
-    newer: Object.assign({}, EMPTY_CONTENT.newer, content.newer),
+    entries: content.entries || EMPTY_CONTENT.entries,
+    listHeading: content.listHeading || '',
+    substack: content.substack || '',
     screen: Object.assign({}, EMPTY_CONTENT.screen, content.screen),
     projector: Object.assign({}, EMPTY_CONTENT.projector, content.projector),
+    books: content.books || EMPTY_CONTENT.books,
+    fonts: Object.assign({}, EMPTY_CONTENT.fonts, content.fonts),
     pictures: Object.assign({}, EMPTY_CONTENT.pictures, content.pictures),
   };
   const picture = createPictures(words, onChange, onPictureError, quality === 'low' ? 1024 : 2048);
@@ -4911,6 +5637,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   const kits = { room: createKit(), notebook: createKit(), computer: createKit(), camera: createKit(), lamp: createKit(), turntable: createKit(), projector: createKit() };
   const kit = kits.room;
   const ao = createContactShadows();
+  const glows = createGlows(still);
   const books = createBooks(M, ao);
 
   // The shell and what is outside it.
@@ -4951,7 +5678,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
 
   // Stop 3, the white shelf on the far wall.
   buildShelf(kit, M, ao);
-  const shelf = buildShelfContents(kit, kits, M, ao, books, scene, picture);
+  const shelf = buildShelfContents(kit, kits, M, ao, books, scene, picture, words, { long: quality === 'low' ? 512 : 1024, still, changed: onChange, failed: onPictureError });
 
   // The right wall: lantern, record console (stop 4), plants, projector (stop 5).
   const lantern = buildLantern(kit, M, ao, scene);
@@ -4965,7 +5692,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   const projectorBox = buildProjector(kits.projector, M, ao, ROOM.right - 0.17, PROJECTOR.top, pictureZ);
   buildSuper8(kits.projector, M, ao, PROJECTOR.x0 + 0.2, PROJECTOR.top, PROJECTOR.z0 + 0.88, -0.9);
   buildDvds(kits.projector, M, ao, wallFrame(PROJECTOR.z0), PROJECTOR.top);
-  const projection = buildProjection(scene, picture);
+  const projection = buildProjection(scene, picture, projectorBox);
   const dust = buildDust(scene);
 
   books.finish(scene);
@@ -4973,6 +5700,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   for (const [name, k] of Object.entries(kits)) groups[name] = k.build(scene, name);
   groups.computer.add(keys);
   scene.add(ao.mesh);
+  scene.add(glows.mesh);
 
   // Everything that swings when the mouse passes over it. The three big plants also sway a
   // little on their own (see update).
@@ -4995,7 +5723,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   nudges.block([CONSOLE.x0, 0.05, CONSOLE.z0], [ROOM.right, CONSOLE.top, CONSOLE.z1]);
   nudges.block([PROJECTOR.x0, 0.12, PROJECTOR.z0], [ROOM.right, PROJECTOR.top, PROJECTOR.z1]);
 
-  const lights = buildLights(scene, M, { lamp: lampRefs, screen, laptop, lantern, projection, projectorBox, outside, dust, floorLamp, steam }, Q);
+  const lights = buildLights(scene, M, { lamp: lampRefs, screen, laptop, lantern, projection, projectorBox, outside, dust, floorLamp, steam, glows }, Q);
   const presets = lightPresets();
   const presetKeys = Object.keys(presets.day);
 
@@ -5018,13 +5746,14 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
       normal: screen.normal.toArray(), width: screen.width, height: screen.height,
       icons: desktopIconBoxes(words.screen), point: (u, v) => screenPoint(u, v).toArray(),
     },
-    notebook: { object: groups.notebook, box: boxOf(groups.notebook), corners: notebook.corners, links: notebook.links },
+    notebook: { object: groups.notebook, box: boxOf(groups.notebook), corners: notebook.corners, links: notebook.links, foot: notebook.foot },
     shelf: { object: null, box: { min: [SHELF.x0, 0, 0], max: [SHELF.x1, SHELF.boards[SHELF.boards.length - 1], SHELF.depth] } },
     camera: { object: groups.camera, box: boxOf(groups.camera) },
     turntable: { object: groups.turntable, box: boxOf(groups.turntable), record: turntable.record },
     projector: { object: groups.projector, box: boxOf(groups.projector), corners: projection.corners },
     lamp: { object: groups.lamp, box: boxOf(groups.lamp) },
-    // One point per stop for a label to hang on: just above the thing the stop is about.
+    // One point per stop, just above the thing the stop is about: the page checks its own table
+    // (lib/studioHotspots.ts) against these, in case the furniture is ever moved.
     anchors: {
       computer: screenPoint(0.5, -0.1).toArray(),
       notebook: [TABLE.cx - 0.02, TABLE.top + 0.03, TABLE.cz - 0.06],
@@ -5033,15 +5762,70 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
       projector: [ROOM.right - 0.01, PROJECTOR.picture.y1 + 0.04, (PROJECTOR.picture.z0 + PROJECTOR.picture.z1) / 2],
     },
     // One entry per thing that answers the mouse: where its middle is, and how far it is
-    // swung just now (radians). `screen` is a clear spot on the monitor, right of the icons.
+    // swung just now (radians). `screen` is a clear spot on the monitor, right of the icons and above the dock.
     hover: { screen: { centre: screenPoint(0.8, 0.62).toArray(), deflection: () => 0 } },
   };
   for (const [name, t] of Object.entries(nudges.byName)) handles.hover[name] = { centre: t.centre.toArray(), deflection: () => Math.hypot(t.x, t.z), twist: () => t.y };
 
+  // site: the targets. Each thing a visitor can choose has its own boxes (for the mouse), a
+  // point that can be seen (its `centre`) and one or more patches of glow.
+  const photobooks = shelf.photobooks;
+  const targetList = [];
+  const target = (id, stop, boxes, centre, patches) => {
+    const whole = boxes.reduce((all, box) => all.union(box), new THREE.Box3());
+    for (const patch of patches) glows.add(id, patch);
+    targetList.push({ id, stop, boxes });
+    return { id, stop, box: { min: whole.min.toArray(), max: whole.max.toArray() }, centre: Array.from(centre) };
+  };
+  const flatPatch = (x, y, z, hw, hh, turn, extra) => Object.assign({ matrix: at(x, y + 0.0012, z, -Math.PI / 2, turn, 0), hw, hh }, extra);
+  const screenBox = new THREE.Box3().setFromPoints(screen.corners.map((c) => new THREE.Vector3(...c))).expandByScalar(0.016);
+  const bay = shelf.bay, rowBox = photobooks.books.length ? photobooks.row : new THREE.Box3(new THREE.Vector3(bay.x0, bay.y0, 0.02), new THREE.Vector3(bay.x1, bay.y0 + 0.26, 0.2));
+  const rowWide = rowBox.max.x - rowBox.min.x, rowMid = (rowBox.min.x + rowBox.max.x) / 2, rowTall = Math.min(0.25, bay.y1 - bay.y0 - 0.01);
+  const console4 = turntable.parts, pbox = projectorBox.box, pic = PROJECTOR.picture;
+  handles.targets = {
+    screen: target('screen', 'computer', [screenBox], screen.centre.toArray(), [
+      // behind the monitor and parallel to it: a rim of light round the panel
+      { matrix: screen.matrix.clone().multiply(at(0, 0, -0.035)), hw: screen.width / 2 + 0.011, hh: screen.height / 2 + 0.013, r: 0.012, out: 0.13, into: 0.02 },
+    ]),
+    notebook: target('notebook', 'notebook', [new THREE.Box3().setFromObject(groups.notebook)], [TABLE.cx - 0.02, TABLE.top + 0.016, TABLE.cz + 0.1], [
+      flatPatch(TABLE.cx - 0.02, TABLE.top, TABLE.cz + 0.1, PAGE.w + 0.006, PAGE.h / 2 + 0.005, -0.08, { r: 0.008, out: 0.075, into: 0.02 }),
+    ]),
+    photobooks: target('photobooks', 'shelf', photobooks.books.length ? photobooks.books.map((b) => b.box.clone().expandByScalar(0.008)) : [rowBox],
+      photobooks.books.length ? photobooks.books[0].centre.toArray() : [rowMid, bay.y0 + 0.12, 0.2], [
+        // on the wall behind the row, and on the board under it
+        { matrix: at(rowMid, bay.y0 + rowTall / 2, 0.0016), hw: rowWide / 2, hh: rowTall / 2, r: 0.01, out: 0.085, into: 0.03 },
+        flatPatch(rowMid, bay.y0, (rowBox.min.z + rowBox.max.z) / 2 - 0.02, rowWide / 2, Math.max(0.02, (rowBox.max.z - rowBox.min.z) / 2 - 0.02), 0, { r: 0.01, out: 0.07, into: 0.02 }),
+      ]),
+    deck: target('deck', 'turntable', [console4.deck.box], console4.deck.centre, console4.deck.patches.map((patch) => Object.assign({ out: 0.07, into: 0.02 }, patch))),
+    turntable: target('turntable', 'turntable', [console4.turntable.box], console4.turntable.centre, console4.turntable.patches.map((patch) => Object.assign({ out: 0.07, into: 0.02 }, patch))),
+    records: target('records', 'turntable', [console4.records.box], console4.records.centre, console4.records.patches),
+    musicBooks: target('musicBooks', 'turntable', [console4.musicBooks.box], console4.musicBooks.centre, console4.musicBooks.patches),
+    // The projector itself, and the picture it throws: a click on either chooses it. The
+    // glow is on the cabinet under the box, round the lens, and on the wall behind it: the
+    // cabinet is black and shows little light by itself.
+    projector: target('projector', 'projector',
+      [pbox, new THREE.Box3(new THREE.Vector3(ROOM.right - 0.03, pic.y0, pic.z0), new THREE.Vector3(ROOM.right, pic.y1, pic.z1))],
+      [projectorBox.foot[0] - 0.06, pbox.max.y, projectorBox.foot[2] - 0.12], [ // clear of the film camera, seen from the wide view
+        flatPatch(projectorBox.foot[0], PROJECTOR.top, projectorBox.foot[2], 0.13, 0.18, 0, { r: 0.03, out: 0.085, into: 0.02 }),
+        { matrix: at(projectorBox.lens[0], projectorBox.lens[1] + 0.0016, projectorBox.lens[2], -Math.PI / 2, 0, 0), hw: 0.034, hh: 0.034, r: 0.034, out: 0.035, into: 0.03 },
+        { matrix: at(ROOM.right - 0.0016, (PROJECTOR.top + pbox.max.y) / 2, projectorBox.foot[2], 0, -Math.PI / 2, 0), hw: 0.19, hh: (pbox.max.y - PROJECTOR.top) / 2 + 0.01, r: 0.04, out: 0.15, into: 0.12 },
+      ]),
+  };
+  // Only the projector's own box gives the button its place: the picture is the wall.
+  handles.targets.projector.box = { min: pbox.min.toArray(), max: pbox.max.toArray() };
+  // The photobook row, for the close look: the whole bay's four corners (top left, top right,
+  // bottom right, bottom left as seen from the room), the way it faces, and each book.
+  handles.photobooks = {
+    corners: [[bay.x0, bay.y1], [bay.x1, bay.y1], [bay.x1, bay.y0], [bay.x0, bay.y0]].map(([bx, by]) => [bx, by, photobooks.front]),
+    normal: [0, 0, 1],
+    books: photobooks.books.map((b) => ({ slug: b.slug, title: b.title, box: { min: b.box.min.toArray(), max: b.box.max.toArray() }, centre: b.centre.toArray() })),
+  };
+
   // The mouse. A ray from the camera through it finds the nearest thing that answers.
   const caster = new THREE.Raycaster(), side = new THREE.Vector3(), onScreen = new THREE.Vector3();
   const mouse = { x: 0, y: 0, known: false, over: null };
-  function pointerMove(ndc, camera) {
+  // `nudge: false` still moves the arrow on the monitor but sets nothing swinging (less motion).
+  function pointerMove(ndc, camera, { nudge = true } = {}) {
     camera.updateMatrixWorld();
     caster.setFromCamera(ndc, camera);
     const ray = caster.ray;
@@ -5062,7 +5846,8 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
         }
       }
     }
-    if (!found) { mouse.over = null; return null; }
+    pointer.hide(); // the mouse has left the glass
+    if (!found || !nudge) { mouse.over = found ? found.thing.name : null; return found ? { target: found.thing.name } : null; }
     // A push the way the mouse is going, as the camera sees left and right. Coming onto a
     // thing always nudges it; moving about on it nudges it by how far the mouse went.
     const t = found.thing, moved = Math.hypot(dx, dy), entered = mouse.over !== t.name;
@@ -5098,6 +5883,66 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     return { u, v, icon: icon ? icon.name : null };
   }
 
+  // site: what is under a point of the picture: the nearest target whose own boxes the ray
+  // meets, unless furniture or a plant is in front of it. For the photobooks, `book` is the one
+  // the ray meets (its real shape first; failing that, the box it entered).
+  const bookShapes = new THREE.Raycaster(), entered = new THREE.Vector3();
+  function pick(ndc, camera) {
+    camera.updateMatrixWorld();
+    caster.setFromCamera(ndc, camera);
+    const ray = caster.ray;
+    let best = null, distance = Infinity, which = -1;
+    for (const t of targetList) {
+      t.boxes.forEach((box, i) => {
+        if (!ray.intersectBox(box, entered)) return;
+        const d = entered.distanceTo(ray.origin);
+        if (d < distance) { distance = d; best = t; which = i; }
+      });
+    }
+    if (!best || nudges.solidAt(ray, true) < distance - 0.06) return null;
+    const found = { target: best.id, distance };
+    if (best.id === 'photobooks' && photobooks.books.length) {
+      bookShapes.ray.copy(ray); bookShapes.near = 0; bookShapes.far = distance + 0.6;
+      const hits = bookShapes.intersectObjects(photobooks.books.map((b) => b.group), true);
+      found.book = hits.length ? hits[0].object.parent.name.slice('photobook:'.length) : photobooks.books[which].slug;
+    }
+    return found;
+  }
+
+  // site: the projector's start-up, played on the wall: the lamp warms, a test card shows out
+  // of focus, the focus is pulled, the film card takes over and comes up to full brightness.
+  const STARTUP = 2.6;
+  const startup = { t: STARTUP, playing: false };
+  const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  function showStartup() {
+    const t = startup.t, s = projection.start;
+    if (t >= STARTUP) { s.gain = 1; s.white = 0; s.mix = 0; s.blur = 0; }
+    else if (t < 0.7) {         // the lamp warms: plain warm light, coming up with a slight flicker
+      s.white = 1; s.mix = 1; s.blur = 5;
+      s.gain = 0.5 * ease(t / 0.7) * (1 + 0.1 * Math.sin(t * 51) + 0.06 * Math.sin(t * 117));
+    } else if (t < 1.5) {       // the test card, out of focus
+      s.white = 1 - ease((t - 0.7) / 0.25); s.mix = 1; s.blur = 5; s.gain = 0.5 + 0.3 * ease((t - 0.7) / 0.8);
+    } else if (t < 2.2) {       // the focus is pulled sharp, then the film card cuts in
+      s.white = 0; s.gain = 0.8;
+      s.blur = 5 * (1 - ease((t - 1.5) / 0.5));
+      s.mix = t < 2.05 ? 1 : 0;
+    } else {                    // full brightness
+      s.white = 0; s.mix = 0; s.blur = 0; s.gain = 0.8 + 0.2 * ease((t - 2.2) / 0.4);
+    }
+    projection.refresh();
+  }
+  const projector = {
+    seconds: STARTUP,
+    play() {
+      if (still) { projector.skip(); return; }
+      startup.t = 0; startup.playing = true; showStartup();
+      if (onChange) onChange();
+    },
+    skip() { startup.t = STARTUP; startup.playing = false; showStartup(); if (onChange) onChange(); },
+    rest() { projector.skip(); },
+    progress: () => Math.min(1, startup.t / STARTUP),
+  };
+
   // The clock shows the real time; for pictures (still) it is always ten past ten.
   function setClock(hours, minutes) {
     shelf.clock.hour.rotation.z = -((hours % 12) + minutes / 60) * Math.PI / 6;
@@ -5129,7 +5974,33 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     handles,
     pointerMove,
     pointerLeave,
+    // site: the monitor's arrow dips while the button is down.
+    pressPointer: (down) => { pointer.press(!!down); if (onChange) onChange(); },
     screenAt,
+    pick,
+    // site: the glow round each target, 0 (off) to 1; a target left out goes to 0. It fades
+    // over 0.4 s (at once in `still`). `pulse: false` holds it steady, for less motion.
+    setGlow(levels = {}, { pulse = true } = {}) {
+      glows.set(levels, pulse);
+      if (onChange) onChange();
+    },
+    // site: the target (and the photobook) the pointer is over: its glow brightens a little
+    // and that book slides forward. null clears it.
+    // `instant` (less motion): the book is there at once, here and below.
+    setHover(id, book = null, { instant = false } = {}) {
+      glows.hover(id || null);
+      photobooks.setHover(id === 'photobooks' ? book : null, instant);
+      if (still) lights.invalidateShadows();
+      if (onChange) onChange();
+    },
+    // site: the shelf's step-in. true slides the photobooks forward one after another and
+    // stands them up straighter; false puts them back.
+    setBooksOut(out, { instant = false } = {}) {
+      photobooks.setOut(out, instant);
+      if (still) lights.invalidateShadows();
+      if (onChange) onChange();
+    },
+    projector,
     invalidateShadows: lights.invalidateShadows,
     // Switches day and evening without rebuilding anything.
     // site: `instant` switches at once, for the button that saves the wide view in both lights.
@@ -5188,13 +6059,23 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
         nudges.rest(plants.fig, Math.sin(seconds * 0.31 + 4) * 0.004, Math.sin(seconds * 0.4) * 0.005);
       }
       const swinging = nudges.step(dt);
+      // site: the glows fade and pulse, the photobooks slide, the projector starts up.
+      const glowing = glows.step(dt, ambient);
+      const bookState = photobooks.step(dt);
+      if (bookState === 'settled') lights.invalidateShadows(); // a book has moved: its shadow with it
+      const starting = startup.playing;
+      if (starting) {
+        startup.t = Math.min(STARTUP, startup.t + dt);
+        if (startup.t >= STARTUP) startup.playing = false;
+        showStartup();
+      }
       // The clock is read once a second, not once a frame.
       if (Math.floor(seconds) !== lastSecond) {
         lastSecond = Math.floor(seconds);
         const now = new Date();
         if (now.getMinutes() !== lastMinute) { lastMinute = now.getMinutes(); setClock(now.getHours(), lastMinute); }
       }
-      return changing || swinging;
+      return changing || swinging || glowing || bookState !== '' || starting;
     },
     // Sends every picture to the graphics card now, so the first glide to another view does
     // not stop to load what it sees there. Call it once, after the shaders are built.
@@ -5211,6 +6092,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     // Frees geometries, materials, textures and shadow pictures.
     dispose() {
       picture.dispose();
+      photobooks.dispose();
       const seen = new Set();
       scene.traverse((object) => {
         if (object.geometry) object.geometry.dispose();

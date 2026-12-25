@@ -1,0 +1,254 @@
+'use client';
+
+// The studio computer when it is open: a desktop that fills the browser window. The room paints a
+// small one with the same wallpaper and the same things on its monitor; the camera goes in until
+// that covers the window, and this one fades in over it (engine.ts sees to both).
+// Everything on it is our own drawing, and everything on it does something. It must not import three.js.
+import { useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { MAIL } from '@/lib/contact';
+import { DESKTOP, type DesktopApp } from '@/lib/roomDesktop';
+import { SUBSTACK_URL } from '@/lib/roomJournal';
+import type { DeskWindow } from '@/lib/roomOpen';
+import { paintWallpaper } from '@/lib/roomWallpaper';
+import { closeWin, fitWins, focusWin, frontWin, minimizeWin, moveWin, openWin, toggleMax, WINDOW, type Area, type WinId, type Wins } from '@/lib/roomWindows';
+import { hotspots } from '@/lib/studioHotspots';
+import type { Light } from './scene/room.js';
+import DeskWindowFrame from './DeskWindow';
+import { AppIcon, MoonIcon, SoundIcon, StudioMark, SunIcon } from './Icons';
+import styles from './desk.module.css';
+
+export type DeskHandle = { show: (id: WinId) => void };
+type Props = {
+  ref: Ref<DeskHandle>;
+  open: boolean;                                    // the computer is open (or opening)
+  pages: Record<DeskWindow, ReactNode>;             // the real About and Projects pages
+  light: Light;
+  onLight: (light: Light) => void;
+  sound: boolean;
+  onSound: () => void;
+  onFront: (window: DeskWindow | null) => void;     // which of the two is in front, for the address
+  onLeave: () => void;                              // back to the room
+  onPlace: (id: string) => void;                    // off to another place in the room
+  onFollow: (e: MouseEvent, href: string) => void;  // leaves for a page of the site
+};
+
+type Act = { do: 'open' | 'close' | 'minimize' | 'max' | 'focus'; id: WinId; area: Area } | { do: 'move'; id: WinId; x: number; y: number; area: Area } | { do: 'fit'; area: Area } | { do: 'clear' };
+function step(all: Wins, act: Act): Wins {
+  switch (act.do) {
+    case 'open': return openWin(all, act.id, act.area);
+    case 'close': return closeWin(all, act.id);
+    case 'minimize': return minimizeWin(all, act.id);
+    case 'max': return toggleMax(all, act.id);
+    case 'focus': return frontWin(all) === act.id ? all : focusWin(all, act.id);
+    case 'move': return moveWin(all, act.id, act.x, act.y, act.area);
+    case 'fit': return fitWins(all, act.area);
+    case 'clear': return [];
+  }
+}
+
+const BAR = 32, DOCK = 96; // the menu bar and the dock, in pixels
+const areaNow = (): Area => (typeof window === 'undefined' ? { w: 1440, h: 900, top: BAR, bottom: DOCK } : { w: window.innerWidth, h: window.innerHeight, top: BAR, bottom: DOCK });
+const NAMES: Record<WinId, string> = { about: 'About', projects: 'Projects', bin: 'Bin' };
+const isWindow = (id: string): id is WinId => id in NAMES;
+const PROJECTS = hotspots.find((h) => h.id === 'projects')!.items;
+const PLACES = ['', ...hotspots.map((h) => h.id)];
+
+// Windows are kept in the order they were first opened, so that bringing one to the front moves no
+// element in the page (which would restart its pictures); `zIndex` says which lies on top.
+const inPlace = (all: Wins) => [...all].sort((a, b) => a.id.localeCompare(b.id));
+
+export default function Desk({ ref, open, pages, light, onLight, sound, onSound, onFront, onLeave, onPlace, onFollow }: Props) {
+  const [area, setArea] = useState(areaNow);
+  const [wins, act] = useReducer(step, []);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [now, setNow] = useState<Date | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const paper = useRef<HTMLCanvasElement>(null);
+  const small = area.w < WINDOW.small;
+
+  const show = useCallback((id: WinId) => act({ do: 'open', id, area: areaNow() }), []);
+  useImperativeHandle(ref, () => ({ show }), [show]);
+
+  const front = frontWin(wins);
+  useEffect(() => { if (open) onFront(front === 'about' || front === 'projects' ? front : null); }, [open, front, onFront]);
+  // The keyboard follows the window that comes to the front while the computer is in use.
+  const before = useRef(front);
+  useEffect(() => {
+    if (before.current === front) return;
+    before.current = front;
+    if (!open || root.current?.closest('[inert], [hidden]')) return;
+    const next = front ? `[data-window="${front}"] h2` : '[data-icon]';
+    if (!front || !root.current?.querySelector(`[data-window="${front}"]`)?.contains(document.activeElement)) root.current?.querySelector<HTMLElement>(next)?.focus({ preventScroll: true });
+  }, [front, open]);
+
+  // The wallpaper: the picture on the room's monitor, 16 by 9, cropped to cover this window.
+  useEffect(() => {
+    const paint = () => {
+      const next = areaNow(), canvas = paper.current, ctx = canvas?.getContext('2d');
+      setArea(next);
+      act({ do: 'fit', area: next });
+      if (!canvas || !ctx) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(next.w, next.h * 16 / 9), h = w * 9 / 16;
+      canvas.width = Math.round(next.w * ratio); canvas.height = Math.round(next.h * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, (next.w - w) / 2 * ratio, (next.h - h) / 2 * ratio);
+      paintWallpaper(ctx, w, h);
+    };
+    paint();
+    window.addEventListener('resize', paint);
+    return () => window.removeEventListener('resize', paint);
+  }, []);
+
+  // The clock, on the minute.
+  useEffect(() => {
+    let timer = 0;
+    const tick = () => { const at = new Date(); setNow(at); timer = window.setTimeout(tick, 60050 - (at.getSeconds() * 1000 + at.getMilliseconds())); };
+    tick();
+    return () => window.clearTimeout(timer);
+  }, []);
+  const clock = useMemo(() => new Intl.DateTimeFormat(undefined, small ? { hour: 'numeric', minute: '2-digit' } : { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), [small]);
+
+  const launch = (id: string) => (isWindow(id) ? show(id) : onPlace(id));
+  const inDock = (app: DesktopApp) => {
+    const inside = <><span className={styles.appPicture}><AppIcon kind={app.kind} /></span><span className={styles.appName}>{app.label}</span></>;
+    if (app.id === 'substack') return <a className={styles.app} data-app={app.id} href={SUBSTACK_URL} target="_blank" rel="noopener noreferrer" aria-label="Substack (opens in a new tab)">{inside}</a>;
+    if (app.id === 'mail') return <a className={styles.app} data-app={app.id} href={MAIL} aria-label="Mail: write to me">{inside}</a>;
+    const running = wins.some((win) => win.id === app.id);
+    return <button type="button" className={styles.app} data-app={app.id} data-running={running} aria-label={isWindow(app.id) ? app.label + (running ? ' (open)' : '') : app.label + ': go to it in the room'} onClick={() => launch(app.id)}>{inside}</button>;
+  };
+
+  const body = (id: WinId) => {
+    if (id === 'bin') return (
+      <div className={styles.binBody}>
+        <p>Nothing here but old drafts.</p>
+        <div aria-hidden="true">{['a better intro', 'final, v2', 'maybe a zine?'].map((line) => <span key={line}>{line}</span>)}</div>
+      </div>
+    );
+    return (
+      <>
+        {id === 'projects' && (
+          <ul className={styles.files} aria-label="In this folder">
+            {PROJECTS.map((title) => (
+              <li key={title}>
+                <button type="button" onClick={(e) => {
+                  const page = e.currentTarget.closest('[data-scrolls]');
+                  const card = [...(page?.querySelectorAll('h2') ?? [])].find((h) => h.textContent?.trim() === title);
+                  card?.scrollIntoView({ block: 'start', behavior: root.current?.closest('[data-calm="true"]') ? 'auto' : 'smooth' });
+                }}><FileIcon />{title}</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className={id === 'about' ? styles.aboutBody : styles.projectsBody}>{pages[id]}</div>
+      </>
+    );
+  };
+
+  return (
+    <div ref={root} className={styles.desktop} data-small={small}>
+      <canvas ref={paper} className={styles.wallpaper} aria-hidden="true" onPointerDown={() => setPicked(null)} />
+
+      <Menus
+        open={open}
+        menus={[
+          { name: 'Studio', bold: true, items: [{ label: 'About', run: () => show('about') }, { label: 'Projects', run: () => show('projects') }, null, { label: 'Back to the room', hint: 'Esc', run: onLeave }] },
+          { name: 'Go', items: PLACES.map((id) => ({ label: id ? hotspots.find((h) => h.id === id)!.label : 'The whole room', run: () => (isWindow(id) ? show(id) : onPlace(id)) })) },
+          { name: 'Window', items: [
+            ...wins.map((win) => ({ label: NAMES[win.id], hint: win.state === 'minimized' ? 'in the dock' : win.id === front ? 'in front' : '', run: () => act({ do: 'focus' as const, id: win.id, area }) })),
+            ...(wins.length ? [null, { label: 'Close all', run: () => act({ do: 'clear' }) }] : [{ label: 'No windows open', run: null }]),
+          ] },
+        ]}
+        right={(
+          <>
+            <button type="button" className={styles.barButton} aria-label="Computer sounds" title="Computer sounds" aria-pressed={sound} onClick={onSound}><SoundIcon on={sound} /></button>
+            <button type="button" className={styles.barButton} aria-label={light === 'day' ? 'Change to evening light' : 'Change to daylight'} title={light === 'day' ? 'Evening (key E)' : 'Day (key D)'} onClick={() => onLight(light === 'day' ? 'evening' : 'day')}>{light === 'day' ? <SunIcon /> : <MoonIcon />}</button>
+            <time id="desk-clock" dateTime={now?.toISOString()}>{now ? clock.format(now) : ''}</time>
+            <button id="desk-leave" type="button" className={styles.leave} title="Back to the room (Esc)" onClick={onLeave}>Back to the room</button>
+          </>
+        )}
+      />
+
+      <ul className={styles.icons} aria-label="On the desktop">
+        {DESKTOP.icons.map((icon) => (
+          <li key={icon.id}>
+            {/* One click picks it, two open it, as on a computer; Enter and a finger open it at once. */}
+            <button
+              type="button" data-icon={icon.id} data-picked={picked === icon.id}
+              onClick={(e) => { setPicked(icon.id); if (e.detail === 0 || (e.nativeEvent as PointerEvent).pointerType === 'touch') launch(icon.id); }}
+              onDoubleClick={() => launch(icon.id)}
+            ><span className={styles.iconPicture}><AppIcon kind={icon.kind} /></span><span className={styles.iconName}>{icon.label}</span></button>
+          </li>
+        ))}
+      </ul>
+
+      {inPlace(wins).map((win) => (
+        <DeskWindowFrame
+          key={win.id} win={win} order={wins.indexOf(win)} front={win.id === front} area={area} small={small} title={NAMES[win.id]}
+          href={win.id === 'bin' ? undefined : '/' + win.id} onFollow={onFollow}
+          onAct={(what) => act({ do: what, id: win.id, area })} onMove={(x, y) => act({ do: 'move', id: win.id, x, y, area })}
+        >{body(win.id)}</DeskWindowFrame>
+      ))}
+
+      <nav className={styles.dock} aria-label="Dock">
+        {DESKTOP.apps.map((app, i) => (
+          <span key={app.id} className={styles.place}>{i === DESKTOP.apps.length - 1 && <i aria-hidden="true" />}{inDock(app)}</span>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+const FileIcon = () => (
+  <svg viewBox="0 0 40 48" width="34" height="41" aria-hidden="true"><path d="M4 3h22l10 10v32H4z" fill="#fbf6e9" /><path d="M26 3l10 10H26z" fill="#d9c9a4" /><path d="M10 21h20M10 27h20M10 33h12" stroke="#1d2440" strokeOpacity="0.4" strokeWidth="2" /></svg>
+);
+
+// ---- the menu bar ----
+
+type Item = { label: string; hint?: string; run: (() => void) | null } | null; // null is a line
+type Menu = { name: string; bold?: boolean; items: Item[] };
+
+function Menus({ open, menus, right }: { open: boolean; menus: Menu[]; right: ReactNode }) {
+  const [shown, setShown] = useState<number | null>(null);
+  if (shown !== null && !open) setShown(null); // or it would go on taking the room's keys
+  const bar = useRef<HTMLElement>(null);
+  const button = (i: number) => bar.current?.querySelectorAll<HTMLElement>('[aria-haspopup]')[i];
+
+  // An open menu takes Esc and the arrows before anything else hears them; a click elsewhere closes it.
+  useEffect(() => {
+    if (shown === null) return;
+    const items = () => [...(bar.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+    items()[0]?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      const list = items(), at = list.indexOf(document.activeElement as HTMLElement);
+      if (e.key === 'Escape') { button(shown)?.focus({ preventScroll: true }); setShown(null); }
+      else if (e.key === 'ArrowDown') list[(at + 1) % list.length]?.focus();
+      else if (e.key === 'ArrowUp') list[(at - 1 + list.length) % list.length]?.focus();
+      else if (e.key === 'ArrowRight') setShown((shown + 1) % menus.length);
+      else if (e.key === 'ArrowLeft') setShown((shown - 1 + menus.length) % menus.length);
+      else { if (e.key === 'Tab') setShown(null); return; }
+      e.preventDefault(); e.stopPropagation();
+    };
+    const onDown = (e: PointerEvent) => { if (!(e.target instanceof Element && e.target.closest('[data-menu]'))) setShown(null); };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onDown, true);
+    return () => { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointerdown', onDown, true); };
+  }, [shown, menus.length]);
+
+  return (
+    <header ref={bar} className={styles.menuBar}>
+      <StudioMark />
+      {menus.map((menu, i) => (
+        <div key={menu.name} className={styles.menu} data-menu>
+          <button type="button" aria-haspopup="menu" aria-expanded={shown === i} data-bold={menu.bold} onClick={() => setShown(shown === i ? null : i)} onPointerEnter={(e) => { if (shown !== null && e.pointerType === 'mouse') setShown(i); }}>{menu.name}</button>
+          {shown === i && (
+            <div role="menu" aria-label={menu.name} className={styles.menuList}>
+              {menu.items.map((item, k) => (item
+                ? <button key={k} type="button" role="menuitem" disabled={!item.run} onClick={() => { setShown(null); item.run?.(); }}>{item.label}{item.hint && <small>{item.hint}</small>}</button>
+                : <hr key={k} />))}
+            </div>
+          )}
+        </div>
+      ))}
+      <div className={styles.barRight}>{right}</div>
+    </header>
+  );
+}

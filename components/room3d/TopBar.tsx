@@ -1,0 +1,91 @@
+'use client';
+
+// The bar at the top right of the 3D room: the names of the places, then round buttons for the
+// light and for the plain site. A walnut plaque with a brass line. It must not import three.js.
+import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { PLAIN_SITE, type Hotspot } from '@/lib/studioHotspots';
+import { stopIndex } from '@/lib/roomRoute';
+import type { Light } from './scene/room.js';
+import { HouseIcon, MoonIcon, PageIcon, SunIcon } from './Icons';
+import styles from './room3d.module.css';
+
+type Props = {
+  nav: RefObject<HTMLElement | null>;
+  sections: Hotspot[];
+  isHere: (section: Hotspot) => boolean;
+  onName: (e: MouseEvent, section: Hotspot) => void;
+  onNameFocus: (e: FocusEvent<HTMLElement>, stop: number) => void;
+  live: boolean;                    // the 3D room runs: without it there is no light to change
+  ready: boolean;                   // its first picture has been drawn
+  light: Light;
+  onLight: (light: Light) => void;
+  away: boolean;                    // not at the wide view: the way back to it shows
+  onBack: () => void;
+  onLeave: (e: MouseEvent, href: string) => void;
+  covered: boolean;                 // something open fills the window: the bar is out of reach
+  children?: ReactNode;             // more round buttons, between the moon and the plain site
+};
+
+export default function TopBar({ nav, sections, isHere, onName, onNameFocus, live, ready, light, onLight, away, onBack, onLeave, covered, children }: Props) {
+  const [asking, setAsking] = useState(false);
+  if (asking && covered) setAsking(false); // or its Esc would be taken from what is in front
+  const card = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const stay = useRef<HTMLButtonElement>(null);
+
+  // The card: the keyboard goes into it, and Esc or a click anywhere else closes it. Esc is
+  // caught before the room hears it, so it does not also walk the camera back.
+  useEffect(() => {
+    if (!asking) return;
+    stay.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setAsking(false);
+      button.current?.focus({ preventScroll: true });
+    };
+    const onDown = (e: PointerEvent) => {
+      const at = e.target as Node;
+      if (!card.current?.contains(at) && !button.current?.contains(at)) setAsking(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onDown, true);
+    return () => { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointerdown', onDown, true); };
+  }, [asking]);
+
+  return (
+    <>
+      <div className={styles.back} id="room-back" data-on={live && away}>
+        <button type="button" className={styles.round} aria-label="Back to the room" title="Back to the room (Esc)" onClick={onBack}><HouseIcon /><span aria-hidden="true">Back to the room</span></button>
+      </div>
+      <div className={styles.bar} id="room-bar">
+        <nav ref={nav} id="room-dock" className={styles.names} aria-label="Places in the studio">
+          {sections.map((s, i) => (
+            <a key={s.id} href={s.href} data-section={s.id} title={live ? `${s.line} (key ${i + 1})` : s.line} aria-current={isHere(s) ? 'true' : undefined} onClick={(e) => onName(e, s)} onFocus={(e) => onNameFocus(e, stopIndex(s.stop))}>{s.label}</a>
+          ))}
+        </nav>
+        <div className={styles.buttons}>
+          {/* Not before the first 3D picture: until then they would do nothing and could mark the wrong light. */}
+          {live && (
+            <div className={styles.lights} role="group" aria-label="Light" hidden={!ready}>
+              <button type="button" className={styles.round} data-light="day" aria-label="Day" title="Day (key D)" aria-pressed={light === 'day'} onClick={() => onLight('day')}><SunIcon /></button>
+              <button type="button" className={styles.round} data-light="evening" aria-label="Evening" title="Evening (key E)" aria-pressed={light === 'evening'} onClick={() => onLight('evening')}><MoonIcon /></button>
+            </div>
+          )}
+          {children}
+          <button ref={button} id="room-plain" type="button" className={styles.round} aria-label="Plain site" title="Plain site" aria-expanded={asking} aria-controls="room-plain-card" onClick={() => setAsking((was) => !was)}><PageIcon /></button>
+        </div>
+        {asking && (
+          <div ref={card} id="room-plain-card" className={styles.card} role="dialog" aria-labelledby="room-plain-title">
+            <h2 id="room-plain-title">Switch to the plain site?</h2>
+            <p>The same pages without the 3D room.</p>
+            <div>
+              <button ref={stay} type="button" className={styles.lozenge} onClick={() => { setAsking(false); button.current?.focus({ preventScroll: true }); }}>Stay</button>
+              <a className={`${styles.lozenge} ${styles.go}`} href={PLAIN_SITE} onClick={(e) => onLeave(e, PLAIN_SITE)}>Go to the plain site</a>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

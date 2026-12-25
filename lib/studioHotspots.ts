@@ -9,19 +9,23 @@ export const studioPhoto = {
 // share them, because the computer serves About and Projects.
 export type StopId = 'computer' | 'notebook' | 'shelf' | 'turntable' | 'projector';
 export type Vec3 = [number, number, number];
-// Where a camera stands, the point it looks at, and its lens (degrees tall).
-export type RoomView = { position: Vec3; target: Vec3; fov: number };
+// Where a camera stands, the point it looks at, and its lens (degrees tall). `shift` is the
+// share of the picture's height by which the horizon is drawn above the middle: a lens shift,
+// as an architecture photographer uses, so the camera can stay level. 0 or absent is none.
+export type RoomView = { position: Vec3; target: Vec3; fov: number; shift?: number };
 export type RoomStop = RoomView & { id: StopId; object: string; anchor: Vec3; portrait: RoomView };
 
 // The wide view of the whole room: the start of the route, not a stop. It never moves.
-// `portrait` is the same view composed again for an upright window.
+// `portrait` is the same view composed again for an upright window: at eye height and exactly
+// level (the walls stay upright), with the lens shifted so the room sits in the upper middle of
+// the picture and not under a third of bare ceiling.
 export const wideView: RoomView & { portrait: RoomView } = {
   position: [0, 1.72, 9.0], target: [0, 0.56, 0], fov: 31.5,
-  portrait: { position: [0.25, 2.45, 7.0], target: [0.3, 0.05, 2.2], fov: 72 },
+  portrait: { position: [-0.2, 1.45, 8.9], target: [-0.2, 1.45, 0], fov: 62, shift: 0.08 },
 };
 
 // The five stops, in route order. All plain numbers, in metres, in the room's own space.
-// `anchor` is the point on the object that its note and its link hang on.
+// `anchor` is a point on the object that can be seen from its stop.
 export const stops: RoomStop[] = [
   {
     id: 'computer', object: 'the computer', anchor: [-1.4927, 1.362, 0.2532],
@@ -39,7 +43,7 @@ export const stops: RoomStop[] = [
     portrait: { position: [1.17, 1.2, 3.1], target: [1.17, 1.02, 0.16], fov: 56 },
   },
   {
-    id: 'turntable', object: 'the record player', anchor: [2.1, 0.9376, 0.87],
+    id: 'turntable', object: 'the record player', anchor: [2.1, 0.9376, 0.9095],
     position: [0.7, 1.42, 1.75], target: [2.1, 0.9, 1.05], fov: 40,
     portrait: { position: [0.55, 1.55, 1.2], target: [2.1, 1.05, 1.12], fov: 60 },
   },
@@ -66,6 +70,9 @@ export const hotspots = [
 ];
 
 export type Hotspot = (typeof hotspots)[number];
+
+// Where the 3D room's "plain site" button leads.
+export const PLAIN_SITE = '/';
 
 // The space a note needs beside its object, in pixels.
 export const NOTE_ROOM = 310;

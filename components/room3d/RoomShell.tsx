@@ -1,19 +1,29 @@
 'use client';
 
-// The 3D room's page, without the 3D: the opening picture, the dock, a link and a note for
-// every object, the window for the computer, the journal for the notebook and the buttons.
-// All of it is ordinary page. It decides whether this device gets the 3D room and only then
-// loads it (RoomCanvas). Without 3D, this is the whole page: the picture and six real links.
+// The 3D room's page, without the 3D: the opening picture, the bar at the top right, a button
+// for every object, and what opens: the computer's desktop, the notebook's pages, the photobooks,
+// the projector's films, and the site's own pages laid over the room. All of it is ordinary page. It decides whether this device gets the 3D room and only then loads it
+// (RoomCanvas). Without 3D, this is the whole page: the picture and six real links.
 // This file must not import three.js.
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { LEAVE_ROOM } from '@/components/RoomVeil';
-import { ROUTE, hashForSection, sectionForKey, sectionsAtStop, stopForHash, stopIndex } from '@/lib/roomRoute';
+import { ROUTE, sectionForKey, sectionsAtStop, stopIndex } from '@/lib/roomRoute';
+import { openInfo, type DeskWindow, type OpenId } from '@/lib/roomOpen';
+import { soundChoice, SOUND_KEY } from '@/lib/roomSound';
 import type { RoomContent } from '@/lib/roomContent';
+import { DESKTOP } from '@/lib/roomDesktop';
 import { canRun3D, isSoftwareRenderer } from '@/lib/roomSupport';
 import { hotspots, stops, wideView, type Hotspot } from '@/lib/studioHotspots';
-import type { RoomElements, RoomHandle, RoomState, WindowName } from './engine';
+import type { RoomElements, RoomHandle, RoomState } from './engine';
+import type { RoomBook, TargetId } from './scene/room.js';
+import Desk, { type DeskHandle } from './Desk';
+import { SoundIcon } from './Icons';
+import Journal from './Journal';
+import Panel from './Panel';
+import TopBar from './TopBar';
+import { createSounds } from './sound';
 import { pictures } from './pictures';
 import styles from './room3d.module.css';
 
@@ -24,7 +34,7 @@ const RoomCanvas = dynamic(() => import('./RoomCanvas'), { ssr: false });
 // phones. How they are made: open /room?still=1&master=1&light=day (and evening) in a window
 // 2400 by 2000, and /room?still=1&force=1&light=day (and evening) in a window 1080 by 2340,
 // take a picture of each and save it as a JPEG under these names. The development-only
-// "Save wide view" button saves the same four views in one go, with the clock and the dust
+// "Save wide view" button (?debug=1) saves the same four views in one go, with the clock and the dust
 // as they are at that moment.
 const STILL = { day: '/images/room/room-day.jpg', evening: '/images/room/room-evening.jpg' };
 const STILL_TALL = { day: '/images/room/room-tall-day.jpg', evening: '/images/room/room-tall-evening.jpg' };
@@ -32,10 +42,46 @@ const TALL = '(max-aspect-ratio: 4/5)';
 const DEV = process.env.NODE_ENV !== 'production';
 
 type Mode = 'deciding' | 'on' | 'off' | 'failed';
-type Props = Omit<RoomContent, 'journal'> & {
-  journal: { slug: string; title: string; date: string; blocks: NonNullable<RoomContent['journal']>['blocks'] } | null;
-  children?: ReactNode; // the journal entry, rendered when the site is built
+
+// The things in the room that can be clicked, in Tab order, and what choosing each one does (its
+// name for a screen reader). Where each one is, the room knows.
+const TARGETS: { id: TargetId; stop: number; label: string }[] = [
+  { id: 'screen', stop: stopIndex('computer'), label: 'About and Projects: the computer' },
+  { id: 'notebook', stop: stopIndex('notebook'), label: 'Journal: the notebook' },
+  { id: 'photobooks', stop: stopIndex('shelf'), label: 'Photobooks: the shelf' },
+  { id: 'turntable', stop: stopIndex('turntable'), label: 'Digging: the record player' },
+  { id: 'deck', stop: stopIndex('turntable'), label: 'DJ Sets: the deck' },
+  { id: 'records', stop: stopIndex('turntable'), label: 'Digging: the records' },
+  { id: 'musicBooks', stop: stopIndex('turntable'), label: 'More music: the books' },
+  { id: 'projector', stop: stopIndex('projector'), label: 'Moving Images: the projector' },
+];
+// What the pages open over the room are called, and where each lives on the site.
+type Page = { title: string; href: string; node: ReactNode };
+type Props = RoomContent & {
+  // All rendered on the server, once, from the same components as the site's own pages.
+  about: ReactNode;
+  projects: ReactNode;
+  movingImages: ReactNode;
+  overlays: Record<OpenId, Page>;       // 'music/dj-sets', 'music/more', 'photobooks/none' ...
+  bookPages: Record<string, Page>;      // each photobook in its reader, by slug
+  entryPages: Record<string, ReactNode>; // the journal entries that live on this site, by slug
 };
+
+// Development only (?books=N): made-up photobooks in a few shapes and colours, for looking at
+// how the shelf lays out more books than the site has yet.
+function madeUpBooks(count: number): RoomBook[] {
+  const shapes = [[12, 9], [8, 10], [10, 10], [11.69, 8.27], [9, 12], [14, 11], [8, 8]];
+  const colours = [['#f4f1ea', '#1c1917'], ['#26335a', '#f4ecd8'], ['#b5573a', '#fdf6e6'], ['#3f5d4a', '#f4ecd8'], ['#1c1917', '#e2b25a'], ['#d8caa9', '#26335a'], ['#7c2f33', '#f4ecd8']];
+  const titles = ['Proof of Concept', 'Night Buses', 'Salt Flats', 'Monsoon Diary', 'Ongaku Kissa', 'Blue Hour', 'Slow Trains', 'Field Notes'];
+  return Array.from({ length: Math.min(12, count) }, (_, i) => {
+    const [width, height] = shapes[i % shapes.length], [background, color] = colours[i % colours.length], title = titles[i % titles.length];
+    return {
+      slug: 'made-up-' + (i + 1), title, width, height,
+      spine: { text: title, color, background },
+      cover: { background, photos: [], texts: [{ x: 0.1, y: 0.38, w: 0.8, h: 0.3, text: title, font: i % 2 ? 'playfair' : 'lora', size: 0.1, color, align: 'center' as const, lineHeight: 1.2 }] },
+    };
+  });
+}
 
 const modified = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(window.location.search).get('calm') === '1';
@@ -64,13 +110,13 @@ function facts(forced: boolean) {
   };
 }
 
-export default function RoomShell({ notes, journal, lately, films, children }: Props) {
+export default function RoomShell({ entries, films, books, about, projects, movingImages, overlays, bookPages, entryPages }: Props) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('deciding');
-  const [room, setRoom] = useState<RoomState>({ stop: 0, opened: null, steppedIn: false, light: 'day', away: false, top: true, ready: false });
-  const [page, setPage] = useState<WindowName>('about');
+  const [room, setRoom] = useState<RoomState>({ stop: 0, lap: 0, open: null, depth: 0, window: null, near: null, onScreen: false, light: 'day', away: false, top: true, hover: null, ready: false });
   const [askedLight, setAskedLight] = useState<'day' | 'evening' | null>(null);
   const [live, setLive] = useState('');
+  const [sound, setSound] = useState(true);
   const handle = useRef<RoomHandle | null>(null);
   const state = useRef(room);
 
@@ -78,32 +124,32 @@ export default function RoomShell({ notes, journal, lately, films, children }: P
   const track = useRef<HTMLDivElement>(null);
   const fader = useRef<HTMLCanvasElement>(null);
   const poster = useRef<HTMLElement>(null);
-  const win = useRef<HTMLElement>(null);
-  const minimize = useRef<HTMLButtonElement>(null);
-  const full = useRef<HTMLAnchorElement>(null);
+  const desk = useRef<HTMLElement>(null);
+  const desktop = useRef<DeskHandle>(null);
   const journalEl = useRef<HTMLElement>(null);
-  const journalHead = useRef<HTMLHeadingElement>(null);
+  const shelfEl = useRef<HTMLElement>(null);
+  const filmsEl = useRef<HTMLElement>(null);
+  const panelEl = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLElement>(null);
   const readout = useRef<HTMLDivElement>(null);
-  const spots = useRef<(HTMLDivElement | null)[]>([]);
-
-  // The sections with their newest items, exactly as on the home page.
-  const sections = useMemo(() => hotspots.map((h) => ({ ...h, items: (notes[h.id] ?? h.items).slice(0, 3) })), [notes]);
-  const atStop = useCallback((index: number) => sections.filter((s) => stopIndex(s.stop) === index), [sections]);
-  const windows = atStop(1);
+  const targets = useRef<Partial<Record<TargetId, HTMLElement>>>({});
 
   // The words drawn inside the room. They come from the site's content, in the room's own shape.
+  const [madeUp] = useState(() => (DEV && typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('books')) || 0 : 0));
+  const shownBooks = useMemo(() => (DEV && madeUp > 0 ? madeUpBooks(madeUp) : books), [books, madeUp]);
   const words = useMemo(() => ({
-    journal: journal ? { date: journal.date, title: journal.title, blocks: journal.blocks } : undefined,
-    newer: {
-      heading: 'lately',
-      note: lately.every((entry) => entry.external) ? 'newer pages, kept over on Substack' : 'newer pages',
-      entries: lately.map(({ date, title, href }) => ({ date, title, href })),
-    },
-    screen: { menu: 'Studio', clock: '9:41', icons: sectionsAtStop(1).map((h) => h.label) },
+    // The notebook's right page: the list of entries, and a boxed line at its foot.
+    entries: entries.map(({ date, title, href, external }) => ({ date, title, href, external })),
+    listHeading: 'journal',
+    substack: 'Read on Substack',
+    // The monitor's desktop, from the one table of places the page's own desktop will use too.
+    screen: { menu: 'Studio', layout: DESKTOP },
     projector: { title: 'Films', line: 'short films and moving pictures' },
+    // The photobooks on the shelf. Development only: ?books=5 stands that many made-up books
+    // there, to see how a fuller shelf is laid out.
+    books: shownBooks,
     pictures,
-  }), [journal, lately]);
+  }), [entries, shownBooks]);
 
   // ---- who gets 3D ----
   useEffect(() => {
@@ -131,23 +177,31 @@ export default function RoomShell({ notes, journal, lately, films, children }: P
     leave(href);
   };
 
-  // ---- stepping in: the second, deliberate action at a stop ----
+  // ---- what can be opened, and what a section opens at its own stop ----
+  const known = useCallback((id: OpenId) => {
+    const [kind, name] = id.split('/');
+    if (id === 'shelf') return shownBooks.length > 0;
+    if (id === 'photobooks/none') return shownBooks.length === 0;
+    if (kind === 'journal' && name) return Object.hasOwn(entryPages, name);
+    if (kind === 'photobooks') return Object.hasOwn(bookPages, name);
+    if (kind === 'music') return Object.hasOwn(overlays, id);
+    return openInfo(id) !== null;
+  }, [shownBooks, entryPages, bookPages, overlays]);
   const stepIn = useCallback((section: Hotspot) => {
     const room3d = handle.current;
     if (!room3d) return leave(section.href);
-    if (section.stop === 'computer') room3d.openWindow(section.id as WindowName);
-    else if (section.stop === 'notebook' && journal) room3d.stepIn();
-    else leave(section.href);
-  }, [journal, leave]);
+    if (section.stop === 'computer') room3d.open('desk', section.id as DeskWindow);
+    else room3d.open(section.stop === 'notebook' ? 'journal' : section.stop === 'shelf' ? (shownBooks.length ? 'shelf' : 'photobooks/none') : section.stop === 'turntable' ? 'music/more' : 'films');
+  }, [leave, shownBooks]);
 
   // ---- what the room tells the page ----
   const onState = useCallback((next: RoomState) => {
     const before = state.current;
     state.current = next;
     setRoom(next);
-    if (next.opened) setPage(next.opened);
     // A screen reader hears each arrival once, and nothing while the camera travels. (Leaving
     // clears the line without a sound, so coming back to the same stop is heard again.)
+    if (next.open === 'films' && before.open !== 'films') return setLive('Evening light for the films');
     if (next.stop !== before.stop && next.stop < 0) setLive('');
     if (next.stop !== before.stop && next.stop >= 0) {
       const here = sectionsAtStop(next.stop);
@@ -159,23 +213,53 @@ export default function RoomShell({ notes, journal, lately, films, children }: P
     else console.warn('the 3D room stopped (' + reason + '): showing the picture');
     setMode('failed');
   }, []);
-  const onEnter = useCallback((stop: number) => {
-    const now = state.current;
-    if (now.opened) return leave(hotspots.find((h) => h.id === now.opened)!.href);
-    if (now.steppedIn) return;
-    const here = sectionsAtStop(stop);
-    if (here[0]) stepIn(here[0]);
-  }, [leave, stepIn]);
+  // Something in the room was chosen: clicked at its own stop, or its button pressed.
+  const onTarget = useCallback((id: TargetId, detail?: { book?: string }) => {
+    const room3d = handle.current;
+    if (!room3d) return;
+    if (id === 'screen') room3d.open('desk');
+    else if (id === 'deck') room3d.open('music/dj-sets');
+    else if (id === 'turntable' || id === 'records') room3d.open('music/digging');
+    // At the shelf the first click goes close; there, a click on a book opens it.
+    else if (id === 'photobooks' && detail?.book && state.current.open === 'shelf') room3d.open('photobooks/' + detail.book);
+    else stepIn(sectionsAtStop(TARGETS.find((t) => t.id === id)!.stop)[0]);
+  }, [stepIn]);
+  const onEnter = useCallback((stop: number) => { const section = sectionsAtStop(stop)[0]; if (section) stepIn(section); }, [stepIn]);
+  const onWindow = useCallback((window: DeskWindow) => desktop.current?.show(window), []);
   const elements = useCallback((): Omit<RoomElements, 'mount'> | null => {
-    if (!root.current || !track.current || !fader.current || !win.current || !minimize.current || !journalEl.current || !journalHead.current || !dock.current) return null;
+    if (!root.current || !track.current || !fader.current || !desk.current || !journalEl.current || !shelfEl.current || !filmsEl.current || !panelEl.current || !dock.current) return null;
     return {
-      root: root.current, track: track.current, fader: fader.current, poster: poster.current, win: win.current, minimize: minimize.current,
-      winFocus: () => full.current,
-      journal: journalEl.current, journalFocus: journalHead.current, spots: stops.map((_, i) => spots.current[i] ?? null), dock: dock.current, readout: readout.current,
+      root: root.current, track: track.current, fader: fader.current, poster: poster.current,
+      desk: desk.current, deskFocus: () => desk.current?.querySelector<HTMLElement>('[data-front="true"] h2') ?? desk.current?.querySelector<HTMLElement>('[data-icon]') ?? null,
+      journal: journalEl.current, journalFocus: () => journalEl.current?.querySelector<HTMLElement>('[data-heading], [data-list-heading]') ?? null,
+      shelf: shelfEl.current, films: filmsEl.current, panel: panelEl.current,
+      targets: targets.current, dock: dock.current, readout: readout.current,
     };
   }, []);
 
-  // ---- number keys: 1 to 6 are the sections in dock order ----
+  // ---- the computer's sounds: clicks with the mouse on its screen, soft taps for the keys ----
+  const muted = useRef(false);
+  useEffect(() => {
+    try { setSound(soundChoice(localStorage.getItem(SOUND_KEY))); } catch { /* no storage: on */ }
+  }, []);
+  useEffect(() => { muted.current = !sound; }, [sound]);
+  const toggleSound = useCallback(() => setSound((was) => {
+    try { localStorage.setItem(SOUND_KEY, was ? 'off' : 'on'); } catch { /* it is only not remembered */ }
+    return !was;
+  }), []);
+  useEffect(() => {
+    if (mode !== 'on') return;
+    const sounds = createSounds();
+    const off = new AbortController(), listen = { capture: true, signal: off.signal };
+    const atComputer = () => { const now = state.current; return !muted.current && (now.open === 'desk' || now.onScreen); };
+    let down = false;
+    window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && atComputer()) { down = true; sounds.press(); } }, listen);
+    window.addEventListener('pointerup', (e) => { if (down && e.pointerType === 'mouse' && !muted.current) sounds.release(); down = false; }, listen);
+    window.addEventListener('keydown', (e) => { if (!e.repeat && state.current.open === 'desk' && !muted.current && !['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) sounds.key(); }, listen);
+    return () => { off.abort(); sounds.dispose(); };
+  }, [mode]);
+
+  // ---- number keys: 1 to 6 are the sections in the bar's order ----
   useEffect(() => {
     if (mode !== 'on') return;
     const onKey = (e: KeyboardEvent) => {
@@ -184,15 +268,15 @@ export default function RoomShell({ notes, journal, lately, films, children }: P
       const section = sectionForKey(e.key);
       const room3d = handle.current;
       if (!section || !room3d) return;
-      if (section.stop === 'computer') room3d.openWindow(section.id as WindowName);
+      if (section.stop === 'computer') room3d.open('desk', section.id as DeskWindow);
       else room3d.goToStop(stopIndex(section.stop), true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mode]);
 
-  // A click on a section's name in the dock, or on an object's link. With 3D it moves the
-  // camera, and at the stop it is already at it steps in, so Enter on a dock link is never a
+  // A click on a section's name in the bar. With 3D it moves the
+  // camera, and at the stop it is already at it steps in, so Enter on a name is never a
   // dead end. Without 3D it is a link to the section's page, taken the site's own way.
   const dockClick = (e: MouseEvent, section: Hotspot) => {
     const room3d = handle.current;
@@ -200,32 +284,39 @@ export default function RoomShell({ notes, journal, lately, films, children }: P
     e.preventDefault();
     if (!room3d) return leave(section.href);
     const index = stopIndex(section.stop);
-    if (section.stop === 'computer') room3d.openWindow(section.id as WindowName);
+    if (section.stop === 'computer') room3d.open('desk', section.id as DeskWindow);
     else if (room3d.stopNow() === index) stepIn(section);
     else room3d.goToStop(index);
   };
-  const spotClick = (e: MouseEvent, index: number) => {
-    const room3d = handle.current;
-    if (modified(e) || !room3d) return;
-    e.preventDefault();
-    // Clicking an object goes to its stop; clicking it again steps in.
-    if (room3d.stopNow() === index) stepIn(atStop(index)[0]);
-    else room3d.goToStop(index);
+  const targetClick = (id: TargetId) => {
+    handle.current?.choose(id); // from elsewhere the camera goes to the object's stop; there, it does what it says
   };
-  // Reaching a link with the Tab key moves the camera to its stop.
+  // Reaching a name or an object with the Tab key moves the camera to its stop.
   const focusGoes = (e: React.FocusEvent<HTMLElement>, index: number) => {
     if (e.target.matches(':focus-visible') && handle.current && handle.current.stopNow() !== index) handle.current.goToStop(index);
   };
 
-  // On a narrow window the dock can be wider than the window: keep the marked link in sight.
+  // On a very narrow window the names can be wider than the window: keep the marked link in sight.
   useEffect(() => {
     const bar = dock.current;
     const marked = bar?.querySelector<HTMLElement>('[aria-current="true"]');
     if (bar && marked && bar.scrollWidth > bar.clientWidth + 1) bar.scrollLeft = marked.offsetLeft - (bar.clientWidth - marked.offsetWidth) / 2;
-  }, [room.stop, room.opened]);
+  }, [room.stop, room.open]);
 
   const live3d = mode === 'on';
-  const shown = windows.find((s) => s.id === page) ?? windows[0];
+  // The page open over the room, if one is: a page of the site, or a photobook.
+  const book = room.open?.startsWith('photobooks/') ? bookPages[room.open.slice('photobooks/'.length)] : undefined;
+  const over = live3d ? book ?? (room.open ? overlays[room.open] : undefined) : undefined;
+  // Something fills the window: what lies behind it takes no Tab. (Not once the 3D room has given
+  // up: then nothing is open any more, whatever it said last.)
+  const behind = live3d && (!!over || (room.open === 'desk' && room.near === 'screen') || (room.open === 'films' && room.near === 'projection'));
+  const back = () => handle.current?.close();
+  const inPlace = (href: string) => {
+    if (href === '/photobooks' && book) return back;
+    const id = href.slice(1);
+    return href.startsWith('/music/') && known(id) ? () => handle.current?.open(id) : null;
+  };
+  const backWords = book ? 'Back to the shelf' : room.depth > 1 ? 'Back to the list' : 'Back to the room';
   // The opening picture's light. While the 3D room runs the picture is hidden, and it keeps
   // the picture it has (following the buttons would download the other one for nothing). If
   // the 3D room gives up, the picture comes back in the light the room was in.
@@ -238,8 +329,7 @@ export default function RoomShell({ notes, journal, lately, films, children }: P
       {live3d ? (
         <RoomCanvas
           className={styles.stage} elements={elements} handle={handle} words={words} films={films} wideView={wideView} stops={stops} route={ROUTE}
-          stopOfHash={stopForHash}
-          hashOfStop={(stop, opened) => (opened ? hashForSection(hotspots.find((h) => h.id === opened)!) : stop >= 1 ? hashForSection(sectionsAtStop(stop)[0]) : '')}
+          targets={TARGETS} onTarget={onTarget} known={known} onWindow={onWindow}
           onState={onState} onFail={onFail} onEnter={onEnter} dev={DEV}
         />
       ) : <div className={styles.stage} aria-hidden="true" />}
@@ -254,107 +344,77 @@ export default function RoomShell({ notes, journal, lately, films, children }: P
       <canvas ref={fader} className={styles.fader} aria-hidden="true" />
       <p className={styles.srOnly} aria-live="polite">{live}</p>
 
-      <nav ref={dock} id="room-dock" className={`${styles.dock} ${styles.glass}`} aria-label="Places in the studio">
-        {sections.map((s, i) => {
-          const index = stopIndex(s.stop);
-          const here = live3d && room.stop === index && (s.stop !== 'computer' || !room.opened || room.opened === s.id);
-          return (
-            <a key={s.id} href={s.href} data-section={s.id} aria-current={here ? 'true' : undefined} onClick={(e) => dockClick(e, s)} onFocus={(e) => focusGoes(e, index)}>
-              <kbd aria-hidden="true">{i + 1}</kbd>{s.label}
-            </a>
-          );
-        })}
-      </nav>
+      <div className={behind ? styles.aside : undefined} inert={behind}>
+      <TopBar
+        nav={dock} sections={hotspots} onName={dockClick} onNameFocus={focusGoes} live={live3d} ready={room.ready}
+        isHere={(s) => live3d && room.stop === stopIndex(s.stop) && (!room.window || room.window === s.id)}
+        covered={behind} light={room.light} onLight={(light) => handle.current?.setLight(light)} away={room.away} onBack={() => handle.current?.goToStop(0)} onLeave={follow}
+      >
+        {live3d && room.ready && <button id="room-sound" type="button" className={styles.round} aria-label="Computer sounds" title={sound ? 'Computer sounds: on' : 'Computer sounds: off'} aria-pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /></button>}
+      </TopBar>
+      </div>
 
-      {stops.map((stop, i) => {
-        const here = atStop(i + 1);
-        return (
-          <div key={stop.id} ref={(el) => { spots.current[i] = el; }} className={styles.spot} data-stop={stop.id}>
-            <a
-              data-dot id={`room-spot-${stop.id}`} className={styles.dot} href={here[0].href}
-              // At a stop, only that stop's link takes the Tab key: another object's link, in
-              // sight behind it, would carry the camera off before this stop's note is reached.
-              tabIndex={room.stop >= 1 && room.stop !== i + 1 ? -1 : undefined}
-              aria-label={here.length > 1 ? `${here.map((s) => s.label).join(' and ')}: ${stop.object}` : `${here[0].label}: ${here[0].line}`}
-              aria-describedby={`room-note-${stop.id}`}
-              onClick={(e) => spotClick(e, i + 1)} onFocus={(e) => focusGoes(e, i + 1)}
-            />
-            <div data-note id={`room-note-${stop.id}`} className={styles.note}>
-              {here.map((s) => (
-                <div key={s.id} className={styles.noteSection}>
-                  <small>{stop.object}</small>
-                  <strong>{s.label}</strong>
-                  <span>{s.line}</span>
-                  {s.items.length > 0 && <ul>{s.items.map((item) => <li key={item}>{item}</li>)}</ul>}
-                  <a className={styles.stepIn} href={s.href} aria-label={`Step in: ${s.label}`} onClick={(e) => { if (modified(e)) return; e.preventDefault(); stepIn(s); }}>
-                    Step in <span aria-hidden="true">&rarr;</span>
-                  </a>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })}
+      {/* One button on every object that can be clicked, for the Tab key and for screen readers.
+          The page code lays each over its object. The mouse goes to the picture itself. */}
+      {live3d && TARGETS.map((t) => (
+        <button
+          key={t.id} type="button" id={`room-target-${t.id}`} data-target={t.id} className={styles.target} aria-label={t.label}
+          ref={(el) => { if (el) targets.current[t.id] = el; else delete targets.current[t.id]; }}
+          // At a stop only that stop's own things take the Tab key: another one, in sight behind
+          // them, would carry the camera off.
+          tabIndex={room.stop >= 1 && room.stop !== t.stop ? -1 : undefined}
+          onClick={() => targetClick(t.id)} onFocus={(e) => focusGoes(e, t.stop)}
+        />
+      ))}
 
-      {/* The window on the computer: About or Projects, with a way to the section's own page. */}
-      <section ref={win} id="room-win" className={styles.win} role="dialog" aria-label={shown.label} hidden>
-        <header>
-          {windows.map((s) => (
-            <button key={s.id} type="button" className={styles.tab} data-page={s.id} aria-pressed={s.id === shown.id} onClick={() => handle.current?.openWindow(s.id as WindowName)}>{s.label}</button>
-          ))}
-          <button ref={minimize} id="room-minimize" type="button" className={styles.minimize} title="Minimize (Esc)" onClick={() => handle.current?.closeWindow()}><i />Minimize</button>
-        </header>
-        <div className={styles.page} data-scrolls>
-          <p className={styles.kicker}>{shown.line}</p>
-          <h2 id="room-win-title">{shown.label}</h2>
-          {shown.items.length > 0 && <ul>{shown.items.map((item) => <li key={item}>{item}</li>)}</ul>}
-          <a ref={full} className={styles.full} href={shown.href} onClick={(e) => follow(e, shown.href)}>Open the full page</a>
-        </div>
+      {/* The computer's desktop. The page code fades it in over the whole window as the camera
+          reaches the monitor. */}
+      <section ref={desk} id="room-desk" className={styles.full} aria-label="The studio computer" hidden>
+        {live3d && (
+          <Desk
+            ref={desktop} open={room.open === 'desk'} pages={{ about, projects }} light={room.light} onLight={(light) => handle.current?.setLight(light)}
+            sound={sound} onSound={toggleSound} onFront={(window) => handle.current?.noteWindow(window)} onLeave={back} onFollow={follow}
+            onPlace={(id) => { const section = hotspots.find((h) => h.id === id || h.href === '/' + id); handle.current?.goToStop(section ? stopIndex(section.stop) : 0, true); }}
+          />
+        )}
       </section>
 
-      {/* The journal on the notebook: the real entry, built with the site. */}
-      <article ref={journalEl} id="room-journal" className={styles.journal} aria-label={journal ? journal.title : 'Journal'} hidden>
-        <div className={styles.journalPage} data-scrolls>
-          {journal && <time>{journal.date}</time>}
-          <h2 ref={journalHead} tabIndex={-1}>{journal ? journal.title : 'Journal'}</h2>
-          <div className={styles.prose}>{children}</div>
-          {journal && <a className={styles.asPage} href={`/journal/${journal.slug}`} onClick={(e) => follow(e, `/journal/${journal.slug}`)}>Open as page</a>}
-        </div>
-        <div className={styles.journalPage}>
-          <button type="button" className={styles.close} title="Back to the table (Esc)" onClick={() => handle.current?.stepOut()}>Close</button>
-          <span className={styles.date}>lately</span>
-          <ul className={styles.lately}>
-            {lately.map((entry) => (
-              <li key={entry.href}>
-                <small>{entry.date}</small>
-                {entry.external
-                  ? <a href={entry.href} target="_blank" rel="noopener noreferrer">{entry.title} <span aria-hidden="true">&#8599;</span></a>
-                  : <a href={entry.href} onClick={(e) => follow(e, entry.href)}>{entry.title}</a>}
-              </li>
-            ))}
-          </ul>
-          <a className={styles.asPage} href="/journal" onClick={(e) => follow(e, '/journal')}>All of the journal</a>
-        </div>
-      </article>
+      {/* The notebook's pages. The page code lays them exactly over the notebook in the room. */}
+      <section ref={journalEl} id="room-journal" className={styles.journal} aria-label="Journal" hidden>
+        <Journal
+          open={room.open} items={entries} pages={entryPages} calm={calm}
+          onEntry={(slug) => handle.current?.open('journal/' + slug)} onReturn={back} onClose={() => handle.current?.close(2)} onFollow={follow}
+        />
+      </section>
+
+      {/* The shelf, close up: one button on every book, for the Tab key and for screen readers
+          (the mouse goes to the picture), and the way back. */}
+      <section ref={shelfEl} id="room-shelf" className={styles.shelf} aria-label="Photobooks" hidden>
+        {live3d && shownBooks.map((b) => (
+          <button key={b.slug} type="button" data-book={b.slug} className={styles.target} data-seen="true" aria-label={`Open the photobook ${b.title}`} onFocus={() => handle.current?.hoverBook(b.slug)} onBlur={() => handle.current?.hoverBook(null)} onClick={() => onTarget('photobooks', { book: b.slug })} />
+        ))}
+        <button id="room-shelf-back" type="button" className={`${styles.shelfBack} ${styles.plaque}`} title="Step back (Esc)" onClick={back}>Step back</button>
+      </section>
+
+      {/* The projector's picture, once it fills the window. */}
+      <section ref={filmsEl} id="room-films" className={`${styles.full} ${styles.films}`} aria-label="Moving Images" hidden>
+        {live3d && room.near === 'projection' && <Panel id="films" label="Moving Images" back="Back to the room" href="/moving-images" look="films" onBack={back} onFollow={follow} inPlace={inPlace}>{movingImages}</Panel>}
+      </section>
+
+      {/* A page of the site over the room, or a photobook. It is in the page only while it is open. */}
+      <div ref={panelEl} id="room-panel">
+        {live3d && over && room.open && <Panel id={room.open} label={over.title} back={backWords} href={over.href} look={book ? 'book' : 'page'} onBack={back} onFollow={follow} inPlace={inPlace}>{over.node}</Panel>}
+      </div>
 
       {live3d && (
         <>
-          <div className={`${styles.back} ${styles.glass}`} id="room-back" data-on={room.away}>
-            <button type="button" title="Back to the room (Esc)" onClick={() => handle.current?.goToStop(0)}>&#8593; Back to the room</button>
-          </div>
-          {/* Not before the first 3D picture: until then the buttons would do nothing and could name the wrong light. */}
-          <div className={`${styles.lights} ${styles.glass}`} role="toolbar" aria-label="Light" hidden={!room.ready}>
-            {(['day', 'evening'] as const).map((name) => (
-              <button key={name} type="button" data-light={name} aria-pressed={room.light === name} onClick={() => handle.current?.setLight(name)}>{name === 'day' ? 'Day' : 'Evening'}</button>
-            ))}
-            {DEV && <button type="button" className={styles.save} title="Development only: saves the wide view as two pictures, day and evening" onClick={() => handle.current?.saveWideView()}>Save wide view</button>}
-          </div>
-          <div className={`${styles.hint} ${styles.glass}`} data-on={room.ready && room.top}>Scroll to move through the room</div>
+          {DEV && <button type="button" className={styles.save} title="Development only: saves the wide view as pictures, day and evening" onClick={() => handle.current?.saveWideView()}>Save wide view</button>}
+          <div className={`${styles.hint} ${styles.plaque}`} data-on={room.ready && room.top}>Scroll to move through the room</div>
           <div ref={readout} className={styles.readout} />
         </>
       )}
       {(mode === 'off' || mode === 'failed') && (
-        <p className={`${styles.message} ${styles.glass}`}>Showing the picture. The 3D room is not available on this device.</p>
+        <p className={`${styles.message} ${styles.plaque}`}>Showing the picture. The 3D room is not available on this device.</p>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 // The 3D room's page code as one function: startRoom(options) returns a handle, and
 // handle.dispose() undoes everything. No React here. The room itself (what is in it and how it
-// is drawn) is scene/room.js; this file walks the camera along the route as the page scrolls,
-// and holds the notes, the links and the two step-in views on their objects.
+// is drawn) is scene/room.js; this file walks the camera round the route as the page scrolls,
+// lights the things that can be clicked, and holds the step-in views on their objects.
 //
 // Who owns what: React (RoomShell) makes the elements and keeps the few things that change a
 // few times a minute. This file owns every frame. It writes transforms and opacity straight
@@ -10,40 +10,45 @@
 //
 // Address options (all for testing; the page works without any):
 //   light=day|evening   without it, follows the system's light or dark setting
-//   p=0..1              where along the route to start (0 the room, 0.2 computer, 0.4 notebook,
-//                       0.6 shelf, 0.8 turntable, 1 projector). A #section in the address does the same.
-//   open=about|projects starts at the computer with that window open
+//   stop=0..5           the stop to start at (0 the room, 1 computer, 2 notebook, 3 shelf,
+//                       4 turntable, 5 projector). A #section in the address does the same.
+//   p=0..1              the same as a place in the lap, for anywhere between: stop i is at i / 6
+//   open=about|projects starts at the computer with that window open; open=<any id of lib/roomOpen.ts>
 //   step=journal        starts at the notebook, stepped in
-//   still=1             draws exactly that moment, moves nothing and hides the controls (the notes too;
-//                       the sandbox prototype kept the note, ui=1 brings it back here)
-//   ui=1                with still=1, shows the dock, the notes and the buttons anyway
+//   still=1             draws exactly that moment, moves nothing, hides the controls and the glows
+//   ui=1                with still=1, shows the bar, the glows and the buttons anyway
+//   glow=0              never lights the things that can be clicked
 //   calm=1              behaves as for people who asked for less motion (cuts between stops)
 //   quality=high|low    without it, touch devices get low and everything else gets high
 //   bare=1              with open= or step=, leaves the page's own window out, to see the view behind it
 //   keep=1              never falls back to the picture for slow frames (for measuring a slow machine)
 //   master=1            with still=1, the wide view through the lens the opening picture is taken with
-//   debug=1             shows the frame-rate readout
+//   debug=1             shows the frame-rate readout (in development also "Save wide view")
 //   check=1, test=1     development only: see dev/check.ts and dev/selftest.ts
 import * as THREE from 'three';
-import { buildRoom, setupRenderer, type Light, type RoomWords, type Triple, type View } from './scene/room.js';
+import { buildRoom, setupRenderer, type Light, type RoomWords, type TargetId, type Triple, type View } from './scene/room.js';
 import { createFinish } from './scene/finish.js';
 import {
-  LEGS, clamp01, smooth, through1, ontoQuad, widenFov, layoutTrack, yOfProgress, progressOfY, springStep, stopNear,
-  leanOffset, type Point2, type Route, type Track,
+  LEGS, SCROLL, STOPS, calmStop, clamp01, isJump, legEase, legOf, lapOf, legsFrom, smooth, through1, ontoQuad, widenFov, layoutTrack, coverHeight, fitHeight,
+  loopHeight, nearestCopy, progressOfLoopY, recentreBy, springStep, stepFrom, stopNear, wheelArrive, wheelAt, wheelIdle, wheelPixels,
+  wheelPush, yOfLoop, leanOffset, type Point2, type Route, type Track, type Wheel,
 } from '../../lib/roomRoute.ts';
+import { hashOf, lookOf, openChain, openInfo, parseHash, targetOf, type CloseLook, type DeskWindow, type OpenId } from '../../lib/roomOpen.ts';
 import { framesTooSlow } from '../../lib/roomSupport.ts';
 import type { RoomStop, RoomView } from '../../lib/studioHotspots.ts';
 
-export type WindowName = 'about' | 'projects';
-type Opened = WindowName | 'journal' | null;
-
 export type RoomState = {
   stop: number;               // 0 the wide view, 1 to 5 a stop, -1 on the way between two
-  opened: WindowName | null;  // the window open on the computer
-  steppedIn: boolean;         // the journal is open on the notebook
+  lap: number;                // which time round: 0 is the lap the page opened on, -1 the one before it
+  open: OpenId | null;        // what is open (lib/roomOpen.ts), or nothing
+  depth: number;              // how many things are open, one inside the other: Back closes one
+  window: DeskWindow | null;  // the window in front on the computer, while it is open
+  near: CloseLook | null;     // the close look the camera is in, or on its way in or out of
+  onScreen: boolean;          // at the computer, with the mouse on the monitor's glass
   light: Light;
   away: boolean;              // the camera has left the wide view
-  top: boolean;               // the camera rests at the very top of the route
+  top: boolean;               // the camera rests at the wide view
+  hover: TargetId | null;     // the thing the mouse is on
   ready: boolean;             // the first 3D picture has been drawn
 };
 
@@ -53,13 +58,15 @@ export type RoomElements = {
   track: HTMLElement;                 // the tall element that gives the page its scroll length
   fader: HTMLCanvasElement;
   poster: HTMLElement | null;
-  win: HTMLElement;                   // the window laid over the monitor
-  minimize: HTMLElement;
-  winFocus: () => HTMLElement | null; // what takes the keyboard when the window opens: its link to the full page
-  journal: HTMLElement;               // the entry laid over the notebook
-  journalFocus: HTMLElement;
-  spots: (HTMLElement | null)[];      // one per stop, in route order: a link and its note
-  dock: HTMLElement;
+  desk: HTMLElement;                  // the computer's desktop, over the whole window
+  deskFocus: () => HTMLElement | null; // what takes the keyboard when it opens
+  journal: HTMLElement;               // the open pages laid over the notebook
+  journalFocus: () => HTMLElement | null;
+  shelf: HTMLElement;                 // one real button (data-book) per photobook, laid over the row, and the way back
+  films: HTMLElement;                 // the projector's picture, over the whole window
+  panel: HTMLElement;                 // holds the page that is open over the room, if one is
+  targets: Partial<Record<TargetId, HTMLElement>>; // one real button per thing to click, for the keyboard and screen readers
+  dock: HTMLElement;                  // the bar at the top right
   readout: HTMLElement | null;
 };
 
@@ -72,8 +79,10 @@ export type RoomOptions = {
   wideView: RoomView & { portrait: RoomView };
   stops: RoomStop[];
   route: Route;
-  stopOfHash: (hash: string) => number;
-  hashOfStop: (stop: number, opened: WindowName | null) => string;
+  targets: { id: TargetId; stop: number }[]; // the things to click, in Tab order
+  onTarget: (id: TargetId, detail?: { book?: string }) => void; // one was clicked at its own stop
+  known: (id: OpenId) => boolean;     // is there such a thing to open? (an old address can name one that is gone)
+  onWindow: (window: DeskWindow) => void; // the computer is to show this window
   onState: (state: RoomState) => void;
   onFail: (reason: 'context' | 'slow' | 'error', error?: unknown) => void;
   onEnter: (stop: number) => void;    // Enter was pressed at a stop with nothing focused
@@ -81,11 +90,12 @@ export type RoomOptions = {
 };
 
 export type RoomHandle = {
-  goToStop: (index: number, focusLink?: boolean) => void;
-  openWindow: (name: WindowName) => void;
-  closeWindow: () => void;
-  stepIn: () => void;                 // the journal
-  stepOut: () => void;
+  goToStop: (index: number, focusTarget?: boolean) => void; // the nearest copy of that stop
+  choose: (id: TargetId) => void;     // the button on a thing in the room: goes to its stop, or chooses it there
+  open: (id: OpenId, window?: DeskWindow) => void;
+  close: (levels?: number) => void;   // one step back, as Esc and the browser's Back do
+  noteWindow: (window: DeskWindow | null) => void; // another window is in front on the computer
+  hoverBook: (slug: string | null) => void; // the keyboard is on a photobook's button
   setLight: (mode: Light) => void;
   saveWideView: () => void;
   stopNow: () => number;
@@ -100,7 +110,7 @@ const MASTER_SIZE = [2400, 2000];
 const TALL_SIZE = [1080, 2340];
 
 type Close = { position: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number; quad: THREE.Vector3[] | null; width: number; height: number };
-type Leg = { position: THREE.CatmullRomCurve3; along: number[]; turn: number[]; tilt: number[]; reach: number[]; fov: number[] };
+type Leg = { position: THREE.CatmullRomCurve3; along: number[]; turn: number[]; tilt: number[]; reach: number[]; fov: number[]; shift: number[] };
 
 // What the two development tools (and the browser's console, as window.__room) are handed.
 export type DevApi = {
@@ -110,15 +120,15 @@ export type DevApi = {
   renderer: THREE.WebGLRenderer;
   ROUTE: Route;
   routeAt: (p: number, out: { position: THREE.Vector3; target: THREE.Vector3; fov: number }) => unknown;
-  closes: Record<'screen' | 'journal', Close>;
+  closes: Record<CloseLook, Close>;
   poseCamera: (cam: THREE.PerspectiveCamera, p: number, z: number) => void;
   calm: () => boolean;
   elements: RoomElements;
-  state: () => { p: number; goal: number; stop: number; opened: string | null; zoom: number; light: Light; tall: boolean; pictures: number; wanted: number; tweening: boolean; locked: boolean; lean: { turn: number; tilt: number } };
+  state: () => { p: number; goal: number; stop: number; lap: number; held: number | null; open: OpenId | null; stack: OpenId[]; window: DeskWindow | null; near: CloseLook | null; onScreen: boolean; hover: TargetId | null; zoom: number; peek: number; covered: boolean; light: Light; tall: boolean; pictures: number; wanted: number; tweening: boolean; locked: boolean; lean: { turn: number; tilt: number } };
   goToStop: (index: number) => void;
-  openWindow: (name: WindowName) => void;
-  stepIn: () => void;
-  closeWindow: () => void;
+  open: (id: OpenId, window?: DeskWindow) => void;
+  close: () => void;
+  recentre: (atOnce?: boolean) => number;
   yOf: (p: number) => number;
   readScroll: () => number;
   sleepNow: () => void;
@@ -160,7 +170,7 @@ export function startRoom(options: RoomOptions): RoomHandle {
 
 function begin(options: RoomOptions, made: Made): RoomHandle {
   const { elements, params, words, films, route: ROUTE, onState, onFail, dev } = options;
-  const { root, mount, track, fader, poster, win, journal, readout } = elements;
+  const { root, mount, track, fader, poster, desk, journal, shelf, films: filmsEl, panel, readout } = elements;
   const off = new AbortController();
   made.off = off;
   const signal = off.signal;
@@ -182,10 +192,16 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   const lightFromAddress = askedLight === 'day' || askedLight === 'evening';
   let light: Light = lightFromAddress ? (askedLight as Light) : (darkQuery.matches ? 'evening' : 'day');
   const openParam = params.get('open');
-  const askedOpen: Opened = openParam === 'about' || openParam === 'projects' ? openParam : params.get('step') === 'journal' ? 'journal' : null;
-  const hashStop = options.stopOfHash(options.hash);
-  const askedP = askedOpen ? (askedOpen === 'journal' ? 0.4 : 0.2) : params.has('p') ? parseFloat(params.get('p') || '') : hashStop > 0 ? hashStop / LEGS : NaN;
+  const hashAsks = parseHash(options.hash);
+  let askedOpen: OpenId | null = null, askedWindow: DeskWindow | null = null;
+  if (openParam === 'about' || openParam === 'projects') { askedOpen = 'desk'; askedWindow = openParam; }
+  else if (openParam && openInfo(openParam) && options.known(openParam)) askedOpen = openParam;
+  else if (params.get('step') === 'journal') askedOpen = 'journal';
+  else if (hashAsks.open && options.known(hashAsks.open)) { askedOpen = hashAsks.open; askedWindow = hashAsks.window ?? null; }
+  const askedP = askedOpen ? openInfo(askedOpen)!.stop / LEGS : params.has('p') ? parseFloat(params.get('p') || '')
+    : params.has('stop') ? parseFloat(params.get('stop') || '') / LEGS : hashAsks.stop > 0 ? hashAsks.stop / LEGS : NaN;
   const hasP = Number.isFinite(askedP);
+  const glowing = params.get('glow') !== '0' && (!still || params.get('ui') === '1');
   const askedQuality = params.get('quality');
   const touch = window.matchMedia('(pointer: coarse)').matches;
   const quality = askedQuality === 'high' || askedQuality === 'low' ? askedQuality : (touch ? 'low' : 'high');
@@ -226,13 +242,13 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   made.finish = finish;
   const camera = new THREE.PerspectiveCamera(30, 1.6, 0.1, 400);
 
-  // The notes hang on the points in lib/studioHotspots.ts. The room works out its own; if the
-  // furniture is ever moved, this says so, so a note cannot be left hanging in the air.
+  // Each stop's anchor in lib/studioHotspots.ts is a point on its object. The room works out its
+  // own; if the furniture is ever moved, this says so.
   if (dev) {
     for (const stop of options.stops) {
       const own = room.handles.anchors[stop.id];
       if (Math.hypot(own[0] - stop.anchor[0], own[1] - stop.anchor[1], own[2] - stop.anchor[2]) > 0.005) {
-        console.warn('the ' + stop.id + ' note hangs on ' + JSON.stringify(stop.anchor) + ' in lib/studioHotspots.ts, but the room has that object at ' + JSON.stringify(own.map((n) => +n.toFixed(4))));
+        console.warn('the ' + stop.id + ' anchor is ' + JSON.stringify(stop.anchor) + ' in lib/studioHotspots.ts, but the room has that object at ' + JSON.stringify(own.map((n) => +n.toFixed(4))));
       }
     }
   }
@@ -258,14 +274,14 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     curves = [];
     const offset = new THREE.Vector3();
     for (let leg = 0; leg < LEGS; leg++) {
-      const points: RoomView[] = [stopView(leg), ...vias[leg], stopView(leg + 1)];
+      const points: RoomView[] = [stopView(leg), ...vias[leg], stopView((leg + 1) % LEGS)]; // the last leg ends where the first began
       const position = new THREE.CatmullRomCurve3(points.map((q) => new THREE.Vector3(...q.position)), false, 'centripetal');
       const PER = 120;
       position.arcLengthDivisions = PER * (points.length - 1);
       const lengths = position.getLengths();
       const total = lengths[lengths.length - 1] || 1;
       const along = points.map((q, k) => lengths[k * PER] / total);
-      const turn: number[] = [], tilt: number[] = [], reach: number[] = [], fov: number[] = [];
+      const turn: number[] = [], tilt: number[] = [], reach: number[] = [], fov: number[] = [], shift: number[] = [];
       points.forEach((q, k) => {
         offset.set(q.target[0] - q.position[0], q.target[1] - q.position[1], q.target[2] - q.position[2]);
         const d = offset.length();
@@ -273,106 +289,108 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
         // Always the short way round from the point before.
         if (k > 0) while (a - turn[k - 1] > Math.PI) a -= 2 * Math.PI;
         if (k > 0) while (a - turn[k - 1] < -Math.PI) a += 2 * Math.PI;
-        turn.push(a); tilt.push(Math.asin(offset.y / d)); reach.push(d); fov.push(q.fov);
+        turn.push(a); tilt.push(Math.asin(offset.y / d)); reach.push(d); fov.push(q.fov); shift.push(q.shift ?? 0);
       });
-      curves.push({ position, along, turn, tilt, reach, fov });
+      curves.push({ position, along, turn, tilt, reach, fov, shift });
     }
   }
 
-  type Pose = { position: THREE.Vector3; target: THREE.Vector3; fov: number };
-  // Where the camera is for a scroll position p (0 to 1). Each fifth of p is one leg; inside a
-  // leg the camera rests, eases away, passes the via points and eases into the next stop.
+  type Pose = { position: THREE.Vector3; target: THREE.Vector3; fov: number; shift?: number };
+  // Where the camera is for a place p. Each sixth of a lap is one leg; inside a leg the camera rests, eases away, passes the via points and eases into the next stop.
   function routeAt(p: number, out: Pose): Pose {
-    const x = clamp01(p) * LEGS;
-    const leg = Math.min(LEGS - 1, Math.floor(x)), local = x - leg;
-    const from = leg === 0 ? ROUTE.restTop : ROUTE.rest, to = 1 - ROUTE.rest;
-    const e = smooth(clamp01((local - from) / (to - from)));
+    const { leg, local } = legOf(p);
+    const e = legEase(local, leg, ROUTE);
     const c = curves[leg];
     c.position.getPointAt(e, out.position);
     const turn = through1(c.along, c.turn, e), tilt = through1(c.along, c.tilt, e), reach = through1(c.along, c.reach, e);
     out.target.set(Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt)).multiplyScalar(reach).add(out.position);
     out.fov = through1(c.along, c.fov, e);
+    out.shift = through1(c.along, c.shift, e);
     return out;
   }
 
-  // The two close looks: at the monitor when About or Projects is open, and straight down at
-  // the notebook when the Journal is stepped into. Each has the four corners (in the room) of
-  // the part the page's own element covers, and the size that element is laid out at.
+  // The close looks: straight at the monitor, straight down at the notebook, at the shelf with
+  // the photobooks, and at the projector's picture. The monitor's and the picture's cover the
+  // window; the notebook's and the shelf's fit into it. The notebook's has the four corners (in the
+  // room) the page's own element is laid over, and the size that element is laid out at.
   const UP = new THREE.Vector3(0, 1, 0);
-  const newClose = (): Close => ({ position: new THREE.Vector3(), target: new THREE.Vector3(), up: UP.clone(), fov: 40, quad: [], width: 800, height: 450 });
-  const closes = { screen: newClose(), journal: newClose() };
+  const newClose = (): Close => ({ position: new THREE.Vector3(), target: new THREE.Vector3(), up: UP.clone(), fov: 40, quad: null, width: 800, height: 450 });
+  const closes: Record<CloseLook, Close> = { screen: newClose(), journal: newClose(), shelf: newClose(), projection: newClose() };
   let close = closes.screen; // the one in use (it stays while the camera pulls back)
 
+  // Points one straight at a rectangle of the room, given its corners (top left, top right, bottom
+  // right, bottom left) and how much of the room's height the picture then shows.
+  function aimAt(c: Close, corners: Triple[], normal: THREE.Vector3, fov: number, shows: (w: number, h: number) => number) {
+    const quad = corners.map((corner) => new THREE.Vector3(...corner));
+    const w = quad[0].distanceTo(quad[1]), h = quad[0].distanceTo(quad[3]), tallness = shows(w, h);
+    c.target.set(0, 0, 0);
+    for (const corner of quad) c.target.addScaledVector(corner, 0.25);
+    c.position.copy(c.target).addScaledVector(normal, tallness / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2));
+    c.fov = fov;
+    return { quad, w, h, tallness };
+  }
+
   function buildClose() {
-    const height = canvas.clientHeight || window.innerHeight;
+    const height = canvas.clientHeight || window.innerHeight, shape = tall ? 'tall' : 'wide', { aspect } = camera;
+    const cover = (w: number, h: number) => coverHeight(w, h, aspect);
+    const { screen, projector, photobooks, notebook } = room.handles;
+    aimAt(closes.screen, screen.corners, new THREE.Vector3(...screen.normal), ROUTE.close[shape].fov, cover);
+    aimAt(closes.projection, projector.corners, new THREE.Vector3(-1, 0, 0), ROUTE.films.fov, cover);
+    const bay = ROUTE.shelf[shape];
+    aimAt(closes.shelf, photobooks.corners, new THREE.Vector3(...photobooks.normal), bay.fov, (w, h) => fitHeight(w, h, aspect, bay.fill));
     {
-      const set = tall ? ROUTE.close.tall : ROUTE.close.wide;
-      const screen = room.handles.screen;
-      const [u0, u1, v0, v1] = set.frame;
-      const w = (u1 - u0) * screen.width, h = (v1 - v0) * screen.height;
-      // Far enough for the frame to fit both ways.
-      const tallness = Math.max(h / set.fill[1], w / (set.fill[0] * camera.aspect));
-      const distance = tallness / 2 / Math.tan(THREE.MathUtils.degToRad(set.fov) / 2);
-      const c = closes.screen;
-      c.target.fromArray(screen.point((u0 + u1) / 2, (v0 + v1) / 2));
-      c.position.copy(c.target).addScaledVector(scratch.fromArray(screen.normal), distance);
-      c.fov = set.fov;
-      const [a0, a1, b0, b1] = set.window;
-      c.quad = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(([u, v]) => new THREE.Vector3(...screen.point(u, v)));
-      // The window is laid out at the size it has in the close view, so its text is sharp there.
-      const pixels = height / tallness;
-      c.width = Math.round((a1 - a0) * screen.width * pixels);
-      c.height = Math.round((b1 - b0) * screen.height * pixels);
-    }
-    {
-      const set = tall ? ROUTE.journal.tall : ROUTE.journal.wide;
-      const [tl, tr, br, bl] = room.handles.notebook.corners.map((corner) => new THREE.Vector3(...corner));
-      const across = tr.clone().sub(tl), down = bl.clone().sub(tl);
-      const w = across.length(), h = down.length();
-      const tallness = Math.max(h / set.fill[1], w / (set.fill[0] * camera.aspect));
-      const distance = tallness / 2 / Math.tan(THREE.MathUtils.degToRad(set.fov) / 2);
-      const c = closes.journal;
-      c.target.copy(tl).add(tr).add(br).add(bl).multiplyScalar(0.25);
-      const normal = across.clone().cross(down).normalize();
+      const set = ROUTE.journal[shape], c = closes.journal;
+      const [tl, tr, , bl] = notebook.corners.map((corner) => new THREE.Vector3(...corner));
+      const down = bl.clone().sub(tl), normal = tr.clone().sub(tl).cross(down).normalize();
       if (normal.y < 0) normal.negate();
-      c.position.copy(c.target).addScaledVector(normal, distance);
+      const { quad, w, h, tallness } = aimAt(c, notebook.corners, normal, set.fov, (w, h) => fitHeight(w, h, aspect, set.fill));
       c.up.copy(down).negate().normalize(); // the top of the page is "up" in the picture
-      c.fov = set.fov;
-      const pixels = height / tallness;
       if (tall) {
-        // An upright phone: the pages are too small to read on, so the entry takes most of the window.
+        // An upright phone: the pages are too small to read on, so the list takes most of the window.
         c.quad = null;
         c.width = Math.round((canvas.clientWidth || window.innerWidth) * 0.92);
         c.height = Math.round(height * 0.74);
       } else {
-        c.quad = [tl, tr, br, bl];
-        c.width = Math.round(w * pixels);
-        c.height = Math.round(h * pixels);
+        // Laid out at the size it has in the close view, so its text is sharp there.
+        c.quad = quad;
+        c.width = Math.round(w * height / tallness);
+        c.height = Math.round(h * height / tallness);
       }
     }
   }
 
   // ---- state ----------------------------------------------------------------------------------
 
-  let pGoal = 0;       // where the scroll position says the camera should be
+  let pGoal = 0;       // where on the route the camera should be. It runs on without end: 1 is the next lap
   let pShown = 0;      // where it is: follows pGoal with a little smoothing
-  let opened: Opened = null;
+  let lapsMoved = 0;   // whole laps the page has quietly been moved back by, so the lap still counts on
+  let stack: OpenId[] = [];          // what is open, the outermost first; Back closes the last
+  let opened: OpenId | null = null;  // that last one
+  let deskWindow: DeskWindow | null = null;
+  let hover: TargetId | null = null;
   let vShown = 0;      // how fast pShown is moving, in p a second
-  let zoom = 0;        // 0 at the stop's distance, 1 close to the screen or the notebook
+  let zoom = 0;        // 0 at the stop's distance, 1 at the close look
+  let peek = 0;        // the small lean in to the monitor while the mouse is on its glass
+  let onScreen = false;
   let lockUntil = 0;   // a moment after a window closes, scrolling is still swallowed
   let cameraMoved = true, overlayAsked = true, focusAsked = false;
-  let focusSpot = 0;   // the stop whose link gets the keyboard once it shows
+  let focusTarget: TargetId | null = null; // the button that gets the keyboard once its object shows
+  let focusBook: string | null = null;     // the same for a photobook's button at the shelf
+  let chosen: TargetId | null = null;      // the thing chosen last: closing gives the keyboard back to it
   let pictures = 0;
   const at: Pose = { position: new THREE.Vector3(), target: new THREE.Vector3(), fov: 30 };
   const lean = { turn: 0, tilt: 0 };
   const mouse = { x: 0, y: 0, over: false };
 
-  const closeStop = (name: Opened) => (name === 'journal' ? 2 : 1);
+  const closeStop = (id: OpenId) => openInfo(id)?.stop ?? 0;
   // Is the camera standing at a stop (anywhere in that stop's rest)?
-  const atStop = (index: number) => Math.abs(pShown * LEGS - index) < ROUTE.rest - 0.02;
-  const goalAtStop = (index: number) => Math.abs(pGoal * LEGS - index) < ROUTE.rest - 0.02;
-  // A scroll key first closes the window, and for a moment after it the keys still scroll
-  // nothing. (The wheel and the finger are never held back: see "the wheel and the finger".)
+  const atStop = (index: number) => legsFrom(pShown, index) < ROUTE.rest - 0.02;
+  const goalAtStop = (index: number) => legsFrom(pGoal, index) < ROUTE.rest - 0.02;
+  // The close look the camera is in, or on its way in or out of.
+  const lookNow = () => (zoom > 0 ? (Object.keys(closes) as CloseLook[]).find((name) => closes[name] === close)! : null);
+  // Nothing of the room is in sight: the computer or the projector's picture fills the window.
+  const covered = () => !bare && !still && zoom === 1 && (opened === 'desk' || opened === 'films');
+  // For a moment after something closes, the keys and the wheel still move nothing.
   const locked = () => opened !== null || performance.now() < lockUntil;
   // Which stop the camera is at (or near enough to call it), or -1 on the way between two.
   const stopNow = () => stopNear(pShown, ROUTE.rest);
@@ -380,34 +398,45 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   const said: Partial<RoomState> = {};
   function say() {
     const next: RoomState = {
-      stop: stopNow(), opened: opened === 'journal' ? null : opened, steppedIn: opened === 'journal', light,
-      away: pShown > 0.03, top: pShown < 0.012 && pGoal < 0.012 && !opened, ready: pictures > 0,
+      stop: stopNow(), lap: lapOf(pShown + 0.5 / LEGS) + lapsMoved, open: opened, depth: stack.length, window: opened === 'desk' ? deskWindow : null, near: lookNow(), onScreen, light, hover,
+      away: legsFrom(pShown, 0) > 0.15, top: legsFrom(pShown, 0) < 0.06 && legsFrom(pGoal, 0) < 0.06 && !opened, ready: pictures > 0,
     };
     let changed = false;
     for (const key of Object.keys(next) as (keyof RoomState)[]) if (said[key] !== next[key]) changed = true;
     if (!changed) return;
-    const stopChanged = said.stop !== next.stop || said.opened !== next.opened;
+    const stopChanged = said.stop !== next.stop || said.open !== next.open || said.window !== next.window;
     Object.assign(said, next);
     onState(next);
     if (stopChanged) noteAddress(next);
+    syncGlow();
   }
 
   // Passing a stop puts its section in the address, without adding an entry to the history.
   let lastHash: string | null = null;
   function noteAddress(state: RoomState) {
-    if (still || checking || state.stop < 0) return;
-    const hash = options.hashOfStop(state.stop, state.opened);
+    if (still || checking || ignorePop > 0 || (state.stop < 0 && !state.open)) return; // (while the history steps back, the address is not ours yet)
+    // (With something open the address is that thing's, also while the camera is on its way to it.)
+    const hash = hashOf(state.stop, state.open, state.window);
     if (hash === lastHash) return;
     lastHash = hash;
     if ((location.hash.replace(/^#/, '') || '') === hash) return;
+    keepRouterState();
     try { history.replaceState(history.state, '', location.pathname + location.search + (hash ? '#' + hash : '')); } catch { /* the address is a nicety */ }
+  }
+
+  // Draws the horizon `shift` of the picture's height above its middle while the camera stays
+  // level, as an architecture photographer's lens does. Call it after updateProjectionMatrix.
+  function shiftLens(cam: THREE.PerspectiveCamera, shift: number) {
+    if (!shift) return;
+    cam.projectionMatrix.elements[9] -= 2 * shift;
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   }
 
   // Puts a camera where the route has it for scroll position p, moved `z` of the way (0 to 1)
   // towards a close look, and leaned a little toward the mouse.
   function poseCamera(cam: THREE.PerspectiveCamera, p: number, z: number, to: Close = close, leanBy: { turn: number; tilt: number } | null = null) {
     routeAt(p, at);
-    let fov = at.fov;
+    let fov = at.fov, shift = at.shift ?? 0;
     // On wide windows a little narrower than the design, widen the lens so the sides are kept.
     if (!tall) fov = widenFov(fov, cam.aspect);
     if (master) fov = MASTER_FOV;
@@ -419,8 +448,10 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       const ratio = clamp01(to.position.distanceTo(to.target) / Math.max(0.01, at.position.distanceTo(to.target)));
       const g = ratio > 0.98 ? e : (1 - Math.pow(ratio, e)) / (1 - ratio);
       at.position.lerp(to.position, g);
-      at.target.lerp(to.target, e);
+      // To the monitor the look turns ahead of the walk, so the lean in does not push it out at the side.
+      at.target.lerp(to.target, to === closes.screen ? smooth(clamp01(z * ROUTE.peek.turn)) : e);
       fov += (to.fov - fov) * e;
+      shift *= 1 - e;
       cam.up.lerp(to.up, e).normalize();
     }
     cam.fov = fov;
@@ -431,11 +462,13 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       cam.rotateX(THREE.MathUtils.degToRad(leanBy.tilt));
     }
     cam.updateProjectionMatrix();
+    shiftLens(cam, shift);
     cam.updateMatrixWorld();
   }
 
   function placeCamera() {
-    poseCamera(camera, pShown, zoom, close, lean);
+    if (zoom > 0) poseCamera(camera, pShown, zoom, close, lean);
+    else poseCamera(camera, pShown, peek, closes.screen, lean);
     cameraMoved = false;
     overlayAsked = true;
     wanted = Math.max(wanted, 2);
@@ -450,50 +483,104 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   function layTrack() {
     const height = canvas.clientHeight || window.innerHeight;
     scrollMap = layoutTrack(height, tall ? ROUTE.screens.tall : ROUTE.screens.wide);
-    track.style.height = (height + scrollMap.total) + 'px';
+    track.style.height = (height + loopHeight(scrollMap, ROUTE.laps)) + 'px';
   }
-  const yOf = (p: number) => yOfProgress(scrollMap, p);
-  const readScroll = () => progressOfY(scrollMap, window.scrollY);
+  const yOf = (p: number) => yOfLoop(scrollMap, p, ROUTE.laps);
+  const readScroll = () => progressOfLoopY(scrollMap, window.scrollY, ROUTE.laps);
 
-  type Tween = { from: number; to: number; toP: number; start: number; duration: number };
-  let tween: Tween | null = null; // a scroll the page is doing itself, for a key or a dock link
+  // The page's scroll position and pGoal always mean the same place. `ownY` is the position this
+  // file last wrote, so that a move made by anything else (a finger, a script, a screen reader)
+  // can be told apart, and so that whole pixels never round pGoal.
+  let ownY = 0;
+  let wheel: Wheel = wheelAt(0, -1e9);
+  let lastWheel = -1e9; // when the last wheel event came
+  let fingers = 0;
+  function setGoal(p: number) {
+    pGoal = p;
+    ownY = yOf(p);
+    window.scrollTo(0, ownY);
+  }
+
+  type Tween = { from: number; to: number; start: number; duration: number }; // places on the route
+  let tween: Tween | null = null; // a glide the page is doing itself, for a key or a link
+  let tweenPush: Wheel | null = null; // what the wheel has pushed against that glide
   // The scroll position is read once a frame (see frame), not in the scroll event: the two can
   // fall in either order, and reading it there keeps the camera exactly one frame behind at most.
-  function followScroll() {
-    const p = readScroll();
-    if (p === pGoal) return;
-    pGoal = p;
+  function followScroll(now: number) {
+    const y = window.scrollY, before = pGoal;
+    if (tween || Math.abs(y - ownY) < 1.5) return;
+    if (opened) { window.scrollTo(0, ownY); return; } // with something open the page behind it stays put
+    ownY = y;
+    pGoal = readScroll();
+    // From here the same rule as for the wheel: left standing, it goes on to a stop.
+    wheel = wheelAt(pGoal, now, Math.sign(pGoal - before) || wheel.way);
+    leaveTarget();
     woke();
   }
 
-  // Goes to a stop. One leg away or less, the page's own scroll position glides there, so the
-  // camera takes the same path it would under a finger. Further than that, the picture
-  // cross-fades to the stop: racing through two or more legs would whip the room past.
-  function goToStop(index: number, { keepWindow = false } = {}) {
-    if (!keepWindow && opened) closeWindow(false);
-    const p = index / LEGS;
+  // Once a frame: a place left standing between stops goes on to one (not under a finger).
+  function settle(now: number) {
+    if (tween) return;
+    if (fingers > 0) { if (wheel.held === null) wheel = { ...wheel, last: now }; return; }
+    const next = wheelIdle(wheel, now);
+    if (next === wheel) return;
+    const moved = next.p !== wheel.p;
+    wheel = next;
+    if (moved) { setGoal(next.p); woke(); }
+  }
+
+  // While the camera rests far from the page's middle, the page is moved back by whole laps. The
+  // place in the lap is the same, so the picture is too. Returns how many laps it moved by.
+  function recentre(atOnce = false) {
+    if (still || tween || fingers > 0 || pGoal !== pShown || vShown !== 0) return 0;
+    const laps = atOnce ? lapOf(pGoal) : recentreBy(pGoal, ROUTE.recentreAfter);
+    if (!laps) return 0;
+    // Counted in whole legs where it stands at a stop, so no rounding creeps in lap after lap.
+    const back = (p: number) => { const x = p * LEGS, near = Math.round(x); return Math.abs(x - near) < 1e-6 ? (near - laps * LEGS) / LEGS : p - laps; };
+    lapsMoved += laps;
+    pShown = back(pShown);
+    wheel = { ...wheel, p: back(wheel.p), held: wheel.held === null ? null : wheel.held - laps * LEGS, from: wheel.from === null ? null : wheel.from - laps * LEGS };
+    setGoal(pShown);
+    return laps;
+  }
+
+  // Goes to a stop: the nearest copy of it, so from the projector the wide view is one leg ahead.
+  // One leg away or less, the place glides there, so the camera takes the same path it would
+  // under a finger. Further than that, the picture cross-fades to the stop: racing through two
+  // or more legs would whip the room past.
+  function goToStop(index: number, { keepOpen = false } = {}) {
+    goToPlace(nearestCopy(pGoal, index), keepOpen);
+  }
+  function goToPlace(p: number, keepOpen = false) {
+    if (!keepOpen && opened) closeLevels(Infinity, { focus: false });
+    leaveTarget(p);
     if (still) { pGoal = pShown = p; cameraMoved = true; return; }
-    const y = yOf(p);
-    if (calm()) { tween = null; window.scrollTo(0, y); pGoal = p; return; }
-    const legs = Math.abs(p - readScroll()) * LEGS;
-    if (legs < 0.004 && Math.abs(p - pShown) * LEGS < 0.004) { tween = null; return; }
-    if (Math.max(legs, Math.abs(p - pShown) * LEGS) > ROUTE.jumpLegs) {
+    wheel = wheelAt(p, lastWheel);
+    tweenPush = null;
+    if (calm()) { tween = null; setGoal(p); return; }
+    const legs = Math.abs(p - pGoal) * LEGS;
+    if (legs < 0.004 && Math.abs(p - pShown) * LEGS < 0.004) { tween = null; setGoal(p); return; }
+    if (isJump(pGoal, p, ROUTE) || isJump(pShown, p, ROUTE)) {
       tween = null;
-      window.scrollTo(0, y);
-      pGoal = p;
-      cut(() => { pShown = p; vShown = 0; if (!opened) zoom = 0; });
+      setGoal(p);
+      cut(() => { pShown = p; vShown = 0; peek = 0; if (!opened) zoom = 0; });
       return;
     }
-    tween = { from: window.scrollY, to: y, toP: p, start: performance.now(), duration: 900 + 1600 * legs };
+    tween = { from: pGoal, to: p, start: performance.now(), duration: 900 + 1600 * legs };
+  }
+
+  // A scroll key: one stop on, or one back.
+  function step(direction: number) {
+    const from = tween ? tween.to : pGoal;
+    goToPlace(stepFrom(from, direction) / LEGS);
   }
 
   function stepTween(now: number) {
     if (!tween) return false;
     const t = clamp01((now - tween.start) / tween.duration);
     const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-    window.scrollTo(0, tween.from + (tween.to - tween.from) * e);
-    pGoal = readScroll();
-    if (t >= 1) tween = null;
+    setGoal(t >= 1 ? tween.to : tween.from + (tween.to - tween.from) * e);
+    if (t >= 1) { wheel = wheelArrive(tween.to, tweenPush, lastWheel); tween = null; tweenPush = null; }
     return true;
   }
 
@@ -501,13 +588,13 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   function stepScroll(dt: number, now: number) {
     if (calm()) {
       // No gliding: the picture is always one of the stops, the nearest to the scroll position.
-      const stop = Math.round(pGoal * LEGS) / LEGS;
+      const stop = calmStop(pGoal) / LEGS;
       if (stop !== pShown) cut(() => { pShown = stop; vShown = 0; });
       return false;
     }
     if (pGoal === pShown && vShown === 0) return false;
     // The scroll position has run far ahead (End, Home, a hard flick): cross-fade, do not race.
-    if (Math.abs(pGoal - pShown) * LEGS > ROUTE.jumpLegs && !tween && now - lastCut > 700) {
+    if (isJump(pShown, pGoal, ROUTE) && !tween && now - lastCut > 700) {
       cut(() => { pShown = pGoal; vShown = 0; });
       return true;
     }
@@ -518,15 +605,66 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   }
 
   function stepZoom(dt: number) {
-    // A window can only be open at its own stop. If the camera has been taken somewhere else
+    // A thing can only be open at its own stop. If the camera has been taken somewhere else
     // with one open (whatever the cause), close it, so the page is never left locked on nothing.
-    if (opened && !tween && !atStop(closeStop(opened)) && !goalAtStop(closeStop(opened))) closeWindow(false);
-    const goal = opened && atStop(closeStop(opened)) ? 1 : 0;
+    if (opened && !tween && !atStop(closeStop(opened)) && !goalAtStop(closeStop(opened))) closeLevels(Infinity, { focus: false });
+    const look = opened && atStop(closeStop(opened)) ? lookOf(stack) : null;
+    if (look === 'projection') stepProjector();
+    const goal = look && (look !== 'projection' || filmsReady()) ? 1 : 0;
     if (zoom === goal) return false;
     if (calm()) { cut(() => { zoom = goal; }); return false; }
-    const step = dt / ROUTE.close.seconds;
+    const step = dt / (close === closes.projection ? ROUTE.films.seconds : ROUTE.close.seconds);
     zoom = goal > zoom ? Math.min(goal, zoom + step) : Math.max(goal, zoom - step);
     cameraMoved = true;
+    return true;
+  }
+
+  // The projector's sequence: the room turns to evening, the start-up plays on the wall, and only
+  // then does the camera go in until the picture fills the window. `lightBefore` is the light to
+  // go back to: null when the visitor chose the evening, or has touched the light since.
+  let projecting = false, lightBefore: Light | null = null, lightChosen = false;
+  function stepProjector() {
+    if (projecting) return;
+    projecting = true;
+    lightChosen = false;
+    lightBefore = light === 'evening' ? null : light;
+    if (lightBefore) changeLight('evening', calm());
+    if (calm()) room.projector.skip(); else room.projector.play();
+    woke();
+  }
+  const filmsReady = () => projecting && room.projector.progress() === 1;
+  function endProjector() {
+    if (!projecting) return;
+    projecting = false;
+    room.projector.rest();
+    if (lightBefore) changeLight(lightBefore, calm());
+    lightBefore = null;
+  }
+
+  // At the computer, with the mouse on the glass, the camera leans in a little, and back out when
+  // the mouse leaves. It waits a moment before it does, because its own move shifts the glass
+  // under the mouse. The mouse on the glass also means the room's own arrow is the pointer.
+  let glassAt = -1e9;
+  function stepPeek(dt: number, now: number) {
+    const here = !opened && zoom === 0 && !tween && pGoal === pShown && legsFrom(pShown, 1) < 1e-6;
+    let on = false;
+    if (here && mouse.over) {
+      on = !!room.screenAt(mouse, camera);
+      if (on) glassAt = now;
+      else on = onScreen && now - glassAt < ROUTE.peek.leaveMs;
+    }
+    if (on !== onScreen) {
+      onScreen = on;
+      if (!on) room.pressPointer(false);
+      styleCursor();
+      say();
+    }
+    const goal = on && !calm() ? ROUTE.peek.amount : 0;
+    if (peek === goal) return false;
+    const step = dt * ROUTE.peek.amount / ROUTE.peek.seconds;
+    peek = goal > peek ? Math.min(goal, peek + step) : Math.max(goal, peek - step);
+    cameraMoved = true;
+    if (mouse.over) { room.pointerMove(mouse, camera, { nudge: false }); pickAsked = true; } // the arrow stays under the mouse
     return true;
   }
 
@@ -534,7 +672,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // back. Never at the wide view, which does not move.
   function stepLean(dt: number) {
     const x = pShown * LEGS, index = Math.round(x);
-    const may = mouse.over && !calm() && !opened && zoom === 0 && !tween && index >= 1 && Math.abs(x - index) < 0.01 && pGoal === pShown;
+    const may = mouse.over && !onScreen && !calm() && !opened && zoom === 0 && !tween && index % LEGS !== 0 && Math.abs(x - index) < 0.01 && pGoal === pShown;
     const goal = may ? leanOffset(mouse, ROUTE.lean) : { turn: 0, tilt: 0 };
     if (lean.turn === goal.turn && lean.tilt === goal.tilt) return false;
     const k = 1 - Math.exp(-dt * 5);
@@ -565,81 +703,192 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     cameraMoved = true;
   }
 
-  // ---- stepping in: the windows on the computer, the journal on the notebook --------------------
+  // ---- opening and closing -----------------------------------------------------------------------
 
-  // Stepping in to something shown inside the room adds one entry to the browser's history, so
-  // Back closes it. Closing it any other way takes that entry away again.
-  let pushed = false, ignorePop = 0;
-  function pushIn() {
-    if (still || pushed) return;
-    try { history.pushState({ ...(history.state || {}), roomIn: true }, ''); pushed = true; } catch { /* no history, no harm */ }
+  // Each open thing adds one entry to the browser's history, with its own address, so Back closes
+  // one at a time. Closing it any other way takes its entry away again. Every entry remembers
+  // what is open there, so Back and Forward can put it right.
+  let entries: OpenId[] = []; // the open things the history holds an entry for
+  let ignorePop = 0;          // steps back this file has asked for and not yet heard of
+  // Next.js marks each entry of the history as its own, and loads the page anew when Back meets one
+  // without the mark. An address typed by hand makes such an entry, so the last mark seen is kept
+  // and put on it.
+  let routerState: Record<string, unknown> = {};
+  function keepRouterState() {
+    if (!history.state?.__NA) return;
+    routerState = { ...history.state };
+    delete routerState.roomOpen;
   }
-  function popIn() {
-    if (!pushed) return;
-    pushed = false;
-    ignorePop++;
-    history.back();
+  const address = (hash: string) => location.pathname + location.search + (hash ? '#' + hash : '');
+  function syncHistory() {
+    if (still || ignorePop > 0) return;
+    keepRouterState();
+    let same = 0;
+    while (same < entries.length && same < stack.length && entries[same] === stack[same]) same++;
+    if (entries.length > same) {
+      const back = entries.length - same;
+      entries = entries.slice(0, same);
+      ignorePop++;
+      history.go(-back); // the rest follows once that has happened
+      return;
+    }
+    for (; same < stack.length; same++) {
+      const level = stack.slice(0, same + 1), id = level[same];
+      const hash = hashOf(closeStop(id), id, id === 'desk' ? deskWindow : null);
+      try { history.pushState({ ...routerState, ...(history.state || {}), roomOpen: level }, '', address(hash)); } catch { return; /* no history, no harm */ }
+      entries = level;
+      lastHash = hash;
+    }
   }
   window.addEventListener('popstate', () => {
-    if (ignorePop > 0) ignorePop--;
-    else if (pushed) { pushed = false; closeWindow(true, false); }
-    else return;
-    // The step back has put the address back to what it was before the window opened, which
-    // can be another stop's. Write where the camera really is.
     lastHash = null;
+    const typed = !history.state;
+    if (typed && routerState.__NA) { try { history.replaceState({ ...routerState }, ''); } catch { /* the address is a nicety */ } }
+    else keepRouterState();
+    if (ignorePop > 0) {
+      ignorePop--;
+      syncHistory();
+      // The step back has put back the address from before the thing opened, which can be another
+      // stop's. Write where the camera really is.
+      if (said.stop !== undefined) noteAddress(said as RoomState);
+      return;
+    }
+    const kept: unknown = history.state?.roomOpen, asks = parseHash(location.hash);
+    if (Array.isArray(kept)) {
+      // Back from one open thing to the one it was opened from, or Forward again.
+      entries = kept as OpenId[];
+      if (asks.window) options.onWindow(deskWindow = asks.window);
+      show(entries);
+    } else if (entries.length > 0 && !typed) {
+      entries = [];
+      show([]);
+    } else {
+      // An address typed by hand, or a step through the browser's history: go where it says.
+      entries = [];
+      if (asks.open && options.known(asks.open)) {
+        try { history.replaceState(history.state, '', address(hashOf(asks.stop, null))); } catch { /* the address is a nicety */ }
+        open(asks.open, asks.window ?? null);
+      } else goToStop(asks.stop);
+    }
     if (said.stop !== undefined) noteAddress(said as RoomState);
   }, { signal });
 
-  // Opens About or Projects, or the journal: goes to the stop if the camera is elsewhere, then
-  // moves close. Switching between About and Projects while close only swaps the page.
-  function open(name: Exclude<Opened, null>) {
-    if (opened && closeStop(opened) !== closeStop(name)) closeWindow(false);
-    const first = opened === null;
-    opened = name;
-    close = name === 'journal' ? closes.journal : closes.screen;
-    syncLock();
-    focusAsked = first; // once it can be used, the keyboard is put inside it
-    focusSpot = 0;
-    const index = closeStop(name);
-    if (still) { pGoal = pShown = index / LEGS; zoom = 1; cameraMoved = true; say(); return; }
-    if (first) pushIn();
-    if (!atStop(index) || !goalAtStop(index)) goToStop(index, { keepWindow: true });
-    if (first) woke();
-    overlayAsked = true;
-    wanted = Math.max(wanted, 1);
-    say();
+  // Opens something: goes to its stop if the camera is elsewhere, then moves close, or lays its
+  // page over the room. With the computer open already, only the window asked for changes.
+  function open(id: OpenId, window: DeskWindow | null = null) {
+    const chain = openChain(id, stack);
+    if (!chain.length || !options.known(id)) return;
+    if (id === 'desk' && window) { deskWindow = window; options.onWindow(window); }
+    show(chain);
   }
 
-  // Minimize, Esc, Back or a scroll: it closes and the camera pulls back to the stop's distance.
-  function closeWindow(giveFocusBack = true, fixHistory = true) {
-    if (!opened) return;
-    const index = closeStop(opened);
-    const inside = win.contains(document.activeElement) || journal.contains(document.activeElement);
-    opened = null;
-    focusAsked = false;
-    lockUntil = performance.now() + 450;
-    if (still) zoom = 0;
-    if (fixHistory) popIn();
-    if (giveFocusBack && inside) {
-      // The keyboard goes back to the object's link, as soon as that link shows again.
-      (document.activeElement as HTMLElement | null)?.blur();
-      focusSpot = index;
+  // Makes `next` what is open. Everything that opens or closes goes through here.
+  function show(next: OpenId[], giveFocusBack = true) {
+    const before = stack, was = lookOf(before), look = lookOf(next);
+    const stop = closeStop(next[0] ?? before[0] ?? '');
+    const inside = [desk, journal, shelf, filmsEl, panel].some((el) => el.contains(document.activeElement));
+    const elsewhere = before.length > 0 && next.length > 0 && closeStop(before[0]) !== stop;
+    stack = [...next];
+    opened = stack[stack.length - 1] ?? null;
+    focusTarget = null; focusBook = null;
+    if (was !== look) {
+      if (was === 'shelf') {
+        room.setBooksOut(false, { instant: calm() });
+        hover = null; hoverBook = null;
+        room.setHover(null, null, { instant: calm() });
+        styleCursor();
+      }
+      if (was === 'projection') endProjector();
+      if (look === 'shelf') room.setBooksOut(true, { instant: calm() });
+      if (look && zoom > 0 && closes[look] !== close) {
+        // Straight from one close look to another: a cross-fade by way of the new one's stop.
+        const p = nearestCopy(pGoal, stop);
+        cut(() => { tween = null; setGoal(p); wheel = wheelAt(p, lastWheel); pShown = p; vShown = 0; zoom = 0; });
+      }
+      if (look) {
+        close = closes[look];
+        if (zoom === 0 && look === 'screen') zoom = peek; // going in goes on from the lean
+      }
+      focusAsked = look !== null; // once it can be used, the keyboard is put inside it
+      peek = zoom > 0 ? 0 : peek;
     }
+    if (next.length < before.length) {
+      wheel = wheelAt(pGoal, lastWheel); // what is left of the push that closed it moves nothing
+      if (!next.length) lockUntil = performance.now() + 450;
+      if (giveFocusBack && (inside || document.activeElement === document.body)) {
+        // The keyboard goes back to the thing's button, as soon as that shows again.
+        (document.activeElement as HTMLElement | null)?.blur();
+        // At the music corner that is the thing this page belongs to (Digging has two).
+        const own = targetOf(before[0]);
+        if (!next.length) focusTarget = own ? (own === 'turntable' && chosen === 'records' ? chosen : own) : firstTarget(stop);
+        else if (opened === 'shelf') focusBook = before[1]?.slice('photobooks/'.length) ?? null;
+      }
+    }
+    syncLock();
+    closePush = 0;
+    pickAsked = true;
+    if (still) {
+      if (next.length) pGoal = pShown = stop / LEGS;
+      zoom = look ? 1 : 0;
+    } else {
+      syncHistory();
+      if (next.length && (elsewhere || !atStop(stop) || !goalAtStop(stop))) goToStop(stop, { keepOpen: true });
+    }
+    woke();
     cameraMoved = true;
     overlayAsked = true;
     say();
   }
 
-  // ---- what lies over the picture: links, notes, the window, the journal ------------------------
+  // One step back, or all of them: a button, Esc, or a push of the wheel.
+  function closeLevels(levels = 1, { focus = true } = {}) {
+    if (opened) show(stack.slice(0, Math.max(0, stack.length - levels)), focus);
+  }
 
-  const spots = elements.spots.map((el, i) => el && {
-    el,
-    link: el.querySelector<HTMLElement>('[data-dot]'),
-    note: el.querySelector<HTMLElement>('[data-note]'),
-    point: new THREE.Vector3(...options.stops[i].anchor),
-    anchor: options.stops[i].anchor as Triple,
-    size: null as null | [number, number],
+  // ---- the things to click ----------------------------------------------------------------------
+
+  // Each has a glow in the room and a real button laid over it. The mouse never touches the
+  // button: the room itself says what is under the pointer (room.pick). The button is for the
+  // Tab key and for screen readers, and shows an outline only when it has the keyboard.
+  const targets = options.targets.flatMap(({ id, stop }) => {
+    const el = elements.targets[id], place = room.handles.targets[id];
+    if (!el || !place) return [];
+    const { min, max } = place.box;
+    const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 4 ? max[2] : min[2]));
+    return [{ id, stop, el, corners, centre: place.centre, point: new THREE.Vector3(...place.centre) }];
   });
+  const stopOfTarget = (id: TargetId) => options.targets.find((t) => t.id === id)?.stop ?? 0;
+  const firstTarget = (stop: number): TargetId | null => options.targets.find((t) => t.stop === stop)?.id ?? null;
+
+  // A thing's button that has the keyboard gives it up when the camera leaves for another stop, or
+  // its outline would travel along. (Tab goes on from there.)
+  function leaveTarget(p = pGoal) {
+    const active = document.activeElement as HTMLElement | null, own = targets.find((t) => t.el === active);
+    if (own && legsFrom(p, own.stop) > ROUTE.rest) active!.blur();
+  }
+  // Opened with the mouse, a thing gets the keyboard back without its outline, until a key is used.
+  let byMouse = false;
+  const showOutline = () => { for (const { el } of targets) delete el.dataset.quiet; };
+
+  // At the wide view everything that can be clicked glows a little; at a stop only its own
+  // things do, and close to the shelf the photobooks; on the way, and with anything else open,
+  // nothing does.
+  let glowKey = '';
+  function syncGlow() {
+    if (!glowing) return;
+    const stop = opened ? -1 : stopNow(), atShelf = opened === 'shelf';
+    const key = [stop, atShelf, light, calm()].join();
+    if (key === glowKey) return;
+    glowKey = key;
+    const levels: Partial<Record<TargetId, number>> = {};
+    for (const { id, stop: own } of options.targets) if (stop === 0) levels[id] = ROUTE.glow.wide[light]; else if (stop === own) levels[id] = ROUTE.glow.stop[light];
+    if (atShelf) levels.photobooks = ROUTE.glow.shelf[light];
+    room.setGlow(levels, { pulse: !calm() });
+    wanted = Math.max(wanted, 1);
+  }
+
+  // ---- what lies over the picture: the buttons, the computer's page, the journal -----------------
+
   const projected = new THREE.Vector3();
 
   // A point of the room in page pixels, or null when it is behind the camera.
@@ -647,6 +896,45 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     projected.copy(point).project(camera);
     if (projected.z > 1 || projected.z < -1) return null;
     return [(projected.x + 1) / 2 * box.width + box.left, (1 - projected.y) / 2 * box.height + box.top];
+  }
+
+  // Puts the keyboard inside what has just opened. What it goes to may not be on the page yet (with
+  // less motion the camera is there before React is), so it is tried again until it has it.
+  let insideTries = 0, focusAgain = false;
+  function focusInside(focusOn: () => HTMLElement | null) {
+    const el = focusOn();
+    el?.focus({ preventScroll: true });
+    if ((el && document.activeElement === el) || ++insideTries > 60) { focusAsked = false; insideTries = 0; }
+    else focusAgain = true;
+  }
+
+  // Something over the whole window: it fades in over the last part of the way in, from zoom `from`.
+  function layOver(el: HTMLElement, look: CloseLook, from: number, focusOn: () => HTMLElement | null) {
+    const asked = opened !== null && lookOf(stack) === look;
+    const strength = close === closes[look] && !bare ? smooth(clamp01((zoom - from) / (1 - from))) : 0;
+    if (el.inert !== !asked) el.inert = !asked;
+    if (el.hidden !== (strength === 0)) el.hidden = strength === 0;
+    if (strength === 0) return;
+    el.style.opacity = strength.toFixed(3);
+    el.style.pointerEvents = strength > 0.6 && asked ? 'auto' : 'none';
+    if (focusAsked && strength > 0.6 && asked && !still) focusInside(focusOn);
+  }
+
+  // The photobooks' buttons, each over its book, once the camera is close.
+  function layShelf(box: DOMRect) {
+    const asked = opened === 'shelf', show = !bare && close === closes.shelf && lookOf(stack) === 'shelf' && zoom > 0.9;
+    if (shelf.inert !== !asked) shelf.inert = !asked;
+    if (shelf.hidden !== !show) shelf.hidden = !show;
+    if (!show) return;
+    for (const { slug, box: { min, max } } of room.handles.photobooks.books) {
+      const el = shelf.querySelector<HTMLElement>('[data-book="' + slug + '"]');
+      const a = toPage(new THREE.Vector3(min[0], max[1], max[2]), box), b = toPage(new THREE.Vector3(max[0], min[1], max[2]), box);
+      if (!el || !a || !b) continue;
+      el.style.transform = 'translate(' + a[0].toFixed(1) + 'px,' + a[1].toFixed(1) + 'px)';
+      el.style.width = (b[0] - a[0]).toFixed(1) + 'px';
+      el.style.height = (b[1] - a[1]).toFixed(1) + 'px';
+      if (asked && !still && (focusBook === slug || focusAsked)) { focusBook = null; focusAsked = false; el.focus({ preventScroll: true }); }
+    }
   }
 
   function layOnto(el: HTMLElement, c: Close, box: DOMRect, z: number, asked: boolean, focusOn: () => HTMLElement | null) {
@@ -657,7 +945,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (show) {
       if (c.quad) corners = c.quad.map((corner) => toPage(corner, box));
       else {
-        const x0 = box.left + (box.width - c.width) / 2, y0 = box.top + Math.max(56, (box.height - c.height) / 2 - 10);
+        const x0 = box.left + (box.width - c.width) / 2, y0 = box.top + Math.max(elements.dock.getBoundingClientRect().bottom + 10, (box.height - c.height) / 2 - 10); // under the bar
         corners = [[x0, y0], [x0 + c.width, y0], [x0 + c.width, y0 + c.height], [x0, y0 + c.height]];
       }
     }
@@ -665,12 +953,12 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       el.hidden = false;
       el.style.width = c.width + 'px';
       el.style.height = c.height + 'px';
-      el.style.fontSize = Math.min(20, Math.max(13.5, c.width / (c === closes.journal ? 58 : 44))).toFixed(1) + 'px';
+      el.style.fontSize = Math.min(20, Math.max(13.5, c.width / 58)).toFixed(1) + 'px';
       el.style.transform = ontoQuad(c.width, c.height, corners as Point2[]);
       const strength = clamp01((z - 0.45) / 0.45);
       el.style.opacity = strength.toFixed(3);
       el.style.pointerEvents = strength > 0.6 && asked ? 'auto' : 'none';
-      if (focusAsked && strength > 0.6 && asked && !still) { focusAsked = false; focusOn()?.focus({ preventScroll: true }); }
+      if (focusAsked && strength > 0.6 && asked && !still) focusInside(focusOn);
     } else if (!el.hidden) {
       el.hidden = true;
     }
@@ -680,72 +968,85 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   function layoutOverlays() {
     overlayAsked = false;
     let overlayAgain = false;
+    focusAgain = false;
     const box = canvas.getBoundingClientRect();
     const stop = stopNow();
-    // Notes stay above the dock (or the bottom of the window when the dock is hidden).
-    const dockTop = elements.dock.getBoundingClientRect().top;
-    const floorY = dockTop > 0 ? dockTop : Math.min(box.bottom, window.innerHeight);
-    const covered = zoom >= 0.12 || opened !== null;
+    const away = zoom >= 0.12 || opened !== null; // nothing in the room can be chosen now
 
-    spots.forEach((spot, i) => {
-      if (!spot) return;
-      const index = i + 1;
-      const at2 = covered ? null : toPage(spot.point, box);
-      // A link shows only while its object can be seen: in front of the camera, inside the
-      // picture, and not behind furniture or a plant.
-      const seen = !!at2 && at2[0] > box.left + 6 && at2[0] < box.right - 6 && at2[1] > box.top + 6 && at2[1] < floorY - 4 && !room.hidden(spot.anchor, camera);
-      const on = seen && stop === index;
-      if (spot.el.dataset.seen !== String(seen)) spot.el.dataset.seen = String(seen);
-      if (spot.el.dataset.on !== String(on)) spot.el.dataset.on = String(on);
-      // One that is fading out stays where it was; only one that shows follows its object.
-      if (!seen || !at2) return;
-      spot.el.style.transform = 'translate(' + at2[0].toFixed(1) + 'px,' + at2[1].toFixed(1) + 'px)';
-      if (on && spot.note) {
-        // The note opens above its object and is kept whole inside the window and above the dock.
-        const size = spot.size || (spot.size = [spot.note.offsetWidth, spot.note.offsetHeight]);
-        const [w, h] = size;
-        const above = at2[1] - h - 20 >= box.top + 50;
-        let x = Math.min(box.right - w - 10, Math.max(box.left + 10, at2[0] - w / 2));
-        let y = at2[1] - h - 20;
-        if (!above) {
-          // No room above (the object is high in the picture): beside it, where there is room.
-          x = at2[0] - w - 26 >= box.left + 10 ? at2[0] - w - 26 : Math.min(box.right - w - 10, at2[0] + 26);
-          y = Math.min(floorY - h - 10, Math.max(box.top + 50, at2[1] - 24));
-        }
-        spot.note.style.transform = 'translate(' + (x - at2[0]).toFixed(1) + 'px,' + (y - at2[1]).toFixed(1) + 'px)';
+    const floorY = Math.min(box.bottom, window.innerHeight);
+    for (const target of targets) {
+      const { el } = target;
+      const middle = away ? null : toPage(target.point, box);
+      // A button can be used only while its object can be seen: in front of the camera, inside
+      // the picture, and not behind furniture or a plant.
+      const seen = !!middle && middle[0] > box.left + 2 && middle[0] < box.right - 2 && middle[1] > box.top + 2 && middle[1] < floorY - 2 && !room.hidden(target.centre, camera);
+      if (el.dataset.seen !== String(seen)) {
+        el.dataset.seen = String(seen);
+        // One that has just gone out of sight gives the keyboard up.
+        if (!seen && document.activeElement === el) el.blur();
       }
-      if (focusSpot === index && on && spot.link && !still) {
-        // A link that has only just come into sight may not take the keyboard in the same
-        // moment, so this is tried again on the next few frames until it has.
-        spot.link.focus({ preventScroll: true });
-        if (document.activeElement === spot.link || ++focusTries > 30) { focusSpot = 0; focusTries = 0; }
+      const on = seen && stop === target.stop;
+      if (el.dataset.on !== String(on)) el.dataset.on = String(on);
+      if (!seen) continue;
+      const points = target.corners.map((corner) => toPage(corner, box)).filter((point): point is Point2 => !!point);
+      const xs = points.map((point) => point[0]), ys = points.map((point) => point[1]);
+      const x0 = Math.max(box.left + 3, Math.min(...xs)), x1 = Math.min(box.right - 3, Math.max(...xs));
+      const y0 = Math.max(box.top + 3, Math.min(...ys)), y1 = Math.min(floorY - 3, Math.max(...ys));
+      el.style.transform = 'translate(' + x0.toFixed(1) + 'px,' + y0.toFixed(1) + 'px)';
+      el.style.width = Math.max(1, x1 - x0).toFixed(1) + 'px';
+      el.style.height = Math.max(1, y1 - y0).toFixed(1) + 'px';
+      if (focusTarget === target.id && on && !still) {
+        // One that has only just come into sight may not take the keyboard in the same moment,
+        // so this is tried again on the next few frames until it has.
+        if (byMouse) el.dataset.quiet = 'true';
+        el.focus({ preventScroll: true });
+        if (document.activeElement === el || ++focusTries > 30) { focusTarget = null; focusTries = 0; }
         else overlayAgain = true;
       }
-    });
+    }
 
     syncLock();
 
-    // The window and the journal: laid over the monitor and the notebook, fading in as the
-    // camera gets close.
-    const z = smooth(zoom);
-    layOnto(win, closes.screen, box, close === closes.screen ? z : 0, opened === 'about' || opened === 'projects', elements.winFocus);
-    layOnto(journal, closes.journal, box, close === closes.journal ? z : 0, opened === 'journal', () => elements.journalFocus);
-    if (overlayAgain) overlayAsked = true;
+    // The notebook's pages are laid over the notebook and fade in as the camera gets close; the
+    // computer and the projector's picture take the whole window at the end of the way in.
+    layOnto(journal, closes.journal, box, close === closes.journal ? smooth(zoom) : 0, lookOf(stack) === 'journal', elements.journalFocus);
+    layOver(desk, 'screen', 0.8, elements.deskFocus);
+    layOver(filmsEl, 'projection', 0.7, () => filmsEl.querySelector('button'));
+    layShelf(box);
+    if (overlayAgain || focusAgain) overlayAsked = true;
     say();
+  }
+
+  function choose(id: TargetId, detail?: { book?: string }, withFocus = false) {
+    const stop = stopOfTarget(id);
+    chosen = id;
+    if (stopNow() === stop && legsFrom(pGoal, stop) < 0.1) options.onTarget(id, detail);
+    else {
+      goToStop(stop);
+      if (withFocus && !still) { focusTarget = id; overlayAsked = true; }
+    }
   }
 
   // ---- controls -------------------------------------------------------------------------------
 
+  // The visitor's own choice of light: while the projector runs, it is then not put back afterwards.
   function setLight(mode: Light) {
+    lightBefore = null;
+    lightChosen = true;
+    changeLight(mode);
+  }
+  function changeLight(mode: Light, instant = false) {
     light = mode;
-    room.setLight(mode);
+    room.setLight(mode, { instant });
     wanted = Math.max(wanted, 2);
     overlayAsked = true;
     say();
   }
 
   const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+  window.addEventListener('pointerdown', () => { byMouse = true; }, { capture: true, signal });
   window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') { byMouse = false; showOutline(); }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target instanceof Element ? event.target : null;
     if (target && target.closest('input, textarea, select, [contenteditable="true"]')) return;
@@ -753,27 +1054,31 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     // Keys that scroll the page: with a window open they close it first, and scroll nothing.
     if (SCROLL_KEYS.includes(event.key)) {
       if (event.key === ' ' && target && target.closest('button, a')) return;
-      // Inside the journal or a long window, the keys scroll the text itself.
-      if (target && (journal.contains(target) || win.contains(target)) && scrollsItself(pageOf(event))) return;
-      if (locked()) { event.preventDefault(); closeWindow(); }
-      // Home and End are a jump to the first and the last stop: the page does it itself (a
-      // cross-fade), or the browser's own scroll would race the camera through the whole room.
-      else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); goToStop(event.key === 'Home' ? 0 : LEGS); }
-      else if (calm()) {
-        // Less motion: a scroll key is one step to the next or the last stop.
-        event.preventDefault();
-        calmStep(event.key === 'ArrowUp' || event.key === 'PageUp' || (event.key === ' ' && event.shiftKey) ? -1 : 1);
+      // Inside a long page the keys scroll that page itself.
+      if (opened && target && scrollsItself(pageOf(event))) return;
+      event.preventDefault();
+      if (opened) {
+        // The list and the shelf close, as for the wheel. Anywhere else the page in front scrolls.
+        if (pushCloses()) { closeLevels(); return; }
+        const page = pageInFront(), by = event.key.startsWith('Arrow') ? 60 : event.key === 'Home' || event.key === 'End' ? 1e6 : (page?.clientHeight ?? 0) * 0.85;
+        page?.scrollBy({ top: ['ArrowUp', 'PageUp', 'Home'].includes(event.key) || event.shiftKey ? -by : by });
+        return;
       }
-      else tween = null;
+      if (locked()) return;
+      if (event.key === 'Home') goToStop(0);
+      else if (event.key === 'End') goToStop(STOPS);
+      // Every other one is a step to the next stop or the last one. (A key held down takes the
+      // next step when the last has arrived.)
+      else if (!event.repeat || (!tween && !calm() && pShown === pGoal)) step(event.key === 'ArrowUp' || event.key === 'PageUp' || (event.key === ' ' && event.shiftKey) ? -1 : 1);
       return;
     }
     if (event.repeat) return;
-    if (key === 'escape') { if (opened) closeWindow(); else goToStop(0); }
+    if (key === 'escape') { if (opened) closeLevels(); else goToStop(0); }
     else if (key === 'enter') {
       // On a link or a button, Enter is the browser's own click.
       if (target && target.closest('a, button')) return;
       const stop = stopNow();
-      if (opened || stop >= 1) options.onEnter(stop);
+      if (!opened && stop >= 1) { chosen = null; options.onEnter(stop); }
     }
     else if (key === 'd') setLight('day');
     else if (key === 'e') setLight('evening');
@@ -781,51 +1086,82 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     // The number keys are the sections in dock order; React knows which is which (see RoomShell).
   }, { signal });
 
-  // The wheel and the finger. They always scroll the page: nothing here ever stops a scroll
-  // (every listener is passive), and pinching or ctrl+wheel to zoom is left alone. With a
-  // window open the first movement also closes it, unless it is over a long page inside the
-  // window, which then scrolls itself.
-  const pageOf = (event: Event): HTMLElement | null => {
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target) return null;
-    const holder = win.contains(target) ? win : journal.contains(target) ? journal : null;
-    return holder ? holder.querySelector<HTMLElement>('[data-scrolls]') : null;
-  };
+  // The wheel. Its events are taken over, or a trackpad's glide could not be stopped at a stop:
+  // they move a place on the route (see SCROLL in lib/roomRoute.ts) and the page's scroll
+  // position is written to match. Left alone: ctrl or command with the wheel (zooming), a wheel
+  // that only goes sideways, and a wheel over a long page inside something open.
+  // The finger scrolls the page itself, as on any page.
+  const pageOf = (event: Event): HTMLElement | null => (opened && event.target instanceof Element ? event.target.closest<HTMLElement>('[data-scrolls]') : null);
+  // The page that scrolls in what is open now.
+  const pageInFront = () => (opened === 'desk' ? desk.querySelector<HTMLElement>('[data-front="true"] [data-scrolls]')
+    : (opened === 'films' ? filmsEl : openInfo(opened ?? '')?.kind === 'panel' ? panel : journal).querySelector<HTMLElement>('[data-scrolls]'));
+  // The notebook's list and the shelf also close by one clear push of the wheel or a finger's
+  // drag. Everything that fills the window closes only by its button, Esc or Back.
+  const pushCloses = () => opened === 'journal' || opened === 'shelf';
   const scrollsItself = (page: HTMLElement | null) => !!page && page.scrollHeight > page.clientHeight + 1; // a long page scrolls itself
   let touchY: number | null = null;
   function syncLock() {
     const on = locked() && !disposed;
     if (root.dataset.locked !== String(on)) root.dataset.locked = String(on);
   }
+  let closePush = 0; // with something open: how far the wheel has been pushed to close it
   window.addEventListener('wheel', (event) => {
-    if (event.ctrlKey || event.metaKey) return; // zooming, not scrolling
-    if (opened) { if (!scrollsItself(pageOf(event))) closeWindow(); return; }
-    // The visitor takes over from a scroll the page was doing for a key or a dock link. (Not in
-    // its first moments: the tail of an earlier flick must not cancel a key that was just pressed.)
-    if (tween && performance.now() - tween.start > 180) tween = null;
-  }, { passive: true, signal });
+    if (event.ctrlKey || event.metaKey || still || !event.deltaY) return;
+    // Also while a long page scrolls itself, the time is noted: if that page closes under the glide of
+    // a push, what is left of the push is known for what it is.
+    const now = performance.now(), before = lastWheel, delta = wheelPixels(event, window.innerHeight);
+    lastWheel = now;
+    if (opened && scrollsItself(pageOf(event))) return;
+    event.preventDefault();
+    if (opened) {
+      if (!pushCloses()) return;
+      closePush = now - before > SCROLL.forgetMs || Math.sign(delta) !== Math.sign(closePush) ? delta : closePush * Math.exp((before - now) / SCROLL.fadeMs) + delta;
+      if (Math.abs(closePush) >= SCROLL.leavePx && zoom === 1) { closePush = 0; closeLevels(); }
+      return;
+    }
+    if (tween) {
+      // A glide the page is doing itself. What is left of an older push cannot stop it; a clear
+      // new one the other way does, and goes on from there.
+      tweenPush = wheelPush(tweenPush ?? wheelAt(tween.to, before), delta, now);
+      if (tweenPush.held === Math.round(tween.to * LEGS)) return;
+      if (Math.sign(delta) === Math.sign(tween.to - tween.from)) { tweenPush = null; return; } // it is already going that way
+      tween = null; tweenPush = null;
+      wheel = wheelAt(pGoal, now, Math.sign(delta));
+      return;
+    }
+    const arrived = zoom === 0 && !locked() && (wheel.held === null || Math.abs(pShown * LEGS - wheel.held) < 0.05);
+    const next = wheelPush(wheel, delta, now, SCROLL, arrived);
+    if (next.held === null && wheel.held !== null && calm()) {
+      // Less motion: letting go is a cut straight to the next stop.
+      goToPlace((wheel.held + Math.sign(delta)) / LEGS);
+      return;
+    }
+    const moved = next.p !== wheel.p;
+    wheel = next;
+    if (moved) { setGoal(next.p); leaveTarget(); }
+  }, { passive: false, signal });
   window.addEventListener('touchstart', (event) => {
+    fingers = event.touches.length;
     touchY = event.touches.length === 1 ? event.touches[0].clientY : null;
-    if (!opened) tween = null;
+    if (!opened && tween) { wheel = wheelAt(pGoal, performance.now(), Math.sign(tween.to - tween.from)); tween = null; tweenPush = null; }
   }, { passive: true, signal });
   window.addEventListener('touchmove', (event) => {
-    if (!opened || event.touches.length !== 1 || touchY === null || scrollsItself(pageOf(event))) return;
-    if (Math.abs(event.touches[0].clientY - touchY) > 10) closeWindow();
+    if (!pushCloses() || event.touches.length !== 1 || touchY === null || scrollsItself(pageOf(event))) return;
+    if (Math.abs(event.touches[0].clientY - touchY) > 10) closeLevels();
   }, { passive: true, signal });
+  for (const type of ['touchend', 'touchcancel'] as const) window.addEventListener(type, (event) => { fingers = event.touches.length; }, { passive: true, signal });
 
-  // Less motion: the picture only ever shows a stop, the one nearest to the scroll position
-  // (see stepScroll). The wheel and the finger scroll as usual; a scroll key is one step to
-  // the next stop.
-  function calmStep(direction: number) {
-    const here = Math.round(pGoal * LEGS);
-    const next = Math.min(LEGS, Math.max(0, here + direction));
-    if (next !== here) goToStop(next);
-  }
+  // Less motion: the picture only ever shows a stop (see stepScroll), and changes with a cut.
   const syncCalm = () => { root.dataset.calm = String(calm()); };
   syncCalm();
 
-  if (!lightFromAddress) darkQuery.addEventListener('change', (e) => setLight(e.matches ? 'evening' : 'day'), { signal });
-  calmQuery.addEventListener('change', () => { syncCalm(); cameraMoved = true; }, { signal });
+  if (!lightFromAddress) darkQuery.addEventListener('change', (e) => {
+    // While the projector runs the room stays dark, and comes back to the new light afterwards.
+    // (Unless the visitor has picked a light meanwhile: that one stays.)
+    if (projecting) { if (!lightChosen) lightBefore = e.matches ? null : 'day'; }
+    else changeLight(e.matches ? 'evening' : 'day');
+  }, { signal });
+  calmQuery.addEventListener('change', () => { syncCalm(); syncGlow(); cameraMoved = true; }, { signal });
 
   // ---- the mouse and the finger on the picture --------------------------------------------------
 
@@ -837,40 +1173,65 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     return ndc;
   }
 
-  // A click or a tap on the monitor: on an icon it opens that window, anywhere else on the
-  // screen it walks to the computer.
+  // A click or a tap on something that can be chosen: at its own stop it is chosen, from anywhere
+  // else the camera goes to its stop. On About or Projects on the monitor it opens the computer
+  // with that window, from anywhere.
   canvas.addEventListener('click', (event) => {
     if (still) return;
-    const hit = room.screenAt(toNdc(event), camera);
-    if (!hit) return;
-    const name = hit.icon ? hit.icon.toLowerCase() : null;
-    if (name === 'about' || name === 'projects') open(name);
-    else if (stopNow() !== 1 && !opened) goToStop(1);
-    // On a phone the monitor is small at the stop and its icons are too small for a thumb, so
-    // there a tap anywhere on the screen opens the icon it is nearest to.
-    else if (tall && !opened) {
-      const icons = room.handles.screen.icons;
-      const nearest = icons.reduce((best, icon) => Math.abs((icon.u0 + icon.u1) / 2 - hit.u) < Math.abs((best.u0 + best.u1) / 2 - hit.u) ? icon : best, icons[0]);
-      const near = nearest ? nearest.name.toLowerCase() : null;
-      if (near === 'about' || near === 'projects') open(near);
+    if (opened === 'shelf' && zoom === 1) {
+      // Close to the shelf: a click on a book opens it.
+      const hit = room.pick(toNdc(event), camera);
+      if (hit?.target === 'photobooks' && hit.book) options.onTarget('photobooks', { book: hit.book });
+      return;
     }
+    if (opened || zoom > 0) return;
+    const hit = room.pick(toNdc(event), camera);
+    if (!hit) return;
+    if (hit.target === 'screen') {
+      const spot = room.screenAt(ndc, camera);
+      let icon = spot?.icon ?? null;
+      // On a phone the icons are too small for a thumb: at the computer the nearest one counts.
+      if (tall && spot && stopNow() === 1) {
+        const far = (i: { v0: number; v1: number }) => Math.abs((i.v0 + i.v1) / 2 - spot.v);
+        icon = room.handles.screen.icons.reduce((best, i) => far(i) < far(best) ? i : best).name;
+      }
+      if (icon === 'about' || icon === 'projects') { chosen = 'screen'; open('desk', icon); return; }
+    }
+    choose(hit.target, hit.book ? { book: hit.book } : undefined);
   }, { signal });
 
-  // The room's own reactions to the mouse (plants, curtains, the lantern, the arrow on the
-  // monitor): mouse only, and not for people who asked for less motion.
-  let wasOver = false;
+  // The room's own reactions to the mouse: the thing under it glows a little more, and plants,
+  // curtains and the lantern swing (not for people who asked for less motion). What is under the
+  // mouse is looked up once a frame at most, and not while the camera moves.
+  let wasOver = false, pickAsked = false, hoverBook: string | null = null;
+  // On the monitor's glass, at the computer, the room draws the pointer itself.
+  function styleCursor() { canvas.style.cursor = onScreen ? 'none' : hover ? 'pointer' : ''; }
+  function lookUnderMouse() {
+    pickAsked = false;
+    const atShelf = opened === 'shelf' && zoom === 1;
+    const may = mouse.over && (atShelf || (!opened && zoom === 0)) && !tween && pShown === pGoal;
+    let hit = may ? room.pick(mouse, camera) : null;
+    if (atShelf && !hit?.book) hit = null; // there, only the books can be chosen
+    const next = hit?.target ?? null, book = hit?.book ?? null;
+    if (next === hover && book === hoverBook) return;
+    hover = next; hoverBook = book;
+    room.setHover(hover, hoverBook, { instant: calm() });
+    styleCursor();
+    wanted = Math.max(wanted, 1);
+    say();
+  }
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerType !== 'mouse' || still) return;
     const point = toNdc(event);
     mouse.x = point.x; mouse.y = point.y; mouse.over = true;
-    const hit = room.screenAt(point, camera);
-    canvas.style.cursor = hit && (hit.icon || stopNow() !== 1) ? 'pointer' : '';
-    if (calm()) return;
-    const over = room.pointerMove(point, camera);
+    pickAsked = true;
+    const over = room.pointerMove(point, camera, { nudge: !calm() });
     if (over || wasOver) wanted = Math.max(wanted, 1);
     wasOver = !!over;
   }, { signal });
-  canvas.addEventListener('pointerleave', () => { room.pointerLeave(); wasOver = false; mouse.over = false; canvas.style.cursor = ''; wanted = Math.max(wanted, 1); }, { signal });
+  canvas.addEventListener('pointerleave', () => { room.pointerLeave(); wasOver = false; mouse.over = false; pickAsked = true; wanted = Math.max(wanted, 1); }, { signal });
+  canvas.addEventListener('pointerdown', (event) => { if (event.pointerType === 'mouse' && onScreen) room.pressPointer(true); }, { signal });
+  window.addEventListener('pointerup', () => room.pressPointer(false), { signal });
 
   // ---- rest -----------------------------------------------------------------------------------
 
@@ -902,25 +1263,25 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     sizeAsked = false;
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight, ratio = sharpness();
     if (w === drawn.w && h === drawn.h && ratio === drawn.ratio) return;
+    const sameShape = w === drawn.w && h === drawn.h;
     drawn.w = w; drawn.h = h; drawn.ratio = ratio;
     renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     finish.setSize();
+    if (sameShape) { wanted = Math.max(wanted, 2); return; } // only the sharpness: the camera and the page stay as they are
     camera.aspect = w / Math.max(1, h);
     // Upright views are for windows clearly taller than wide; a nearly square one keeps the wide ones.
     const nowTall = camera.aspect < 0.8;
     if (nowTall !== tall || !curves.length) { tall = nowTall; buildCurves(); }
     buildClose();
-    for (const spot of spots) if (spot) spot.size = null;
     // The page's height in pixels follows the picture's, so the scroll position that meant this
     // place no longer does. Stay at the same place on the route: put the page's scroll there.
-    const keepP = tween ? tween.toP : pGoal;
+    const keepP = tween ? tween.to : pGoal;
     layTrack();
     if (started && !still) {
       tween = null;
-      window.scrollTo(0, yOf(keepP));
-      pGoal = keepP;
-      pShown = calm() ? Math.round(keepP * LEGS) / LEGS : keepP;
+      setGoal(keepP);
+      pShown = calm() ? calmStop(keepP) / LEGS : keepP;
       vShown = 0;
     }
     cameraMoved = true;
@@ -933,6 +1294,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (failed || disposed) return;
     failed = true;
     wanted = 0;
+    // The picture that comes back is in the visitor's own light, not the projector's evening.
+    if (projecting && lightBefore) { light = lightBefore; lightBefore = null; say(); }
     onFail(reason, error);
   }
   canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); if (!disposed) fail('context'); }, { signal });
@@ -986,7 +1349,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // one card per arrival.
   let filmAt = -1, filmIndex = -1, atFilms = false;
   function stepFilms(now: number) {
-    const here = films.length > 0 && stopNow() === 5;
+    if (projecting) { filmAt = now; return; } // its own picture is playing
+    const here = films.length > 0 && stopNow() === STOPS;
     const arrived = here && !atFilms;
     atFilms = here;
     if (!here) return;
@@ -1025,11 +1389,14 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       { name: 'room-tall', view: options.wideView.portrait, fov: options.wideView.portrait.fov, size: TALL_SIZE },
     ];
     renderer.setPixelRatio(1);
+    room.setGlow({});
+    for (let i = 0; i < 7; i++) room.update(performance.now() / 1000 + i * 0.1, { ambient: false }); // the glows fade out
     for (const kind of kinds) {
       const cam = new THREE.PerspectiveCamera(kind.fov, kind.size[0] / kind.size[1], 0.1, 400);
       cam.position.set(...kind.view.position);
       cam.lookAt(new THREE.Vector3(...kind.view.target));
       cam.updateProjectionMatrix();
+      shiftLens(cam, kind.view.shift ?? 0);
       cam.updateMatrixWorld();
       renderer.setSize(kind.size[0], kind.size[1], false);
       finish.setSize();
@@ -1044,6 +1411,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     }
     room.setLight(light, { instant: true });
     room.invalidateShadows();
+    glowKey = '';
+    syncGlow();
     drawn.w = 0;
     sizeAsked = true;
     wanted = 3;
@@ -1082,13 +1451,17 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
 
     let changing = false, ambient = false;
     if (!still) {
-      followScroll();
+      followScroll(now);
+      settle(now);
+      recentre(Math.abs(pGoal) > Math.floor(ROUTE.laps / 2) - 2);
       changing = stepTween(now) || changing;
       changing = stepScroll(dt, now) || changing;
       changing = stepZoom(dt) || changing;
+      changing = stepPeek(dt, now) || changing;
       changing = stepLean(dt) || changing;
       stepFilms(now);
-      const awake = lively(now);
+      if (pickAsked || (hover && (changing || opened))) lookUnderMouse();
+      const awake = lively(now) && !covered() && openInfo(opened ?? '')?.kind !== 'panel'; // (nor behind a page: blurring it anew each time is slow)
       // (The small movements hold still while the room rests and for people who asked for less motion.)
       changing = room.update(now / 1000, { ambient: awake }) || changing; // true while the light changes or a nudged thing swings
       ambient = awake && tick % 2 === 0;
@@ -1096,6 +1469,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     }
     if (cameraMoved) placeCamera();
     if (changing || ambient) wanted = Math.max(wanted, 1);
+    if (covered()) wanted = 0; // nothing of it would be seen
 
     drewBefore = drewLast;
     drewLast = wanted > 0;
@@ -1140,8 +1514,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // is not handed over here: that would keep every part of it in the published page.)
   const api: DevApi = {
     room, camera, canvas, renderer, ROUTE, routeAt, closes, poseCamera, calm, elements,
-    state: () => ({ p: +pShown.toFixed(4), goal: +pGoal.toFixed(4), stop: stopNow(), opened, zoom: +zoom.toFixed(3), light, tall, pictures, wanted, tweening: !!tween, locked: locked(), lean: { ...lean } }),
-    goToStop, openWindow: (name: WindowName) => open(name), stepIn: () => open('journal'), closeWindow, yOf, readScroll,
+    state: () => ({ p: +pShown.toFixed(4), goal: +pGoal.toFixed(4), stop: stopNow(), lap: lapOf(pShown + 0.5 / LEGS) + lapsMoved, held: wheel.held, open: opened, stack: [...stack], window: opened === 'desk' ? deskWindow : null, near: lookNow(), onScreen, hover, zoom: +zoom.toFixed(3), peek: +peek.toFixed(3), covered: covered(), light, tall, pictures, wanted, tweening: !!tween, locked: locked(), lean: { ...lean } }),
+    goToStop, open, close: () => closeLevels(), recentre, yOf, readScroll,
     sleepNow: () => { lastTouch = -1e9; },
     views,
   };
@@ -1152,15 +1526,24 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     // address, and when the window changes size). The browser must not also put back an old
     // scroll position when Back closes a window or the journal.
     history.scrollRestoration = 'manual';
+    keepRouterState();
     readDisplay();
     resize();
     started = true;
-    if (still) pGoal = hasP ? clamp01(askedP) : 0;
-    else if (hasP) { window.scrollTo(0, yOf(askedP)); pGoal = readScroll(); }
-    else pGoal = readScroll();
+    if (still) pGoal = hasP ? askedP : 0;
+    else { setGoal(hasP ? askedP : 0); wheel = wheelAt(pGoal, -1e9); }
     // Reduced motion shows stops only, from the first picture on.
-    pShown = !still && calm() ? Math.round(pGoal * LEGS) / LEGS : pGoal;
-    if (askedOpen) { open(askedOpen); if (calm()) zoom = 1; }
+    pShown = !still && calm() ? calmStop(pGoal) / LEGS : pGoal;
+    // An address that opens something: the entry below it is the stop itself, so Back closes it.
+    // (After a reload the history already holds the entries.)
+    const kept: unknown = history.state?.roomOpen;
+    if (askedOpen && Array.isArray(kept) && kept[kept.length - 1] === askedOpen) entries = kept as OpenId[];
+    else if (askedOpen && hashAsks.open && !still) { try { history.replaceState(history.state, '', address(hashOf(openInfo(askedOpen)!.stop, null))); } catch { /* the address is a nicety */ } }
+    if (askedOpen) {
+      if (entries.length) show(entries); else open(askedOpen, askedWindow);
+      if (askedWindow) options.onWindow(askedWindow);
+      if (calm() && lookOf(stack) !== 'projection') zoom = lookOf(stack) ? 1 : 0;
+    }
     placeCamera();
     layoutOverlays();
     // The opening picture is the wide view. Anywhere else, and in the tools, it is in the way.
@@ -1179,7 +1562,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     // in the meantime must not run them.)
     if (testing || checking) await new Promise((resolve) => setTimeout(resolve, 60));
     if (disposed) return;
-    if (process.env.NODE_ENV !== 'production' && checking) (await import('./dev/check.ts')).run({ room, poseCamera: (cam, p, z) => poseCamera(cam, p, z, closes.screen), camera, tall });
+    if (process.env.NODE_ENV !== 'production' && checking) (await import('./dev/check.ts')).run({ room, poseCamera: (cam, p, z, look = 'screen') => poseCamera(cam, p, z, closes[look as CloseLook]), camera, tall });
     if (process.env.NODE_ENV !== 'production' && testing) await (await import('./dev/selftest.ts')).run(api);
   }
 
@@ -1190,16 +1573,17 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   start().catch((error) => fail('error', error));
 
   return {
-    goToStop: (index, focusLink = false) => {
+    goToStop: (index, withFocus = false) => {
       woke();
       goToStop(index);
-      // A number key: the object's link gets the keyboard on arriving, so Enter steps in.
-      if (focusLink && index >= 1 && index <= LEGS && !still) { focusSpot = index; overlayAsked = true; }
+      // A number key: the object's button gets the keyboard on arriving, so Enter chooses it.
+      if (withFocus && index >= 1 && index <= STOPS && !still) { focusTarget = firstTarget(index); overlayAsked = true; }
     },
-    openWindow: (name) => { woke(); open(name); },
-    closeWindow: () => closeWindow(),
-    stepIn: () => { woke(); open('journal'); },
-    stepOut: () => closeWindow(),
+    choose: (id) => { woke(); choose(id, undefined, true); },
+    open: (id, window) => { woke(); open(id, window ?? null); },
+    close: (levels) => closeLevels(levels),
+    noteWindow: (window) => { if (deskWindow !== window) { deskWindow = window; say(); } },
+    hoverBook: (slug) => { if (opened === 'shelf' && !mouse.over) { room.setHover(slug ? 'photobooks' : null, slug, { instant: calm() }); woke(); } },
     setLight,
     saveWideView,
     stopNow,
@@ -1212,16 +1596,14 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       syncLock();
       syncCalm();
       if (watcher) watcher.disconnect();
-      if (pushed) { pushed = false; }
       try { room.dispose(); } catch (error) { console.warn(error); }
       try { finish.dispose(); } catch (error) { console.warn(error); }
       try { release(renderer); } catch (error) { console.warn(error); }
       canvas.remove();
       track.style.height = '';
       fader.style.opacity = '0';
-      win.hidden = true;
-      journal.hidden = true;
-      for (const spot of spots) if (spot) { spot.el.dataset.seen = 'false'; spot.el.dataset.on = 'false'; }
+      for (const el of [desk, journal, shelf, filmsEl]) el.hidden = true;
+      for (const { el } of targets) { el.dataset.seen = 'false'; el.dataset.on = 'false'; }
       if (poster) { poster.style.transition = ''; poster.style.opacity = ''; poster.style.visibility = ''; }
       for (const key of ['still', 'ui', 'calm', 'locked', 'debug']) delete root.dataset[key];
       // No other page of the site looks after its own scroll position, so the browser gets the

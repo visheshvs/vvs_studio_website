@@ -1,0 +1,146 @@
+// The small drawings on the 3D room's round buttons. Drawn here, one line weight, in the
+// colour of the text around them.
+import { useId, type ReactNode } from 'react';
+import type { AppKind } from '@/lib/roomDesktop';
+
+const Icon = ({ children }: { children: ReactNode }) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+
+// A disc and eight short rays.
+export const SunIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="4" fill="currentColor" />
+    <path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.64 5.64l1.7 1.7M16.66 16.66l1.7 1.7M18.36 5.64l-1.7 1.7M7.34 16.66l-1.7 1.7" />
+  </Icon>
+);
+
+// A crescent, cut from a disc by a second one.
+export const MoonIcon = () => <Icon><path d="M18.9 14.6A7.6 7.6 0 1 1 9.4 5.1a6 6 0 0 0 9.5 9.5z" fill="currentColor" /></Icon>;
+
+// A sheet of paper with a few lines on it.
+export const PageIcon = () => <Icon><rect x="6" y="4" width="12" height="16" rx="1.8" /><path d="M9 8.6h6M9 12h6M9 15.4h3.4" /></Icon>;
+
+// The room itself: a pitched roof, a door.
+export const HouseIcon = () => <Icon><path d="M4 11.2 12 4.6l8 6.6M6.2 9.6V19h11.6V9.6M10.2 19v-4.6h3.6V19" /></Icon>;
+
+// A small speaker, with two waves when it sounds and a stroke through it when it does not.
+export const SoundIcon = ({ on }: { on: boolean }) => (
+  <Icon>
+    <path d="M4.5 9.6v4.8h3L12 18V6L7.5 9.6z" fill="currentColor" />
+    {on ? <path d="M15 9.4a3.8 3.8 0 0 1 0 5.2M17.6 7a7.2 7.2 0 0 1 0 10" /> : <path d="M15.4 9.8l4.4 4.4M19.8 9.8l-4.4 4.4" />}
+  </Icon>
+);
+
+// ---- the computer's icons ----
+
+// The same nine small drawings the room paints on its monitor (DESKTOP_PICTURES in scene/room.js),
+// in a square of 100. All drawn here; none is another program's or company's mark.
+const TILES: Partial<Record<AppKind, [string, string]>> = {
+  journal: ['#4a66a0', '#1d2440'], photobooks: ['#7ba189', '#3f5d4a'], music: ['#ecc36b', '#c07f2c'], films: ['#b85c55', '#6b2430'],
+  substack: ['#eb9a6c', '#b5573a'], mail: ['#a3c1e4', '#4a72aa'],
+};
+const PAPER = '#f4ecd8';
+
+function drawing(kind: AppKind, id: string): ReactNode {
+  switch (kind) {
+    case 'profile': return (
+      <>
+        <rect x="3" y="14" width="94" height="72" rx="12" fill={`url(#${id}-a)`} />
+        <rect x="3.8" y="14.8" width="92.4" height="70.4" rx="11.2" fill="none" stroke="#fff" strokeOpacity="0.8" strokeWidth="1.6" />
+        <circle cx="29" cy="50" r="19" fill="#ecd3bd" />
+        <path d="M29 34.5a8 8 0 0 1 0 16a8 8 0 0 1 0-16zM14.2 61.9a15.5 13 0 0 1 29.6 0a19 19 0 0 1-29.6 0z" fill="#b5573a" />
+        <rect x="56" y="37" width="32" height="7" rx="3.5" fill="#b5573a" />
+        <path d="M58.5 54.5h24M58.5 64.5h16" stroke="#b5573a" strokeOpacity="0.45" strokeWidth="5.5" strokeLinecap="round" />
+      </>
+    );
+    case 'folder': return (
+      <>
+        <path d="M4 24a7 7 0 0 1 7-7h23a7 7 0 0 1 5 2l5 5h45a7 7 0 0 1 7 7v45H4z" fill="#a9c1ea" />
+        <path d="M12 26h76v20H12z" fill="#fbf6e9" />
+        <path d="M4 40a7 7 0 0 1 7-7h78a7 7 0 0 1 7 7v38a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8z" fill={`url(#${id}-a)`} />
+        <path d="M10 34.5h80" stroke="#fff" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" />
+      </>
+    );
+    case 'bin': return (
+      <>
+        <path d="M27 32l-5-13 15-13 13 5 12-6 12 11-2 16z" fill="#fbf6e9" />
+        <path d="M22 19l16 5 12-13M38 24l8 8M50 11l12 11 12-6M62 22l-5 10" fill="none" stroke="#8d7a58" strokeOpacity="0.6" strokeWidth="1.5" />
+        <path d="M13 31h74l-9 63H22z" fill="#dfe7f5" fillOpacity="0.6" />
+        <path d="M13 31l9 63M25.3 31l5.7 63M37.7 31l3 63M50 31v63M62.3 31l-3 63M74.7 31l-5.7 63M87 31l-9 63M16 49h68M18.5 67h63" stroke="#fff" strokeWidth="1.9" fill="none" />
+        <path d="M11 31h78M23 94h54" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+      </>
+    );
+    case 'journal': return (
+      <>
+        <path d="M18 27.5a3 3 0 0 1 3-3h24a5 5 0 0 1 5 4a5 5 0 0 1 5-4h24a3 3 0 0 1 3 3v44a3 3 0 0 1-3 3H55a5 5 0 0 0-5 2a5 5 0 0 0-5-2H21a3 3 0 0 1-3-3z" fill={PAPER} />
+        <path d="M50 28.5v48" stroke="#1d2440" strokeOpacity="0.25" strokeWidth="2" />
+        <path d="M25 36h18M25 45h18M25 54h18M25 63h11M57 36h9M57 45h9M57 54h18M57 63h11" stroke="#1d2440" strokeOpacity="0.5" strokeWidth="2.6" />
+        <path d="M70 24.5h6v28l-3-3.5-3 3.5z" fill="#b5573a" />
+      </>
+    );
+    case 'photobooks': return (
+      <>
+        <rect x="21" y="19" width="58" height="62" rx="4" fill={PAPER} />
+        <path d="M24 19h3v62h-3z" fill="#1d2440" fillOpacity="0.28" />
+        <rect x="33" y="28" width="38" height="29" fill="#8fabc9" />
+        <circle cx="61" cy="37" r="4.5" fill="#f6dfae" />
+        <path d="M33 57l11-16 9 10 6-5 12 11z" fill="#2f4a38" />
+        <path d="M33 66.5h20" stroke="#1d2440" strokeOpacity="0.5" strokeWidth="2.6" />
+      </>
+    );
+    case 'music': return (
+      <>
+        <circle cx="50" cy="50" r="34" fill="#17161a" />
+        <path d="M50 21a29 29 0 0 1 24 13M50 79a29 29 0 0 1-24-13" stroke="#fff" strokeOpacity="0.35" strokeWidth="3" fill="none" />
+        <g fill="none" stroke="#fff" strokeOpacity="0.18" strokeWidth="1.2"><circle cx="50" cy="50" r="18" /><circle cx="50" cy="50" r="23.5" /></g>
+        <circle cx="50" cy="50" r="12.5" fill="#b5573a" /><circle cx="50" cy="50" r="2.6" fill={PAPER} />
+      </>
+    );
+    case 'films': return (
+      <>
+        <path d="M46 77h36" stroke="#1b1a20" strokeWidth="9" />
+        <circle cx="47" cy="48" r="32" fill={PAPER} />
+        <g fill="#6b2430"><circle cx="47" cy="29" r="7" /><circle cx="65" cy="42" r="7" /><circle cx="58" cy="63.5" r="7" /><circle cx="36" cy="63.5" r="7" /><circle cx="29" cy="42" r="7" /><circle cx="47" cy="48" r="4" /></g>
+      </>
+    );
+    case 'substack': return (
+      <>
+        <rect x="24" y="18" width="52" height="64" rx="4" fill={PAPER} />
+        <path d="M32 31h19" stroke="#1d2440" strokeOpacity="0.75" strokeWidth="5" />
+        <path d="M32 44h36M32 52.5h36M32 61h36M32 69.5h20" stroke="#1d2440" strokeOpacity="0.4" strokeWidth="2.6" />
+        <path d="M58 18h11v22l-5.5-5-5.5 5z" fill="#1d2440" />
+      </>
+    );
+    case 'mail': return (
+      <>
+        <rect x="17" y="27" width="66" height="47" rx="5" fill={PAPER} />
+        <path d="M19 30l31 26 31-26" fill="none" stroke="#1d2440" strokeOpacity="0.45" strokeWidth="2.6" strokeLinejoin="round" />
+        <circle cx="50" cy="55" r="6.5" fill="#b8372e" />
+      </>
+    );
+  }
+}
+
+const PLAIN: Partial<Record<AppKind, [string, string]>> = { profile: ['#ffffff', '#f0e5cd'], folder: ['#7ea2dc', '#41609d'] };
+
+export function AppIcon({ kind }: { kind: AppKind }) {
+  const id = 'app' + useId().replace(/[^a-z0-9]/gi, ''), tile = TILES[kind], colours = tile ?? PLAIN[kind];
+  return (
+    <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+      {colours && <defs><linearGradient id={`${id}-a`} x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stopColor={colours[0]} /><stop offset="1" stopColor={colours[1]} /></linearGradient></defs>}
+      {tile && (
+        <>
+          <rect x="4" y="4" width="92" height="92" rx="23" fill={`url(#${id}-a)`} />
+          <rect x="5" y="5" width="90" height="90" rx="22" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.8" />
+        </>
+      )}
+      {drawing(kind, id)}
+    </svg>
+  );
+}
+
+// The desktop's own mark: the sun on a line from the projector's title card.
+export const StudioMark = () => (
+  <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M5.5 14.5a6.5 6.5 0 0 1 13 0z" fill="#ffb27a" /><path d="M2.5 17.5h19" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+);

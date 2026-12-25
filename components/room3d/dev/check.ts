@@ -7,11 +7,13 @@
 // It only reads the room; it changes nothing.
 import * as THREE from 'three';
 import type * as Three from 'three';
-import type { Room } from '../scene/room.js';
+import { LEGS, STOPS } from '../../../lib/roomRoute.ts';
+import { stops } from '../../../lib/studioHotspots.ts';
+import type { Room, TargetId } from '../scene/room.js';
 
 type Options = {
   room: Room;
-  poseCamera: (cam: Three.PerspectiveCamera, p: number, z: number) => void;
+  poseCamera: (cam: Three.PerspectiveCamera, p: number, z: number, look?: string) => void;
   camera: Three.PerspectiveCamera;
   tall: boolean;
 };
@@ -83,24 +85,40 @@ export function run({ room, poseCamera, camera, tall }: Options) {
   console.log('check itself: floor found ' + (floor ? floor.distance.toFixed(2) + ' m below the wide camera' : 'NOT FOUND')
     + '; a line through the sofa hits ' + (sofa ? name(sofa.object) + ' after ' + sofa.distance.toFixed(2) + ' m' : 'NOTHING (the check is broken)'));
 
-  for (let leg = 0; leg < 5; leg++) walk((tall ? 'tall' : 'wide') + ' leg ' + leg + ' to ' + (leg + 1), 80, (cam, k) => poseCamera(cam, (leg + k) / 5, 0));
-  walk((tall ? 'tall' : 'wide') + ' moving close to the monitor', 60, (cam, k) => poseCamera(cam, 0.2, k));
+  const shape = tall ? 'tall' : 'wide';
+  for (let leg = 0; leg < LEGS; leg++) walk(shape + ' leg ' + leg + ' to ' + ((leg + 1) % LEGS), 80, (cam, k) => poseCamera(cam, (leg + k) / LEGS, 0));
+  for (const [look, stop] of [['screen', 1], ['journal', 2], ['shelf', 3], ['projection', 5]] as const) walk(shape + ' moving close to the ' + look, 60, (cam, k) => poseCamera(cam, stop / LEGS, k, look));
 
-  // The links on the objects are hidden with a quick test (room.hidden). Compare that with the
-  // real shapes at each stop, for each object's point, and say where the two disagree.
-  for (let stop = 0; stop <= 5; stop++) {
-    poseCamera(probe, stop / 5, 0);
-    const differ: string[] = [];
-    for (const [id, point] of Object.entries(room.handles.anchors)) {
-      const to = new THREE.Vector3(...point), from = probe.position;
-      const distance = from.distanceTo(to);
-      const hit = nearest(from, to.clone().sub(from).normalize(), distance - 0.06);
-      const quick = room.hidden(point, probe);
-      if (!!hit !== quick) differ.push(id + ' (boxes say ' + (quick ? 'hidden' : 'seen') + ', the shapes say ' + (hit ? 'hidden by ' + name(hit.object) : 'seen') + ')');
+  // The buttons on the things to click are hidden with a quick test (room.hidden). Compare that
+  // with the real shapes, for each target's point, at every stop, and ask at its own stop:
+  // can it be seen, is it inside the picture, and does a click on that point choose it?
+  const onScreen = new THREE.Vector3();
+  let faults = 0;
+  for (let stop = 0; stop <= STOPS; stop++) {
+    poseCamera(probe, stop / LEGS, 0);
+    const wrong: string[] = [], unseen: string[] = [];
+    for (const { id, stop: own, centre, box } of Object.values(room.handles.targets)) {
+      const to = new THREE.Vector3(...centre), from = probe.position;
+      onScreen.copy(to).project(probe);
+      const inside = Math.abs(onScreen.x) < 1 && Math.abs(onScreen.y) < 1 && onScreen.z < 1;
+      const mine = stops[stop - 1]?.id === own;
+      if (!inside) { if (mine) wrong.push(id + ' is outside the picture at its own stop'); continue; }
+      // A part of the thing itself in front of its own point does not hide it.
+      const itself = new THREE.Box3(new THREE.Vector3(...box.min), new THREE.Vector3(...box.max)).expandByScalar(0.05);
+      const met = nearest(from, to.clone().sub(from).normalize(), from.distanceTo(to) - 0.06);
+      const hit = met && !itself.containsPoint(met.point) ? met : null;
+      const quick = room.hidden(centre, probe);
+      if (!!hit !== quick) wrong.push(id + ' (boxes say ' + (quick ? 'hidden' : 'seen') + ', the shapes say ' + (hit ? 'hidden by ' + name(hit.object) : 'seen') + ')');
+      if (quick) unseen.push(id);
+      if (!mine) continue;
+      if (quick || hit) wrong.push(id + ' cannot be seen from its own stop');
+      const picked: TargetId | undefined = room.pick({ x: onScreen.x, y: onScreen.y }, probe)?.target;
+      if (picked !== id) wrong.push('a click on ' + id + ' chooses ' + (picked ?? 'nothing'));
     }
-    // A disagreement is a fault: a link would be hidden on an object that can be seen, or shown on one that cannot.
-    if (differ.length) console.warn('check links at stop ' + stop + ': FAIL ' + differ.join('; '));
-    else console.log('check links at stop ' + stop + ': the quick test and the shapes agree');
+    faults += wrong.length;
+    if (wrong.length) console.warn('check targets at stop ' + stop + ': FAIL ' + wrong.join('; '));
+    else console.log('check targets at stop ' + stop + ': the quick test and the shapes agree' + (unseen.length ? '; out of sight: ' + unseen.join(', ') : ''));
   }
+  console.log('check targets: ' + faults + ' faults');
   console.log('check done, ' + solid.length + ' solid things looked at');
 }

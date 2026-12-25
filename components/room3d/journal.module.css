@@ -1,0 +1,79 @@
+/* The open notebook (Journal.tsx). RoomShell's .journal element holds it, and the page code lays
+   that exactly over the notebook in the room. Sizes are in em, so all of it follows the font size
+   the page code gives it. */
+.book { --ink: #1d2440; --rust: #9c2f28; --paper: #f3ecd9; --line: rgba(29, 36, 64, 0.2); --gap: 3.6em; position: absolute; inset: 0; color: var(--ink); font: 400 1em/1.55 var(--font-lora), Georgia, serif; }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.still, .turning, .spread { position: absolute; inset: 0; }
+.left, .right { position: absolute; top: 0; bottom: 0; width: 50%; background: var(--paper) radial-gradient(rgba(29, 36, 64, 0.16) 0.6px, transparent 1px) 0 0 / 1.05em 1.05em; }
+.left { left: 0; border-radius: 0.3em 0 0 0.3em; box-shadow: inset -1.6em 0 1.8em -1.4em rgba(29, 36, 64, 0.34); }
+.right { right: 0; border-radius: 0 0.3em 0.3em 0; box-shadow: inset 1.6em 0 1.8em -1.4em rgba(29, 36, 64, 0.34); }
+.book :is(button, a):focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+.book button { font: inherit; }
+
+/* The list, on the right page. */
+.list { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; box-sizing: border-box; padding: 1.5em 1.9em 1.2em 2em; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+.book .list h2 { margin: 0 0 0.35em; font: 500 1.7em/1.15 var(--font-lora), Georgia, serif; color: var(--ink); outline: none; }
+.list ul { margin: 0; padding: 0; list-style: none; }
+.list li { border-bottom: 1px dashed var(--line); }
+.list li a { display: flex; align-items: baseline; gap: 0.7em; padding: 0.36em 0.2em; color: var(--ink); text-decoration: none; }
+.list li a > span { flex: 1; min-width: 0; font-weight: 500; }
+.list li a:hover { background: rgba(156, 47, 40, 0.08); }
+.list li a:hover > span { text-decoration: underline; text-underline-offset: 0.18em; }
+.list small { flex: none; font-size: 0.8em; color: #5a5566; }
+.list i { flex: none; width: 1em; font-style: normal; color: var(--rust); }
+.foot { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6em 1.3em; margin: auto 0 0; padding-top: 0.9em; font-size: 1em; line-height: 1.3; }
+.foot a { color: var(--rust); text-decoration: underline; text-underline-offset: 0.18em; }
+.foot .substack { padding: 0.5em 1.15em; border-radius: 999px; color: #fbf6e9; background: var(--rust); font-weight: 600; text-decoration: none; }
+.foot .substack:hover { background: #7f231d; }
+
+/* An entry: two columns to a pair of pages, and the later pairs lie to the right, out of sight. */
+.window { position: absolute; inset: 0; overflow: clip; }
+.flow { position: absolute; top: 3.5em; bottom: 3.3em; left: calc(var(--gap) / 2); right: calc(var(--gap) / 2); columns: 2; column-gap: var(--gap); column-fill: auto; transform: translateX(calc(var(--pair, 0) * -1 * (100% + var(--gap)))); }
+.flow time { display: block; font-size: 0.85em; color: var(--rust); }
+.book .flow h2 { margin: 0.1em 0 0.6em; font: 500 1.9em/1.15 var(--font-lora), Georgia, serif; color: var(--ink); outline: none; }
+.prose { font-size: 1em; line-height: 1.5; }
+.prose p { margin: 0 0 0.72em; font-size: inherit; line-height: inherit; orphans: 2; widows: 2; }
+.book .prose :is(h1, h2, h3) { margin: 1.2em 0 0.4em; font: 600 1.12em/1.25 var(--font-lora), Georgia, serif; break-after: avoid; }
+.prose :is(ul, ol) { margin: 0 0 0.8em; padding-left: 1.3em; list-style: disc; }
+.prose a { color: var(--rust); text-decoration: underline; text-underline-offset: 0.18em; }
+.return, .close, .pager button { padding: 0.34em 0.95em; color: var(--ink); background: rgba(29, 36, 64, 0.09); border: 0; border-radius: 999px; cursor: pointer; }
+.book :is(.return, .close, .pager button, .asPage) { font-size: 0.86em; font-weight: 600; line-height: 1.3; }
+:is(.return, .close, .pager button):hover:not(:disabled) { background: rgba(29, 36, 64, 0.17); }
+.return { position: absolute; left: 1.6em; top: 1.1em; }
+.close { position: absolute; right: 1.5em; top: 1.1em; }
+.asPage { position: absolute; left: 2.1em; bottom: 1.1em; color: var(--rust); text-underline-offset: 0.18em; }
+.pager { position: absolute; right: 1.7em; bottom: 0.9em; display: flex; align-items: center; gap: 0.8em; font-size: 0.95em; }
+.pager button:disabled { opacity: 0.4; cursor: default; }
+
+/* The turning leaf. */
+.turning { perspective: 150em; }
+.half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
+.half[data-side='left'] { left: 0; }
+.half[data-side='right'] { right: 0; }
+.half > .spread { width: 200%; right: auto; }
+.half[data-side='right'] > .spread { left: -100%; }
+.leaf { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; transform-origin: 0 50%; transform-style: preserve-3d; animation: over 0.75s cubic-bezier(0.45, 0.05, 0.4, 1) forwards; }
+.turning[data-forward='false'] .leaf { animation-name: back; }
+.leaf .face { inset: 0; width: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.leaf .back { transform: rotateY(180deg); }
+.leaf .face::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 12, 4, 0.42), rgba(20, 12, 4, 0.12)); animation: shade 0.75s linear forwards; }
+.cast { position: absolute; inset: 0; background: linear-gradient(90deg, transparent 20%, rgba(20, 12, 4, 0.34) 50%, transparent 80%); animation: shade 0.75s linear forwards; pointer-events: none; }
+@keyframes over { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes back { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
+@keyframes shade { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+/* An upright window: one page that scrolls, and views change with a fade. */
+@media (max-aspect-ratio: 4/5) {
+  .still { animation: appear 0.3s ease; }
+  .left { display: none; }
+  .right { width: 100%; border-radius: 0.3em; box-shadow: none; }
+  .list { left: 0; width: 100%; padding: 1.4em 1.3em 1.2em; }
+  .window { top: 3.4em; bottom: 3.2em; overflow-y: auto; overscroll-behavior: contain; }
+  .flow { position: static; columns: auto; padding: 0 1.4em; transform: none; }
+  .pager { display: none; }
+  :is(.return, .close) { min-height: 2.9em; padding: 0 1.2em; }
+  .return { left: 0.6em; top: 0.4em; }
+  .close { right: 0.6em; top: 0.4em; }
+}
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .still { animation: none; } }
