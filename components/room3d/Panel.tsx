@@ -14,12 +14,13 @@ type Props = {
   href: string;                                     // the section's own page
   look: 'page' | 'book' | 'films';
   onBack: () => void;
+  onOut?: () => void;                               // a click beside the page: closes all that is open
   onFollow: (e: MouseEvent, href: string) => void;  // leaves for a page of the site
   inPlace: (href: string) => (() => void) | null;   // a link that opens here instead of leaving
   children: ReactNode;
 };
 
-export default function Panel({ id, label, back, href, look, onBack, onFollow, inPlace, children }: Props) {
+export default function Panel({ id, label, back, href, look, onBack, onOut, onFollow, inPlace, children }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -37,6 +38,11 @@ export default function Panel({ id, label, back, href, look, onBack, onFollow, i
     if (here) { e.preventDefault(); here(); } else onFollow(e, to);
   };
 
+  // A click on the room beside the page puts the page away. (Not the end of a drag that began on
+  // the page, such as marking text, nor a click on the scroll bar.)
+  const beside = (e: MouseEvent) => e.target instanceof Element && (e.target === page.current || e.target.parentElement === page.current) && e.clientX < page.current!.clientWidth;
+  const pressed = useRef(false);
+
   return (
     <div className={styles.over} data-look={look} role="dialog" aria-modal="true" aria-label={label} onClickCapture={onClick}>
       {/* A photobook's reader has its own bar, whose way back to the shelf comes back to this one.
@@ -45,7 +51,7 @@ export default function Panel({ id, label, back, href, look, onBack, onFollow, i
         <button ref={button} type="button" className={styles.overBack} data-panel-back title={`${back} (Esc)`} onClick={onBack}><HouseIcon /><span>{back}</span></button>
         <a className={styles.overFull} data-full="true" href={href} onClick={(e) => onFollow(e, href)}>Open the full page</a>
       </div>}
-      <div ref={page} className={styles.overPage} data-scrolls={look === 'book' ? undefined : true} tabIndex={-1}>
+      <div ref={page} className={styles.overPage} data-scrolls={look === 'book' ? undefined : true} tabIndex={-1} onPointerDown={(e) => { pressed.current = beside(e); }} onClick={(e) => { if (onOut && look === 'page' && pressed.current && beside(e)) onOut(); }}>
         <div key={id} className={styles.overContent}>{children}</div>
       </div>
     </div>

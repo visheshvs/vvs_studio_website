@@ -25,6 +25,7 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 import { consoleTop, DECK as DECK_SIZE } from '../../../lib/roomLayout.ts';
 import { dockPlaces, iconBox, ICON_LABEL } from '../../../lib/roomDesktop.ts';
 import { shelfSlots } from '../../../lib/roomBooks.ts';
+import { coverCrop } from '../../../lib/roomPictures.ts';
 import { paintWallpaper } from '../../../lib/roomWallpaper.ts'; // shared with the page's own desktop
 
 // ---------------------------------------------------------------------------------------------
@@ -2101,8 +2102,7 @@ function createPictures(words, changed, failed, long = 1024) {
     const paint = () => {
       if (image) {
         const W = canvas.width, H = canvas.height;
-        const k = Math.max(W / image.width, H / image.height);
-        ctx.drawImage(image, (W - image.width * k) / 2, (H - image.height * k) / 2, image.width * k, image.height * k);
+        ctx.drawImage(image, ...coverCrop(image.width, image.height, W, H, entry.at), 0, 0, W, H);
       } else {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         drawing.paint(ctx, seed, words);
@@ -2112,7 +2112,7 @@ function createPictures(words, changed, failed, long = 1024) {
     paint();
     const texture = toTexture(canvas, { anisotropy });
     if (entry.src) {
-      loader = loader || new THREE.ImageLoader();
+      loader = loader || new THREE.ImageLoader().setCrossOrigin('anonymous');
       loader.load(entry.src, (loaded) => {
         if (gone) return; // the room was disposed of while the image was on its way
         // The canvas takes the surface's own shape, and the image is cropped to fill it.
@@ -4917,6 +4917,9 @@ function buildDvds(kit, M, ao, wall, top) {
 // (gain: how bright; white: how much of the picture is plain lamp light; mix: 0 the film card,
 // 1 the test card; blur: how far out of focus) and refresh() writes it, with the light's own
 // numbers, to everything the projector lights: the picture, its day twin, the beam, the lens.
+// At rest (Vishesh, 25 Dec 2026) it shows no picture, only light: sun through leaves, as it falls
+// on a wall. `rest` is how much of that there is (1 at rest, 0 while a film starts), and sway(seconds)
+// moves the leaves. Its colours come with the light: a late, warm sun by day, embers in the evening.
 function buildProjection(parent, picture, projector) {
   const { z0, z1, y0, y1 } = PROJECTOR.picture;
   const map = picture('projection', z1 - z0, y1 - y0, { over: paintLensEdge, anisotropy: 16, size: 2048 });
@@ -4924,8 +4927,8 @@ function buildProjection(parent, picture, projector) {
   paintTestCard(testCtx);
   paintLensEdge(testCtx, 1024, 576);
   const test = toTexture(testCanvas, { anisotropy: 4 });
-  const shared = { map: { value: map }, uTest: { value: test }, uGain: { value: 1 }, uWhite: { value: 0 }, uMix: { value: 0 }, uBlur: { value: 0 } };
-  const make = (name, extra) => {
+  const shared = { map: { value: map }, uTest: { value: test }, uGain: { value: 1 }, uWhite: { value: 0 }, uMix: { value: 0 }, uBlur: { value: 0 }, uRest: { value: 1 }, uTime: { value: 40 }, uSun: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uCast: { value: 0 } };
+  const make = (name, rest, extra) => {
     const material = new THREE.ShaderMaterial(Object.assign({
       name,
       uniforms: Object.assign({ uColor: { value: new THREE.Color(1, 1, 1) }, uOpacity: { value: 1 } }, shared),
@@ -4944,7 +4947,44 @@ function buildProjection(parent, picture, projector) {
         uniform float uWhite;
         uniform float uMix;
         uniform float uBlur;
+        uniform float uRest;
+        uniform float uTime;
+        uniform vec3 uSun;
+        uniform vec3 uShade;
+        uniform float uCast;
         varying vec2 vUv;
+        float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        // Gaps between leaves. Each throws a soft round image of the sun, and opens and closes as the
+        // leaves in front of it stir.
+        float gaps(vec2 p, float soft, float speed) {
+          vec2 cell = floor(p), f = fract(p);
+          float light = 0.0;
+          for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+            vec2 g = vec2(float(x), float(y)), id = cell + g;
+            float a = hash(id), b = hash(id + 17.3), c = hash(id + 41.7);
+            vec2 at = g + vec2(a, b) + 0.1 * vec2(sin(uTime * speed + a * 6.28), cos(uTime * speed * 0.8 + b * 6.28));
+            float open = smoothstep(0.25, 0.75, c + 0.22 * sin(uTime * speed * 0.7 + c * 20.0));
+            float size = 0.42 + 0.5 * b;
+            light += open * (1.0 - smoothstep(size * (1.0 - soft), size, length(f - at)));
+          }
+          return light;
+        }
+        float leaves(vec2 uv) {
+          vec2 p = uv * vec2(1.7778, 1.0);
+          // The breeze: slow, never quite regular, and stronger for the twigs further out.
+          vec2 breeze = vec2(sin(uTime * 0.37) + 0.5 * sin(uTime * 0.83 + 1.0), 0.6 * sin(uTime * 0.29 + 2.0)) * 0.016;
+          p = mat2(0.94, 0.34, -0.34, 0.94) * p; // the light comes down at a slant
+          float far = gaps(p * vec2(4.4, 3.2) + breeze * 6.0, 0.95, 0.5);
+          float close = gaps(p * vec2(9.5, 6.4) + breeze * 20.0 + 7.0, 0.8, 0.8);
+          float boughs = smoothstep(0.24, 0.66, noise(p * vec2(3.4, 2.2) + breeze * 5.0 + 11.0) * 0.6 + noise(p * vec2(9.0, 5.0) + breeze * 14.0) * 0.4);
+          float light = (far * 0.36 + close * 0.34) * (0.12 + 1.05 * boughs) + 0.1 * boughs;
+          return 1.0 - exp(-1.5 * light);
+        }
         // Out of focus: a smaller copy of the picture (a mip level), taken at five places.
         vec4 soft(sampler2D picture, vec2 uv) {
           if (uBlur < 0.01) return texture2D(picture, uv);
@@ -4960,16 +5000,27 @@ function buildProjection(parent, picture, projector) {
           float frame = mix(1.0, 1.0 - smoothstep(0.075 - 0.02 - 0.014 * uBlur, 0.07, past), min(1.0, max(uBlur, uWhite)));
           vec4 shown = mix(soft(map, vUv), soft(uTest, vUv), uMix);
           vec3 lamp = vec3(1.0, 0.9, 0.74) * 0.6;
-          gl_FragColor = vec4(mix(shown.rgb, lamp, uWhite) * uColor, mix(shown.a, 1.0, min(1.0, max(uBlur, uWhite))) * frame * uOpacity * uGain);
+          vec4 film = vec4(mix(shown.rgb, lamp, uWhite) * uColor, mix(shown.a, 1.0, min(1.0, max(uBlur, uWhite))) * frame * uOpacity * uGain);
+          if (uRest > 0.0) {
+            // No frame to it: the light thins out toward the edges of what the projector reaches.
+            float light = leaves(vUv);
+            vec2 edge = smoothstep(vec2(0.0), vec2(0.2, 0.28), vUv) * smoothstep(vec2(0.0), vec2(0.2, 0.28), 1.0 - vUv);
+            float reach = edge.x * edge.y;
+            REST
+            film = mix(film, rest, uRest);
+          }
+          gl_FragColor = film;
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
       transparent: true, depthWrite: false,
     }, extra));
+    material.fragmentShader = material.fragmentShader.replace('REST', rest);
     material.map = map; // the card's picture, where the page and the tests look for it
     return material;
   };
-  const material = make('projection', {});
+  // The first sheet lays the shade between the patches on the wall, the second adds the light.
+  const material = make('projection', 'vec4 rest = vec4(uShade, uCast * reach * (1.0 - light));', {});
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0, y1 - y0), material);
   mesh.name = 'projection';
   mesh.position.set(ROOM.right - 0.004, (y0 + y1) / 2, (z0 + z1) / 2);
@@ -4977,7 +5028,7 @@ function buildProjection(parent, picture, projector) {
   mesh.renderOrder = 1;
   parent.add(mesh);
   // By day a projector cannot darken a sunlit wall: the same picture, only added as light.
-  const wash = make('projection-day', { blending: THREE.AdditiveBlending });
+  const wash = make('projection-day', 'vec4 rest = vec4(uSun, light * reach);', { blending: THREE.AdditiveBlending });
   wash.uniforms.uColor.value.setRGB(0, 0, 0);
   const washMesh = new THREE.Mesh(mesh.geometry, wash);
   washMesh.name = 'projection-day';
@@ -5017,19 +5068,21 @@ function buildProjection(parent, picture, projector) {
   parent.add(beamMesh);
 
   const lit = { color: new THREE.Color(1, 1, 1), opacity: 1, wash: new THREE.Color(0, 0, 0), beam: 0, lens: 1 };
-  const start = { gain: 1, white: 0, mix: 0, blur: 0 };
+  const start = { gain: 1, white: 0, mix: 0, blur: 0, rest: 1 };
   const warm = new THREE.Color(1.0, 0.9, 0.74);
   function refresh() {
     material.uniforms.uColor.value.copy(lit.color);
     material.uniforms.uOpacity.value = lit.opacity;
     wash.uniforms.uColor.value.copy(lit.wash);
-    shared.uGain.value = start.gain; shared.uWhite.value = start.white; shared.uMix.value = start.mix; shared.uBlur.value = start.blur;
+    shared.uGain.value = start.gain; shared.uWhite.value = start.white; shared.uMix.value = start.mix; shared.uBlur.value = start.blur; shared.uRest.value = start.rest;
     beam.color.copy(warm).multiplyScalar(lit.beam * start.gain);
     beamMesh.visible = lit.beam * start.gain > 0.0005;
     projector.lamp.emissiveIntensity = lit.lens * (0.35 + 0.65 * Math.min(1, start.gain * 1.6));
   }
   return {
     material, wash, centre: mesh.position.clone(), corners, start, refresh,
+    sway(seconds) { shared.uTime.value = seconds % 3600; },
+    leaves(sun, shade, cast) { shared.uSun.value.copy(sun); shared.uShade.value.copy(shade); shared.uCast.value = cast; },
     // The light's own numbers (see lightPresets): the picture's colour and strength, its day
     // twin, the beam and the lens.
     light(color, opacity, washColor, beamStrength, lens) {
@@ -5240,6 +5293,7 @@ function lightPresets() {
       // By day the picture is the card itself at a little over half strength (so the navy and the
       // orange keep their colour and the small line can be read) with the same picture added as light.
       projection: rgb(0.95, 1.0, 1.16), projectionOpacity: 0.8, projectionWash: rgb(0.45, 0.45, 0.45),
+      leafSun: rgb(0.95, 0.68, 0.34), leafShade: rgb(0.16, 0.14, 0.15), leafCast: 0.4, // at rest: sun through leaves
       beam: 0.022, lensLight: 0.9,                           // the projector's fan of light and its lit lens
       // The glow round the thing to click: on a sunlit wall added light hardly shows, so by day it
       // is stronger and a hair of shade is laid just outside it to give the ring an edge.
@@ -5265,6 +5319,7 @@ function lightPresets() {
       floorLampColor: color('#ffb872'), floorLamp: 4.6, floorLampGlow: 0.7, floorLampPool: 0.3, figLift: 0.16,
       screenColor: color('#8fb0f0'), screenLight: 1.0, screen: 1.0, laptop: 0.7,
       projection: rgb(1.5, 1.5, 1.5), projectionOpacity: 1, projectionWash: rgb(0, 0, 0),
+      leafSun: rgb(0.62, 0.32, 0.12), leafShade: rgb(0.02, 0.015, 0.03), leafCast: 0.35,
       beam: 0.05, lensLight: 2.6,
       glow: 0.35, glowShade: 0,
       noteLift: 0.04, chairShine: 0.3,
@@ -5413,6 +5468,7 @@ function buildLights(scene, M, refs, quality) {
     screenLight.color.copy(s.screenColor); screenLight.intensity = s.screenLight;
     refs.screen.material.emissiveIntensity = s.screen;
     refs.laptop.material.emissiveIntensity = s.laptop;
+    refs.projection.leaves(s.leafSun, s.leafShade, s.leafCast);
     refs.projection.light(s.projection, s.projectionOpacity, s.projectionWash, s.beam, s.lensLight);
     refs.glows.light(s.glow, s.glowShade);
     refs.dust.material.opacity = s.dust;
@@ -5919,10 +5975,12 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   // site: the projector's start-up, played on the wall: the lamp warms, a test card shows out
   // of focus, the focus is pulled, the film card takes over and comes up to full brightness.
   const STARTUP = 2.6;
-  const startup = { t: STARTUP, playing: false };
+  const startup = { t: STARTUP, playing: false, on: false }; // on: a film is showing, or about to
   const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   function showStartup() {
     const t = startup.t, s = projection.start;
+    // The leaves give way to the lamp in the first moments, and are back once the film is over.
+    s.rest = !startup.on ? 1 : 1 - ease(t / 0.6);
     if (t >= STARTUP) { s.gain = 1; s.white = 0; s.mix = 0; s.blur = 0; }
     else if (t < 0.7) {         // the lamp warms: plain warm light, coming up with a slight flicker
       s.white = 1; s.mix = 1; s.blur = 5;
@@ -5942,11 +6000,11 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     seconds: STARTUP,
     play() {
       if (still) { projector.skip(); return; }
-      startup.t = 0; startup.playing = true; showStartup();
+      startup.t = 0; startup.playing = true; startup.on = true; showStartup();
       if (onChange) onChange();
     },
-    skip() { startup.t = STARTUP; startup.playing = false; showStartup(); if (onChange) onChange(); },
-    rest() { projector.skip(); },
+    skip(on = true) { startup.t = STARTUP; startup.playing = false; startup.on = on; showStartup(); if (onChange) onChange(); },
+    rest() { projector.skip(false); },
     progress: () => Math.min(1, startup.t / STARTUP),
   };
 
@@ -6015,17 +6073,6 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
       goal = mode === 'evening' ? 1 : 0;
       if (still || instant) { dial = goal; show(); }
     },
-    // site: repaints the projector's picture with another film's title card.
-    showCard(card) {
-      if (words.pictures.projection && words.pictures.projection.src) return; // a real image is shown
-      const map = projection.material.map, canvas = map.image;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      paintTitleCard(ctx, { title: card.title || '', line: card.line || '' });
-      paintLensEdge(ctx, canvas.width, canvas.height);
-      map.needsUpdate = true;
-      if (onChange) onChange();
-    },
     // site: true when a big piece of furniture or a swinging thing (a plant, a curtain, the
     // lantern) lies between the camera and a point of the room. Furniture is simple boxes, as
     // for the mouse; a swinging thing is looked at closely only when the line enters its box,
@@ -6061,6 +6108,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
         turntable.record.rotation.y = -seconds * (100 / 3 / 60) * Math.PI * 2; // 33 1/3 turns a minute
         dust.drift(seconds);
         steam.material.uniforms.uTime.value = seconds;
+        projection.sway(seconds);
         nudges.rest(plants.pothos, Math.sin(seconds * 0.5 + 1) * 0.006, Math.sin(seconds * 0.62) * 0.009);
         nudges.rest(plants.monstera, Math.sin(seconds * 0.43) * 0.01, Math.sin(seconds * 0.36 + 2) * 0.012);
         nudges.rest(plants.fig, Math.sin(seconds * 0.31 + 4) * 0.004, Math.sin(seconds * 0.4) * 0.005);

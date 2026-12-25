@@ -6,7 +6,7 @@
 // with a way back that turns the page the other way. All of it is real text and real links.
 // It must not import three.js.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { SUBSTACK_URL, type JournalItem } from '@/lib/roomJournal';
+import { noPush, ONE_PAGE, pagePush, SUBSTACK_URL, type JournalItem } from '@/lib/roomJournal';
 import type { OpenId } from '@/lib/roomOpen';
 import styles from './journal.module.css';
 
@@ -25,7 +25,6 @@ type Props = {
 type View = { slug: string | null; n: number };
 type Turn = { from: View; to: View; forward: boolean };
 const LIST: View = { slug: null, n: 0 };
-const UPRIGHT = '(max-aspect-ratio: 4/5)';
 
 export default function Journal({ open, items, pages, calm, onEntry, onReturn, onClose, onFollow }: Props) {
   const [view, setView] = useState<View>(LIST);
@@ -38,7 +37,7 @@ export default function Journal({ open, items, pages, calm, onEntry, onReturn, o
 
   // Goes to a view: by turning a leaf, or at once where there is no room for one or it is not wanted.
   const go = useCallback((to: View, forward: boolean) => {
-    if (calm() || window.matchMedia(UPRIGHT).matches) { setTurn(null); setView(to); setArrived({ to, from: shown.current }); return; }
+    if (calm() || window.matchMedia(ONE_PAGE).matches) { setTurn(null); setView(to); setArrived({ to, from: shown.current }); return; }
     setTurn({ from: shown.current, to, forward });
   }, [calm]);
 
@@ -64,19 +63,46 @@ export default function Journal({ open, items, pages, calm, onEntry, onReturn, o
     setView(turn.to); setTurn(null);
     setArrived(turn);
   };
-  // The arrow keys turn an entry's pages.
+  // The arrow keys, the wheel and a finger's swipe turn an entry's pages.
   const page = (by: number) => { const now = shown.current; if (now.slug && !turn && now.n + by >= 0 && now.n + by < pairs) go({ slug: now.slug, n: now.n + by }, by > 0); };
   const pageRef = useRef(page);
   pageRef.current = page;
   useEffect(() => {
     if (!slug) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+      const one = window.matchMedia(ONE_PAGE).matches; // there the page scrolls by itself
+      if (one || e.metaKey || e.ctrlKey || e.altKey || (e.key === ' ' && (e.target as Element).closest?.('button, a'))) return;
+      const by = ['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey) ? 1 : ['ArrowLeft', 'ArrowUp', 'PageUp', ' '].includes(e.key) ? -1 : 0;
+      if (!by) return;
       e.preventDefault();
-      pageRef.current(e.key === 'ArrowRight' ? 1 : -1);
+      pageRef.current(by);
+    };
+    let push = noPush, from: { x: number; y: number } | null = null;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || window.matchMedia(ONE_PAGE).matches) return;
+      const delta = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode ? 32 : 1);
+      if (!delta) return;
+      const next = pagePush(push, delta, performance.now());
+      push = next.push;
+      if (next.turn) pageRef.current(next.turn);
+    };
+    const onStart = (e: TouchEvent) => { from = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; };
+    const onEnd = (e: TouchEvent) => {
+      if (!from || window.matchMedia(ONE_PAGE).matches) return;
+      const x = e.changedTouches[0].clientX - from.x, y = e.changedTouches[0].clientY - from.y, far = Math.abs(x) > Math.abs(y) ? x : y;
+      from = null;
+      if (Math.abs(far) > 40) pageRef.current(far < 0 ? 1 : -1);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchend', onEnd);
+    };
   }, [slug]);
 
   // The text runs through columns, two to a pair of pages; how many there are is read once it is laid out.
@@ -106,8 +132,8 @@ export default function Journal({ open, items, pages, calm, onEntry, onReturn, o
         ))}
       </ul>
       <p className={styles.foot}>
-        <a className={styles.substack} href={SUBSTACK_URL} target="_blank" rel="noopener noreferrer">Read on Substack <span aria-hidden="true">&#8599;</span><span className={styles.srOnly}>(opens in a new tab)</span></a>
-        <a href="/journal" onClick={(e) => onFollow(e, '/journal')}>All of the journal</a>
+        <a className={styles.marked} href={SUBSTACK_URL} target="_blank" rel="noopener noreferrer">Read on Substack <span aria-hidden="true">&#8599;</span><span className={styles.srOnly}>(opens in a new tab)</span></a>
+        <a className={styles.marked} data-ink="rose" href="/journal" onClick={(e) => onFollow(e, '/journal')}>All of the journal</a>
       </p>
     </div>
   );
@@ -120,7 +146,7 @@ export default function Journal({ open, items, pages, calm, onEntry, onReturn, o
         <div className={`${styles.left} ${styles.dots}`} /><div className={`${styles.right} ${styles.dots}`} />
         {entry ? (
           <>
-            <div className={styles.window}>
+            <div className={styles.window} data-scrolls>
               <article className={styles.flow} data-flow style={{ ['--pair' as string]: at.n }}>
                 <time>{entry.date}</time>
                 <h2 data-heading tabIndex={-1}>{entry.title}</h2>
@@ -128,7 +154,7 @@ export default function Journal({ open, items, pages, calm, onEntry, onReturn, o
               </article>
             </div>
             <button type="button" className={styles.return} onClick={onReturn}><span aria-hidden="true">&larr;</span> Back to the list</button>
-            <a className={styles.asPage} href={entry.href} onClick={(e) => onFollow(e, entry.href)}>Open the full page</a>
+            <a className={`${styles.marked} ${styles.asPage}`} data-ink="green" href={entry.href} onClick={(e) => onFollow(e, entry.href)}>Open the full page</a>
             {pairs > 1 && (
               <div className={styles.pager}>
                 <button type="button" disabled={at.n === 0} onClick={() => page(-1)}>Previous</button>

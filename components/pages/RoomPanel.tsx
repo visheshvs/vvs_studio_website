@@ -6,19 +6,19 @@
 // 3D canvas can be mounted in that wrapper, over the picture and under the shade and the words.
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { closeUp, hotspots, stills, type StopId } from '@/lib/studioHotspots';
+import { closeUp, stills, type StopId } from '@/lib/studioHotspots';
 import { keep } from './panelCrop';
 import PanelPicture from './PanelPicture';
 import PanelSettings from './PanelSettings';
 import styles from './room-panel.module.css';
 
-// `live`: the live 3D view (components/pages/LivePanel.tsx), laid over the picture. The plain view has none.
-type Props = { stop?: StopId; title: string; line?: string; meta?: string; live?: ReactNode; onRoom?: () => void };
+// `live`: the live 3D view (components/pages/LivePanel.tsx), laid over the picture.
+// `hash`: the page's place in the room.
+type Props = { stop?: StopId; title: string; line?: string; meta?: string; hash?: string; live?: ReactNode };
 
-export default function RoomPanel({ stop, title, line, meta, live, onRoom }: Props) {
+export default function RoomPanel({ stop, title, line, meta, hash, live }: Props) {
   const day = stop ? closeUp(stop, 'day') : stills.wide.day;
   const evening = stop ? closeUp(stop, 'evening') : stills.wide.evening;
-  const section = stop && hotspots.find((s) => s.stop === stop);
   // A long title is set smaller, so it stays a few lines.
   const size = title.length > 30 ? 'small' : title.length > 22 ? 'medium' : undefined;
   return (
@@ -30,7 +30,7 @@ export default function RoomPanel({ stop, title, line, meta, live, onRoom }: Pro
       <div className={styles.shade} aria-hidden="true" />
       <div className={styles.top}>
         <Link href="/" className={styles.name}>Studia Medio</Link>
-        <PanelSettings hash={section && '#' + section.href.slice(1)} onRoom={onRoom} />
+        <PanelSettings hash={hash} />
       </div>
       <div className={styles.words}>
         <h1 data-size={size}>{title}</h1>

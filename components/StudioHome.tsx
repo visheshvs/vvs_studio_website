@@ -1,48 +1,52 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import StudioRoom from '@/components/StudioRoom';
-import MenuView from '@/components/MenuView';
+import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import PlainView, { type PlainSection } from '@/components/PlainView';
 import { HomeRoom } from '@/lib/homeRoom';
-import { canRun3D, deviceFacts } from '@/lib/roomSupport';
-import { hideRoomForPlainSite, useViewMode } from '@/lib/useViewMode';
+import { eveningMedia } from '@/lib/light';
+import { runsRoom } from '@/lib/roomSupport';
+import { stills } from '@/lib/studioHotspots';
+import { showPlainFirst, useViewMode } from '@/lib/useViewMode';
 import type { StudioNotes } from '@/lib/studioNotes';
-import styles from './studio-room.module.css';
+import room from './room3d/room3d.module.css';
+import styles from './studio-home.module.css';
 
-// The visitor's own switch for the 3D room, remembered separately from the room / plain view choice.
-const SWITCH_KEY = 'studio-3d';
-const remember = (value: 'on' | 'off') => { try { localStorage.setItem(SWITCH_KEY, value); } catch { /* it is only not remembered */ } };
+const TALL = '(max-aspect-ratio: 4/5)';
 
-// The published page is the 2D room. On a computer that can run it, the 3D room (`room3d`) then
-// takes its place, starting from the same picture. Phones and everything else keep the 2D room and
-// never ask for the 3D code.
-export default function StudioHome({ notes, room3d }: { notes: StudioNotes; room3d: ReactNode }) {
+// The home page. The published page holds a picture of the room and, out of sight, the whole plain
+// view, so its words are there before any script runs. Then a device that runs the 3D room gets
+// that (`room3d`), starting from the same picture; every other device, and every visitor who chose
+// it, gets the plain view.
+export default function StudioHome({ notes, sections, room3d }: { notes: StudioNotes; sections: PlainSection[]; room3d: ReactNode }) {
   const { viewMode, setViewMode } = useViewMode();
-  const [able, setAble] = useState(false);
-  const [on, setOn] = useState(false);
-
-  useEffect(() => {
-    let off = false;
-    try { off = localStorage.getItem(SWITCH_KEY) === 'off'; } catch { /* on */ }
-    const can = canRun3D(deviceFacts());
-    setAble(can);
-    setOn(can && !off);
-  }, []);
+  const [able, setAble] = useState<boolean | null>(null); // null until this device has been asked
+  useLayoutEffect(() => setAble(runsRoom()), []);
 
   const home = useMemo(() => ({
     onPlain: () => setViewMode('menu'),
-    onStill: () => { remember('off'); setOn(false); },
-    onFail: () => { setAble(false); setOn(false); }, // for this visit only
+    onFail: () => setAble(false), // for this visit only
   }), [setViewMode]);
 
+  const plain = viewMode === 'menu' || able === false;
   return (
     // The script marks this element before React arrives, which React is told to expect.
-    <div className={styles.home} suppressHydrationWarning ref={(el) => { if (el) delete el.dataset.waiting; }}>
+    <div className={styles.home} data-plain={plain || undefined} suppressHydrationWarning>
       {/* It runs only as part of a freshly loaded page (the types keep React from warning about that). */}
-      <script type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: hideRoomForPlainSite }} />
-      {viewMode === 'menu' ? <MenuView notes={notes} onRoom={() => setViewMode('studio')} />
-        : on ? <HomeRoom.Provider value={home}><main>{room3d}</main></HomeRoom.Provider>
-        : <StudioRoom onPlain={home.onPlain} on3D={able ? () => { remember('on'); setOn(true); } : undefined} />}
+      <script type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: showPlainFirst }} />
+      <noscript><style>{`.${styles.plain}{display:block!important}.${styles.cover}{display:none!important}`}</style></noscript>
+      {!plain && able === null && (
+        <div className={`${styles.cover} ${room.root}`} aria-hidden="true">
+          <picture className={room.poster}>
+            <source data-evening={TALL} suppressHydrationWarning media={eveningMedia(null, TALL)} srcSet={stills.tall.evening} />
+            <source media={TALL} srcSet={stills.tall.day} />
+            <source data-evening="" suppressHydrationWarning media={eveningMedia(null)} srcSet={stills.wide.evening} />
+            <img src={stills.wide.day} alt="" />
+          </picture>
+          <div className={room.title} data-on="true"><p>Studia Medio</p><p>Between ideas and form</p></div>
+        </div>
+      )}
+      {(plain || able === null) && <div className={styles.plain}><PlainView active={plain} notes={notes} sections={sections} onRoom={able === false ? undefined : () => setViewMode('studio')} /></div>}
+      {!plain && able && <HomeRoom.Provider value={home}><main>{room3d}</main></HomeRoom.Provider>}
     </div>
   );
 }

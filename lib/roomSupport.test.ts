@@ -2,23 +2,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canRun3D, framesTooSlow, isSoftwareRenderer, type RoomFacts } from './roomSupport.ts';
 
-const good: RoomFacts = { finePointer: true, width: 1440, webgl2: true, softwareRenderer: false, switchedOff: false };
+const good: RoomFacts = { finePointer: true, width: 1440, webgl2: true, softwareRenderer: false };
 
 test('a computer with a graphics card gets the 3D room', () => {
   assert.equal(canRun3D(good), true);
 });
 
-test('each "no" alone keeps the 2D room', () => {
+test('each "no" alone gives the plain view', () => {
   assert.equal(canRun3D({ ...good, webgl2: false }), false);
   assert.equal(canRun3D({ ...good, softwareRenderer: true }), false);
-  assert.equal(canRun3D({ ...good, switchedOff: true }), false);
 });
 
 test('a phone with a graphics card gets it too, and forcing never skips the other rules', () => {
   assert.equal(canRun3D({ ...good, finePointer: false, width: 390 }), true);
   assert.equal(canRun3D({ ...good, forced: true, webgl2: false }), false);
   assert.equal(canRun3D({ ...good, forced: true, softwareRenderer: true }), false);
-  assert.equal(canRun3D({ ...good, forced: true, switchedOff: true }), false);
 });
 
 test('frames are slow only when slower than the display allows', () => {

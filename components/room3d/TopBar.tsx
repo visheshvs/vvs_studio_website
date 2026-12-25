@@ -23,11 +23,11 @@ type Props = {
   onBack: () => void;
   onLeave: (e: MouseEvent, href: string) => void;
   covered: boolean;                 // something open fills the window: the bar is out of reach
-  other?: { label: string; onChoose: () => void }; // home page: the other room, 3D or still
+  slim?: boolean;                   // the notebook is open beside the rail: the frost keeps off its pages
   children?: ReactNode;             // more round buttons, between the moon and the plain view
 };
 
-export default function TopBar({ nav, sections, isHere, onName, onNameFocus, live, lights, light, onLight, away, onBack, onLeave, covered, other, children }: Props) {
+export default function TopBar({ nav, sections, isHere, onName, onNameFocus, live, lights, light, onLight, away, onBack, onLeave, covered, slim, children }: Props) {
   const [asking, setAsking] = useState(false);
   if (asking && covered) setAsking(false); // or its Esc would be taken from what is in front
   const card = useRef<HTMLDivElement>(null);
@@ -64,7 +64,7 @@ export default function TopBar({ nav, sections, isHere, onName, onNameFocus, liv
         <button type="button" className={styles.round} aria-label="Back to the room" title="Back to the room (Esc)" onClick={onBack}><HouseIcon /><span aria-hidden="true">Back to the wide view</span></button>
       </div>
       <div className={styles.bar} id="room-bar">
-        <div className={styles.haze} aria-hidden="true"><i /><i /><i /></div>
+        <div className={styles.haze} data-slim={slim || undefined} aria-hidden="true"><i /><i /><i /></div>
         <span className={styles.site}>Studia Medio</span>
         <nav ref={nav} id="room-dock" className={styles.names} aria-label="Places in the studio">
           {sections.map((s, i) => (
@@ -96,7 +96,6 @@ export default function TopBar({ nav, sections, isHere, onName, onNameFocus, liv
               <button ref={stay} type="button" className={styles.lozenge} onClick={() => { setAsking(false); button.current?.focus({ preventScroll: true }); }}>Stay</button>
               <a className={`${styles.lozenge} ${styles.go}`} href={PLAIN_SITE} onClick={(e) => onLeave(e, PLAIN_SITE)}>Go to the plain view</a>
             </div>
-            {other && <button type="button" className={styles.other} onClick={() => { setAsking(false); other.onChoose(); }}>{other.label}</button>}
           </div>
         )}
       </div>

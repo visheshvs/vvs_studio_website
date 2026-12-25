@@ -51,3 +51,22 @@ export type JournalItem = LatelyItem & { slug: string };
 // Every entry, newest first. One that lives on Substack links there; the others have a page here.
 export const journalList = (entries: EntryLike[]): JournalItem[] =>
   newestFirst(entries).map((entry) => ({ slug: entry.slug, ...latelyList([entry], 1)[0] }));
+
+// ---- reading it ----
+
+// A phone, or a window too narrow for two pages side by side: the notebook shows one page that
+// scrolls. (journal.module.css asks the same in its media query.)
+export const onePage = (width: number, height: number) => width / height <= 0.8 || width < 760;
+export const ONE_PAGE = '(max-aspect-ratio: 4/5), (max-width: 759px)';
+
+// Turning an entry's pages with the wheel or a trackpad: one push, one page. A push is over when
+// the events pause, or grow again after dying down (the next flick over the tail of the last).
+export type PagePush = { sum: number; last: number; low: number; spent: boolean };
+export const noPush: PagePush = { sum: 0, last: -1e9, low: Infinity, spent: false };
+export function pagePush(was: PagePush, delta: number, now: number): { push: PagePush; turn: -1 | 0 | 1 } {
+  const size = Math.abs(delta), fresh = now - was.last > 160 || (was.spent && size > 10 && size > was.low * 2);
+  const same = !fresh && Math.sign(delta) === Math.sign(was.sum || delta);
+  const push: PagePush = { sum: same ? was.sum + delta : delta, last: now, low: fresh ? size : Math.min(was.low, size), spent: !fresh && was.spent };
+  if (push.spent || Math.abs(push.sum) < 50) return { push, turn: 0 };
+  return { push: { ...push, spent: true, low: size }, turn: delta > 0 ? 1 : -1 };
+}

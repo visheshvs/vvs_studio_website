@@ -1,0 +1,37 @@
+/* The plain view (PlainView.tsx): one long page beside a room panel that changes with the scroll. */
+.section { outline: none; }
+.view .section > :global([data-sheet]) { background: none; }
+.layer { position: absolute; inset: 0; will-change: transform, opacity; }
+.layer + .layer { opacity: 0; }
+.words { display: grid; }
+.words > div { grid-area: 1 / 1; align-self: end; will-change: transform, opacity; }
+.view .words .title { max-width: none; margin: 0 0 0 -0.04em; font-weight: 500; font-size: clamp(2.75rem, 18cqi, 4.75rem); line-height: 0.94; letter-spacing: -0.04em; }
+
+/* Beside the panel: every section is at least a window tall, so the names stand still in the same place. */
+@media (min-width: 900px) {
+  .view main { padding-top: 0; }
+  .section { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 5.5rem 0 4rem; }
+  .section + .section { padding-top: 9.5rem; }
+  /* The heading is on the panel; here it is for screen readers. */
+  .banner { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* A narrow window: the panel is the first picture only, and each section opens with its own. */
+@media (max-width: 899px) {
+  .layer + .layer, .words > div + div { display: none; }
+  .layer, .words > div { opacity: 1 !important; visibility: visible !important; transform: none !important; }
+  .section + .section { padding-top: 4rem; }
+  .section { padding-bottom: 0.5rem; }
+  .banner { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: max(38vh, 15rem); margin: 0 -1.25rem 2.25rem; padding: 1.25rem 1.25rem 1.5rem; box-sizing: border-box; overflow: hidden; color: #f4f4f1; background: #15171c; }
+  .banner > div { position: absolute; inset: -6% 0; z-index: -1; }
+  .banner > div picture { display: contents; }
+  .banner > div img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+  .banner::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#15171c00 35%, #15171cd9); }
+  .view .banner h2 { margin: 0 0 0 -0.04em; font-weight: 500; font-size: 2.75rem; line-height: 0.96; letter-spacing: -0.04em; }
+  .view .banner p { margin: 0.75rem 0 0; font-size: 1.0625rem; line-height: 1.45; }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .banner > div { animation: drift linear both; animation-timeline: view(); }
+    }
+  }
+}
+@keyframes drift { from { transform: translateY(-5%); } to { transform: translateY(5%); } }

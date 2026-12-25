@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { journalList, latelyList, SUBSTACK_URL, shortDate, type EntryLike } from './roomJournal.ts';
+import { journalList, latelyList, noPush, onePage, pagePush, SUBSTACK_URL, shortDate, type EntryLike } from './roomJournal.ts';
 
 const entry = (slug: string, date: string, content: string, externalLink?: string): EntryLike => ({ slug, title: slug, date, content, externalLink });
 
@@ -58,4 +58,31 @@ test('with the journal as it is today: every entry is listed, and every outside 
   assert.ok(list.length >= 10);
   assert.ok(list.filter((e) => e.external).every((e) => e.href.startsWith(SUBSTACK_URL)));
   assert.ok(list.filter((e) => !e.external).every((e) => e.href === '/journal/' + e.slug));
+});
+
+// ---- reading it ----
+
+const push = (sizes: number[], gap = 16, from = 0, start = noPush) => {
+  let state = start, turns = 0, now = from;
+  for (const size of sizes) { const next = pagePush(state, size, now); state = next.push; turns += next.turn; now += gap; }
+  return { state, turns, now };
+};
+const flick = (size: number) => Array.from({ length: 60 }, (_, i) => size * 0.93 ** i);
+
+test('one push of the wheel or trackpad turns one page, however long it glides', () => {
+  assert.equal(push(flick(40)).turns, 1);
+  assert.equal(push(flick(-120)).turns, -1);
+  assert.equal(push([100]).turns, 1); // one notch of a mouse wheel
+  assert.equal(push([3, 4, 2]).turns, 0); // a touch by accident
+});
+
+test('a second push turns the next page, after a pause or over the tail of the first', () => {
+  const first = push(flick(40));
+  assert.equal(push(flick(40), 16, first.now + 300, first.state).turns, 1);
+  assert.equal(push(flick(40), 16, first.now, first.state).turns, 1);
+});
+
+test('phones and narrow windows read on one page', () => {
+  for (const [w, h] of [[390, 844], [820, 1180], [640, 760], [844, 1100]]) assert.equal(onePage(w, h), true, w + 'x' + h);
+  for (const [w, h] of [[1440, 900], [1024, 768], [900, 1000]]) assert.equal(onePage(w, h), false, w + 'x' + h);
 });

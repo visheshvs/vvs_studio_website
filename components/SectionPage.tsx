@@ -6,6 +6,7 @@ import { hotspots, type StopId } from '@/lib/studioHotspots';
 import RoomPanel from './pages/RoomPanel';
 import SectionNames from './pages/SectionNames';
 import LivePanel from './pages/LivePanel';
+import ToPlain from './pages/ToPlain';
 import styles from './pages/pages.module.css';
 
 type Props = {
@@ -19,10 +20,13 @@ type Props = {
 };
 
 export default function SectionPage({ tint, inside, title, line, meta, stop, children }: Props) {
-  const at = stop ?? hotspots.find((s) => s.id === tint)?.stop;
+  const section = hotspots.find((s) => s.id === tint), at = stop ?? section?.stop;
+  // Its place in the room. About and Projects are windows on the computer, and come back open.
+  const hash = section ? '#' + section.href.slice(1) + (section.stop === 'computer' ? '/open' : '') : '';
   return (
     <div className={styles.page}>
-      <RoomPanel stop={at} title={title} line={line} meta={meta} live={<LivePanel stop={at} />} />
+      <RoomPanel stop={at} title={title} line={line} meta={meta} hash={hash} live={<LivePanel stop={at} hash={hash} />} />
+      {section && !inside && <ToPlain place={section.href.slice(1)} />}
       <div className={styles.main}>
         <SectionNames tint={tint} inside={inside} />
         <main>{children}</main>

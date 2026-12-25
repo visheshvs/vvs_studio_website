@@ -1,5 +1,4 @@
-/* The 3D room's page: the picture pinned to the window, and everything that lies over it.
-   Nothing here is shared with the 2D room, so a change cannot change the home page. */
+/* The 3D room's page: the picture pinned to the window, and everything that lies over it. */
 
 /* While this page is mounted, RoomShell puts this class on <html>. No other page has it. */
 html.roomPage { background: #15120f; scrollbar-width: none; }
@@ -61,6 +60,8 @@ html.roomPage body { background: #15120f; }
 .haze i:nth-child(1) { --b: 2px; --from: 45%; --to: 100%; }
 .haze i:nth-child(2) { --b: 6px; --from: 22%; --to: 78%; }
 .haze i:nth-child(3) { --b: 14px; --from: 0%; --to: 56%; }
+/* Narrower while the notebook is open, so it ends before the page's words begin. */
+.haze[data-slim] { width: 290px; }
 .bar > :not(.haze) { pointer-events: auto; }
 .site { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; align-self: flex-start; }
 .names { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-top: 68px; }
@@ -96,12 +97,6 @@ html.roomPage body { background: #15120f; }
 .back :is(button, a) { display: flex; align-items: center; gap: 7px; width: auto; height: 30px; padding: 0; color: var(--white); font: 400 13px/1 var(--g); opacity: 0.9; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .back svg { display: none; }
 
-/* The same bar on the site's own pages (components/SectionPage.tsx). It lies on a strip in the
-   page's colour and has a place of its own at the top, so it never covers anything. */
-.siteBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: var(--accent); }
-.siteBar :is(.back, .bar) { position: static; opacity: 1; visibility: visible; min-width: 0; max-width: 100%; }
-.siteBar a:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
-.siteBar .names a[aria-current]:focus-visible { outline-color: var(--brass-dark); }
 
 /* The question behind "Plain view": a sheet of the pages' paper beside the rail. */
 .card {
@@ -115,13 +110,11 @@ html.roomPage body { background: #15120f; }
 .lozenge:hover { background: rgba(21, 23, 28, 0.08); }
 .go { color: var(--white); background: var(--ink); }
 .go:hover { background: #24376f; border-color: #24376f; }
-.other { display: block; margin: 14px 0 0; padding: 6px 0; font: 400 14px/1.2 var(--g); color: #24376f; background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .root .card :focus-visible { outline-color: #24376f; }
 .hint, .message { position: fixed; z-index: 5; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 14px; }
 .hint { white-space: nowrap; color: var(--white); text-shadow: 0 1px 6px rgba(10, 6, 3, 0.8); font: 400 13px/1.3 var(--g); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
 .hint[data-on='true'] { opacity: 1; }
-/* On the home page the site's name is at the foot of the wide view, exactly where the 2D room
-   has it (.title in components/studio-room.module.css), and the hint sits above it. */
+/* On the home page the site's name is at the foot of the wide view, and the hint sits above it. */
 .hint[data-home='true'] { bottom: 88px; }
 .title { position: fixed; z-index: 5; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; color: var(--white); pointer-events: none; text-shadow: 0 1px 6px rgba(10, 6, 3, 0.75); font-family: var(--g); opacity: 0; transition: opacity 0.4s ease; }
 .title[data-on='true'] { opacity: 1; }
@@ -166,11 +159,6 @@ html.roomPage body { background: #15120f; }
 }
 /* So that all six names fit on a phone. */
 @media (max-width: 430px) { .names a { padding: 0 3.5px; } }
-.siteBar .back a { width: auto; height: 44px; padding: 0 18px 0 14px; border-radius: 999px; text-decoration: none; }
-@media (max-width: 480px) { .siteBar { padding: 10px 10px 12px; } }
-/* Too narrow for one row of names: two rows, so none is out of sight. */
-@media (max-width: 385px) { .siteBar .names { flex-wrap: wrap; justify-content: center; border-radius: 24px; } .siteBar .names a { padding: 0 10px; font-size: 13px; } }
-@media (min-width: 900px) { .siteBar { position: sticky; top: 0; z-index: 20; } }
 
 /* One on every object that can be clicked. The page code lays it over the object and shows it
    only while the object can be seen: hidden, it cannot take the keyboard. It has no look of its

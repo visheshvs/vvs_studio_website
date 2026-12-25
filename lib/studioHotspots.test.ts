@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync } from 'node:fs';
-import { closeUp, closeUpFocus, hotspots, inPicture, placeInStill, stills, stops, wideView, inStill } from './studioHotspots.ts';
+import { closeUp, hotspots, stills, stops, wideView } from './studioHotspots.ts';
 
 test('the dock and the number keys follow the agreed order', () => {
   assert.deepEqual(
@@ -56,41 +56,7 @@ test('every stop names its object in words', () => {
   for (const s of stops) assert.match(s.object, /^the /, s.id);
 });
 
-// ---- the 2D room ----
-
-test('the point a camera looks at is in the middle of its picture', () => {
-  for (const s of stops) for (const n of inPicture(s, 1.6, s.target)) assert.ok(Math.abs(n - 50) < 1e-9, s.id);
-});
-
-test('a lens shift draws the horizon higher', () => {
-  const view = { position: [0, 1, 9] as [number, number, number], target: [0, 1, 0] as [number, number, number], fov: 60, shift: 0.08 };
-  assert.ok(Math.abs(inPicture(view, 0.5, view.target)[1] - 42) < 1e-9);
-});
-
-test('every section has its object inside the wide picture', () => {
-  for (const h of hotspots) {
-    const { x, y, w, h: tall } = placeInStill(h, stills.wide);
-    assert.ok(x > 0 && y > 0 && w > 0 && tall > 0 && x + w < 100 && y + tall < 100, h.id);
-  }
-});
-
-test('the upright picture is closer: it shows the computer and the notebook, and is the 3D room\'s own upright view', () => {
-  assert.equal(stills.tall.view, wideView.portrait);
-  const seen = hotspots.filter((h) => inStill(placeInStill(h, stills.tall))).map((h) => h.stop);
-  assert.ok(seen.includes('computer') && seen.includes('notebook'), seen.join());
-});
-
-test('the links lie where the objects were measured in the wide picture', () => {
-  // read off public/images/room/room-day.jpg, in percent
-  const seen: Record<string, [number, number]> = { about: [35.7, 45], projects: [39, 45], journal: [46.3, 55.6], photobooks: [59.7, 45.5], music: [69.8, 52.5], moving: [74.3, 55.2] };
-  for (const h of hotspots) {
-    const p = placeInStill(h, stills.wide), [x, y] = seen[h.id];
-    assert.ok(Math.hypot(p.x + p.w / 2 - x, p.y + p.h / 2 - y) < 2, h.id + ' is at ' + (p.x + p.w / 2).toFixed(1) + ', ' + (p.y + p.h / 2).toFixed(1));
-  }
-});
-
-test('every picture of the 2D room exists, day and evening', () => {
+test('every still picture of the room exists, day and evening', () => {
   const files = [stills.wide, stills.tall].flatMap((s) => [s.day, s.evening]).concat(stops.flatMap((s) => [closeUp(s.id, 'day'), closeUp(s.id, 'evening')]));
   for (const file of files) assert.ok(existsSync('public' + file), file);
-  for (const s of stops) assert.ok(closeUpFocus(s.id) >= 0 && closeUpFocus(s.id) <= 100);
 });

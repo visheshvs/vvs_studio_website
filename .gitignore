@@ -39,3 +39,6 @@ next-env.d.ts
 
 # photobook drafts and originals stay on this Mac
 /photobook-drafts/
+
+# photos for the 3D room: originals and web copies stay on this Mac (lib/roomPictureStore.ts)
+/room-pictures/

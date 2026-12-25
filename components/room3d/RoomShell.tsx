@@ -17,7 +17,7 @@ import { eveningMedia, lightChoice } from '@/lib/light';
 import { DESKTOP } from '@/lib/roomDesktop';
 import { HomeRoom } from '@/lib/homeRoom';
 import { canRun3D, deviceFacts } from '@/lib/roomSupport';
-import { closeUp, hotspots, PLAIN_SITE, stops, wideView, type Hotspot } from '@/lib/studioHotspots';
+import { closeUp, hotspots, PLAIN_SITE, stills, stops, wideView, type Hotspot } from '@/lib/studioHotspots';
 import type { RoomElements, RoomHandle, RoomState } from './engine';
 import type { RoomBook, TargetId } from './scene/room.js';
 import Desk, { type DeskHandle } from './Desk';
@@ -38,8 +38,7 @@ const RoomCanvas = dynamic(() => import('./RoomCanvas'), { ssr: false });
 // take a picture of each and save it as a JPEG under these names. The development-only
 // "Save wide view" button (?debug=1) saves the same four views in one go, with the clock and the dust
 // as they are at that moment.
-const STILL = { day: '/images/room/room-day.jpg', evening: '/images/room/room-evening.jpg' };
-const STILL_TALL = { day: '/images/room/room-tall-day.jpg', evening: '/images/room/room-tall-evening.jpg' };
+const STILL = stills.wide, STILL_TALL = stills.tall;
 const TALL = '(max-aspect-ratio: 4/5)';
 const DEV = process.env.NODE_ENV !== 'production';
 
@@ -88,7 +87,7 @@ function madeUpBooks(count: number): RoomBook[] {
 const modified = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(window.location.search).get('calm') === '1';
 
-export default function RoomShell({ entries, films, books, about, projects, movingImages, overlays, bookPages, entryPages }: Props) {
+export default function RoomShell({ entries, books, photos, about, projects, movingImages, overlays, bookPages, entryPages }: Props) {
   const router = useRouter();
   const home = useContext(HomeRoom); // null on the test page
   const [mode, setMode] = useState<Mode>(home ? 'on' : 'deciding'); // the home page has already decided
@@ -100,6 +99,10 @@ export default function RoomShell({ entries, films, books, about, projects, movi
   // That stop's close-up then covers the wait instead of the wide view. (On the home page this
   // component is only ever made in the browser.)
   const [startStop] = useState(() => (home ? stops[parseHash(window.location.hash).stop - 1]?.id : undefined));
+  // An address that has the computer open (coming back from a full page) shows its desktop from the
+  // first moment, while the room behind it is still being made.
+  const [startDesk] = useState(() => { const asks = home ? parseHash(window.location.hash) : null; return asks?.open === 'desk' ? { window: asks.window } : null; });
+  useEffect(() => { if (startDesk?.window) desktop.current?.show(startDesk.window); }, [startDesk]);
   const handle = useRef<RoomHandle | null>(null);
   const state = useRef(room);
 
@@ -131,8 +134,8 @@ export default function RoomShell({ entries, films, books, about, projects, movi
     // The photobooks on the shelf. Development only: ?books=5 stands that many made-up books
     // there, to see how a fuller shelf is laid out.
     books: shownBooks,
-    pictures,
-  }), [entries, shownBooks]);
+    pictures: { ...pictures, ...photos },
+  }), [entries, shownBooks, photos]);
 
   // ---- who gets 3D ----
   useEffect(() => {
@@ -195,7 +198,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
   const onFail = useCallback((reason: string, error?: unknown) => {
     if (error) console.error('the 3D room stopped (' + reason + ')', error);
     else console.warn('the 3D room stopped (' + reason + '): showing the picture');
-    if (home) home.onFail(); // the 2D room takes over
+    if (home) home.onFail(); // the plain view takes over
     else setMode('failed');
   }, [home]);
   // Something in the room was chosen: clicked at its own stop, or its button pressed.
@@ -315,7 +318,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
       <div ref={track} className={styles.track} aria-hidden="true" />
       {live3d ? (
         <RoomCanvas
-          className={styles.stage} elements={elements} handle={handle} words={words} films={films} wideView={wideView} stops={stops} route={ROUTE}
+          className={styles.stage} elements={elements} handle={handle} words={words} wideView={wideView} stops={stops} route={ROUTE}
           targets={TARGETS} onTarget={onTarget} known={known} onWindow={onWindow}
           onState={onState} onFail={onFail} onEnter={onEnter} dev={DEV}
         />
@@ -337,8 +340,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
       <TopBar
         nav={dock} sections={hotspots} onName={dockClick} onNameFocus={focusGoes} live={live3d} lights={live3d && room.ready}
         isHere={(s) => live3d && room.stop === stopIndex(s.stop) && (!room.window || room.window === s.id)}
-        covered={behind} light={room.light} onLight={(light) => handle.current?.setLight(light)} away={room.away} onBack={() => handle.current?.goToStop(0)} onLeave={follow}
-        other={home ? { label: 'Show the still picture instead', onChoose: home.onStill } : undefined}
+        covered={behind} slim={!!room.open?.startsWith('journal')} light={room.light} onLight={(light) => handle.current?.setLight(light)} away={room.away} onBack={() => handle.current?.goToStop(0)} onLeave={follow}
       >
         {live3d && room.ready && <button id="room-sound" type="button" className={styles.round} aria-label="Computer sounds" title={sound ? 'Computer sounds: on' : 'Computer sounds: off'} aria-pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /><span className={styles.say} aria-hidden="true">{sound ? 'Sound on' : 'Sound off'}</span></button>}
       </TopBar>
@@ -359,10 +361,10 @@ export default function RoomShell({ entries, films, books, about, projects, movi
 
       {/* The computer's desktop. The page code fades it in over the whole window as the camera
           reaches the monitor. */}
-      <section ref={desk} id="room-desk" className={styles.full} aria-label="The studio computer" hidden>
+      <section ref={desk} id="room-desk" className={styles.full} aria-label="The studio computer" hidden={!startDesk}>
         {live3d && (
           <Desk
-            ref={desktop} open={room.open === 'desk'} pages={{ about, projects }} light={room.light} onLight={(light) => handle.current?.setLight(light)}
+            ref={desktop} wallpaper={photos.wallpaper} open={room.open === 'desk'} pages={{ about, projects }} light={room.light} onLight={(light) => handle.current?.setLight(light)}
             sound={sound} onSound={toggleSound} onFront={(window) => handle.current?.noteWindow(window)} onLeave={back} onFollow={follow}
             onPlace={(id) => { const section = hotspots.find((h) => h.id === id || h.href === '/' + id); handle.current?.goToStop(section ? stopIndex(section.stop) : 0, true); }}
           />
@@ -393,7 +395,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
 
       {/* A page of the site over the room, or a photobook. It is in the page only while it is open. */}
       <div ref={panelEl} id="room-panel">
-        {live3d && over && room.open && <Panel id={room.open} label={over.title} back={backWords} href={over.href} look={book ? 'book' : 'page'} onBack={back} onFollow={follow} inPlace={inPlace}>{over.node}</Panel>}
+        {live3d && over && room.open && <Panel id={room.open} label={over.title} back={backWords} href={over.href} look={book ? 'book' : 'page'} onBack={back} onOut={() => handle.current?.close(9)} onFollow={follow} inPlace={inPlace}>{over.node}</Panel>}
       </div>
 
       {live3d && (

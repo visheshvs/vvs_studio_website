@@ -23,6 +23,7 @@ export default function MovingImagesContent({ page }: { page?: boolean }) {
               <iframe
                 src={video.embedUrl}
                 title={video.title}
+                loading="lazy"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen

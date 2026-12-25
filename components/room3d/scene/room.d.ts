@@ -15,7 +15,7 @@ export type Quality = 'high' | 'low';
 // the camera stays level). The room itself does not use it; the page's camera does.
 export type View = { position: Triple; target: Triple; fov: number; shift?: number; portrait?: View };
 
-export type PictureChoice = { draw: string } | { src: string };
+export type PictureChoice = { draw: string } | { src: string; at?: [number, number] };
 
 // The things a visitor can choose, and the stop each belongs to.
 export type TargetId = 'screen' | 'notebook' | 'photobooks' | 'deck' | 'turntable' | 'records' | 'musicBooks' | 'projector';
@@ -107,7 +107,6 @@ export type Room = {
 
   invalidateShadows: () => void;
   setLight: (mode: Light, options?: { instant?: boolean }) => void;
-  showCard: (card: { title: string; line: string }) => void;
   hidden: (point: Triple, camera: Camera) => boolean;
   // Returns true while something has to be drawn every frame: the light changing, a nudged
   // thing swinging, a glow fading, a photobook sliding, the projector starting up. The glow's

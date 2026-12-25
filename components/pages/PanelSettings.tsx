@@ -2,9 +2,10 @@
 
 // The two settings at the top of every page's room panel, in the same words as the room's rail:
 // which view of the site, and which light. The one in use is bolder.
-import { useSyncExternalStore, type MouseEvent } from 'react';
+import { useEffect, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { chooseLight } from '@/lib/light';
 import { useLight } from '@/lib/useLight';
+import { runsRoom } from '@/lib/roomSupport';
 import { ROOM_SITE } from '@/lib/studioHotspots';
 import { keepView, onViewChange, plainKept } from '@/lib/useViewMode';
 import styles from './room-panel.module.css';
@@ -12,11 +13,14 @@ import styles from './room-panel.module.css';
 type Props = {
   hash?: string;          // the section's place in the room, for the way there
   onRoom?: () => void;    // on the home page: change over without loading anything again
+  plainOnly?: boolean;    // this device has no room to go to
 };
 
-export default function PanelSettings({ hash = '', onRoom }: Props) {
+export default function PanelSettings({ hash = '', onRoom, plainOnly }: Props) {
   const { light } = useLight();
   const kept = useSyncExternalStore(onViewChange, plainKept, () => false);
+  const [able, setAble] = useState(true);
+  useEffect(() => setAble(runsRoom()), []);
   const plain = !!onRoom || kept;
   const toRoom = (e: MouseEvent) => {
     if (!onRoom || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -25,12 +29,12 @@ export default function PanelSettings({ hash = '', onRoom }: Props) {
   };
   return (
     <div className={styles.settings}>
-      <div role="group" aria-label="View">
+      {able && !plainOnly && <div role="group" aria-label="View">
         {/* Always a way into the room: from the plain view it also changes the view back. */}
         <a href={ROOM_SITE + hash} aria-current={plain ? undefined : 'true'} onClick={toRoom}>Room view</a>
         <span aria-hidden="true">/</span>
         <button type="button" aria-pressed={plain} onClick={() => { if (!plain) keepView('menu'); }}>Plain view</button>
-      </div>
+      </div>}
       <div role="group" aria-label="Light">
         <button type="button" aria-pressed={light === 'day'} onClick={() => chooseLight('day')}>Day</button>
         <span aria-hidden="true">/</span>

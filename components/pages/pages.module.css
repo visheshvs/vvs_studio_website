@@ -5,18 +5,20 @@
 
 /* ---- the frame (components/SectionPage.tsx): room panel, section names, page ---- */
 .page { min-height: 100vh; min-height: 100dvh; color: var(--text); background: var(--surface); font: 400 1rem/1.5 var(--grotesk); }
-.main { min-width: 0; padding: 0.5rem 1.25rem 3.5rem; box-sizing: border-box; }
+/* Room for the scroll bar on every page, short or long, so the two columns are the same everywhere. */
+html:has(.page) { scrollbar-gutter: stable; }
+.main { min-width: 0; padding: 0 1.25rem 3.5rem; box-sizing: border-box; }
 .main > main { padding-top: 2.5rem; }
-.names { display: flex; flex-wrap: wrap; gap: 0 1.25rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.5; }
+.names { position: sticky; z-index: 5; top: 0; display: flex; overflow-x: auto; scrollbar-width: none; gap: 0 1.25rem; padding: 0.5rem 0 0.25rem; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.5; }
 .names a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; text-decoration: none; white-space: nowrap; }
 .names a:hover { text-decoration: underline; text-underline-offset: 0.3em; }
 .names a[aria-current] { color: var(--mark); }
 .page :is(a, button):focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; border-radius: 0; }
 @media (min-width: 900px) {
   .page { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); align-items: start; }
-  .main { padding: 0.875rem 3rem 4rem; }
+  .main { padding: 0 3rem 4rem; }
   .main > main { padding-top: 5.5rem; }
-  .names { justify-content: flex-end; gap: 0 1.75rem; }
+  .names { justify-content: flex-end; gap: 0 1.75rem; padding-top: 0.875rem; }
 }
 
 /* ---- the sheet (Sheet.tsx) ---- */
@@ -61,7 +63,7 @@
 @container (min-width: 44rem) {
   .entry { grid-template-columns: 9rem minmax(0, 5fr) minmax(0, 4fr); align-items: baseline; }
 }
-.signup { max-width: 30rem; margin-top: 3rem; }
+.signup { max-width: 30rem; margin: 3rem auto 0; }
 .signup iframe { display: block; width: 100%; height: 320px; border: 0; background: #fff; color-scheme: light; filter: var(--embed); mix-blend-mode: var(--embed-mix); }
 
 /* ---- long reading: a journal entry, About, a music post ---- */
@@ -102,7 +104,7 @@
 .sheet .sub { font-weight: 600; font-size: 1.375rem; line-height: 1.3; letter-spacing: -0.01em; }
 @container (min-width: 44rem) { .sheet .films { grid-template-columns: 1fr 1fr; } }
 
-/* ---- the plain view's home (components/MenuView.tsx): the six sections, numbered ---- */
+/* ---- the plain view's home (components/PlainView.tsx): the six sections, numbered ---- */
 .index { container-type: inline-size; }
 .index ol { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
 .index li a { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0.125rem 1rem; align-items: baseline; padding: 0.9375rem 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; transition: none; }

@@ -227,7 +227,7 @@ export async function run(api: DevApi) {
   key('3'); await until(() => api.state().stop === 2 && atView(2)); await wait(300);
   key('Enter'); await until(() => api.state().zoom === 1);
   const sheet = journal.getBoundingClientRect();
-  say(api.state().open === 'journal' && !journal.hidden && sheet.width > 300 && sheet.left >= 0 && sheet.right <= innerWidth + 1 && location.hash === '#journal/open', 'Enter at the notebook: stepped in (' + Math.round(sheet.width) + ' by ' + Math.round(sheet.height) + ' px), ' + location.hash);
+  say(api.state().open === 'journal' && !journal.hidden && sheet.width > 300 && sheet.left >= 0 && sheet.right <= innerWidth + 1 && sheet.top >= 0 && sheet.bottom <= innerHeight + 1 && sheet.height > 300 && location.hash === '#journal/open', 'Enter at the notebook: stepped in (' + Math.round(sheet.width) + ' by ' + Math.round(sheet.height) + ' px), ' + location.hash);
   say(depth() === 1, 'stepping in added an entry to the history');
   history.back(); await until(() => api.state().zoom === 0); await wait(200);
   say(api.state().open === null && atView(2) && !!journal.hidden && location.hash === '#journal', 'Back: stepped out, at the notebook, ' + location.hash);
@@ -275,6 +275,13 @@ export async function run(api: DevApi) {
     say(open === page && !!link && api.state().open === null && !panel.firstElementChild && atView(4) && document.activeElement === button(id), id + ': opens "' + text + '" over the room (full page ' + link + '), Esc closes it, the keyboard is back on it');
   }
 
+  // A click beside the page puts it away.
+  clickAt(pageOf(room.handles.targets.deck.centre)); await wait(500);
+  const dark = panel.querySelector<HTMLElement>('[data-scrolls]'), wasOpen = api.state().open;
+  dark?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 3, clientY: 300 }));
+  dark?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 3, clientY: 300 })); await wait(500);
+  say(wasOpen === 'music/dj-sets' && api.state().open === null && !panel.firstElementChild, 'a click beside the page closes it');
+
   // A flick inside a long page, and Esc while it still glides: the rest of it moves nothing.
   clickAt(pageOf(room.handles.targets.turntable.centre)); await wait(900);
   const long = panel.querySelector<HTMLElement>('[data-scrolls]');
@@ -307,12 +314,12 @@ export async function run(api: DevApi) {
   document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(300);
   say(!document.getElementById('room-plain-card') && document.activeElement === plain && api.state().stop === 2, 'Esc closes the card only');
 
-  // 8. The projector changes its card.
-  key('6'); await wait(1200);
-  const map = (room.scene.getObjectByName('projection') as unknown as { material: { map: { version: number } } }).material.map;
-  const version = map.version;
-  await wait(7000);
-  say(map.version > version, 'at the projector for 7 s: the wall changed to another film\'s card');
+  // 8. The projector at rest: light through leaves, and it moves.
+  key('6'); await until(() => api.state().stop === 5 && atView(5));
+  const leaves = (room.scene.getObjectByName('projection') as unknown as { material: { uniforms: Record<string, { value: number }> } }).material.uniforms;
+  const swayed = leaves.uTime.value;
+  await wait(1500);
+  say(leaves.uRest.value === 1 && leaves.uTime.value > swayed, 'at the projector: no picture, only light through leaves, and the leaves move');
 
   // 9. A finger scrolls the page itself; let go near a stop, the camera is pulled in. (Desktop
   // Chrome may not allow made-up touches; then this is skipped.)

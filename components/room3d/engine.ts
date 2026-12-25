@@ -36,6 +36,7 @@ import {
 import { hashOf, lookOf, openChain, openInfo, parseHash, targetOf, type CloseLook, type DeskWindow, type OpenId } from '../../lib/roomOpen.ts';
 import { chooseLight, lightChoice } from '../../lib/light.ts';
 import { framesTooSlow } from '../../lib/roomSupport.ts';
+import { onePage } from '../../lib/roomJournal.ts';
 import type { RoomStop, RoomView } from '../../lib/studioHotspots.ts';
 
 export type RoomState = {
@@ -76,7 +77,6 @@ export type RoomOptions = {
   params: URLSearchParams;
   hash: string;
   words: RoomWords;
-  films: { title: string; line: string }[];
   wideView: RoomView & { portrait: RoomView };
   stops: RoomStop[];
   route: Route;
@@ -125,7 +125,7 @@ export type DevApi = {
   poseCamera: (cam: THREE.PerspectiveCamera, p: number, z: number) => void;
   calm: () => boolean;
   elements: RoomElements;
-  state: () => { p: number; goal: number; stop: number; lap: number; held: number | null; open: OpenId | null; stack: OpenId[]; window: DeskWindow | null; near: CloseLook | null; onScreen: boolean; hover: TargetId | null; zoom: number; peek: number; covered: boolean; light: Light; tall: boolean; pictures: number; wanted: number; tweening: boolean; locked: boolean; lean: { turn: number; tilt: number } };
+  state: () => { p: number; goal: number; stop: number; lap: number; held: number | null; open: OpenId | null; stack: OpenId[]; window: DeskWindow | null; near: CloseLook | null; onScreen: boolean; hover: TargetId | null; zoom: number; covered: boolean; light: Light; tall: boolean; pictures: number; wanted: number; tweening: boolean; locked: boolean; lean: { turn: number; tilt: number } };
   goToStop: (index: number) => void;
   open: (id: OpenId, window?: DeskWindow) => void;
   close: () => void;
@@ -170,7 +170,7 @@ export function startRoom(options: RoomOptions): RoomHandle {
 }
 
 function begin(options: RoomOptions, made: Made): RoomHandle {
-  const { elements, params, words, films, route: ROUTE, onState, onFail, dev } = options;
+  const { elements, params, words, route: ROUTE, onState, onFail, dev } = options;
   const { root, mount, track, fader, poster, desk, journal, shelf, films: filmsEl, panel, readout } = elements;
   const off = new AbortController();
   made.off = off;
@@ -340,6 +340,10 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     return { quad, w, h, tallness };
   }
 
+  // What the bars leave free for a page laid over the picture: the strips at the top and the foot of
+  // a narrow window, the rail at the left of a wide one (room3d.module.css).
+  const pageRoom = (width: number) => (width < 900 ? { left: 0, top: 104, bottom: 66 } : { left: 244, top: 40, bottom: 40 });
+
   function buildClose() {
     const height = canvas.clientHeight || window.innerHeight, shape = tall ? 'tall' : 'wide', { aspect } = camera;
     const cover = (w: number, h: number) => coverHeight(w, h, aspect);
@@ -353,13 +357,19 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       const [tl, tr, , bl] = notebook.corners.map((corner) => new THREE.Vector3(...corner));
       const down = bl.clone().sub(tl), normal = tr.clone().sub(tl).cross(down).normalize();
       if (normal.y < 0) normal.negate();
-      const { quad, w, h, tallness } = aimAt(c, notebook.corners, normal, set.fov, (w, h) => fitHeight(w, h, aspect, set.fill));
+      // Beside the rail, not under it: the notebook is fitted to what the rail leaves free, and stands in the middle of that.
+      const wide = canvas.clientWidth || window.innerWidth, single = onePage(window.innerWidth, window.innerHeight), rail = single ? 0 : pageRoom(wide).left;
+      const { quad, w, h, tallness } = aimAt(c, notebook.corners, normal, set.fov, (w, h) => fitHeight(w, h, aspect * (1 - rail / wide), set.fill));
+      const aside = tr.clone().sub(tl).setLength(rail / 2 * tallness / height);
+      c.target.sub(aside); c.position.sub(aside);
       c.up.copy(down).negate().normalize(); // the top of the page is "up" in the picture
-      if (tall) {
-        // An upright phone: the pages are too small to read on, so the list takes most of the window.
+      if (single) {
+        // A phone, or a narrow window: the pages are too small to read on, so one page takes most
+        // of the window, between the bars (or beside the rail, where the window is wide enough for it).
+        const { left, top, bottom } = pageRoom(wide);
         c.quad = null;
-        c.width = Math.round((canvas.clientWidth || window.innerWidth) * 0.92);
-        c.height = Math.round(height * 0.74);
+        c.width = Math.round(Math.min(720, (wide - left) * 0.92));
+        c.height = Math.round(Math.min(window.innerHeight, height) - top - bottom);
       } else {
         // Laid out at the size it has in the close view, so its text is sharp there.
         c.quad = quad;
@@ -380,7 +390,6 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   let hover: TargetId | null = null;
   let vShown = 0;      // how fast pShown is moving, in p a second
   let zoom = 0;        // 0 at the stop's distance, 1 at the close look
-  let peek = 0;        // the small lean in to the monitor while the mouse is on its glass
   let onScreen = false;
   let lockUntil = 0;   // a moment after a window closes, scrolling is still swallowed
   let cameraMoved = true, overlayAsked = true, focusAsked = false;
@@ -399,7 +408,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // The close look the camera is in, or on its way in or out of.
   const lookNow = () => (zoom > 0 ? (Object.keys(closes) as CloseLook[]).find((name) => closes[name] === close)! : null);
   // Nothing of the room is in sight: the computer or the projector's picture fills the window.
-  const covered = () => !bare && !still && zoom === 1 && (opened === 'desk' || opened === 'films');
+  // (Not before the first pictures: the page waits for them.)
+  const covered = () => !bare && !still && pictures > 2 && zoom === 1 && (opened === 'desk' || opened === 'films');
   // For a moment after something closes, the keys and the wheel still move nothing.
   const locked = () => opened !== null || performance.now() < lockUntil;
   // Which stop the camera is at (or near enough to call it), or -1 on the way between two.
@@ -459,7 +469,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       const g = ratio > 0.98 ? e : (1 - Math.pow(ratio, e)) / (1 - ratio);
       at.position.lerp(to.position, g);
       // To the monitor the look turns ahead of the walk, so the lean in does not push it out at the side.
-      at.target.lerp(to.target, to === closes.screen ? smooth(clamp01(z * ROUTE.peek.turn)) : e);
+      at.target.lerp(to.target, to === closes.screen ? smooth(clamp01(z * ROUTE.close.turn)) : e);
       fov += (to.fov - fov) * e;
       shift *= 1 - e;
       cam.up.lerp(to.up, e).normalize();
@@ -477,8 +487,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   }
 
   function placeCamera() {
-    if (zoom > 0) poseCamera(camera, pShown, zoom, close, lean);
-    else poseCamera(camera, pShown, peek, closes.screen, lean);
+    poseCamera(camera, pShown, zoom, close, lean);
     cameraMoved = false;
     overlayAsked = true;
     wanted = Math.max(wanted, 2);
@@ -573,7 +582,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (isJump(pGoal, p, ROUTE) || isJump(pShown, p, ROUTE)) {
       tween = null;
       setGoal(p);
-      cut(() => { pShown = p; vShown = 0; peek = 0; if (!opened) zoom = 0; });
+      cut(() => { pShown = p; vShown = 0; if (!opened) zoom = 0; });
       return;
     }
     tween = { from: pGoal, to: p, start: performance.now(), duration: 900 + 1600 * legs };
@@ -651,38 +660,24 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     lightBefore = null;
   }
 
-  // At the computer, with the mouse on the glass, the camera leans in a little, and back out when
-  // the mouse leaves. It waits a moment before it does, because its own move shifts the glass
-  // under the mouse. The mouse on the glass also means the room's own arrow is the pointer.
-  let glassAt = -1e9;
-  function stepPeek(dt: number, now: number) {
+  // At the computer, the mouse on the monitor's glass means the room's own arrow is the pointer.
+  // The camera does not move for it: only a click goes in.
+  function watchGlass() {
     const here = !opened && zoom === 0 && !tween && pGoal === pShown && legsFrom(pShown, 1) < 1e-6;
-    let on = false;
-    if (here && mouse.over) {
-      on = !!room.screenAt(mouse, camera);
-      if (on) glassAt = now;
-      else on = onScreen && now - glassAt < ROUTE.peek.leaveMs;
-    }
-    if (on !== onScreen) {
-      onScreen = on;
-      if (!on) room.pressPointer(false);
-      styleCursor();
-      say();
-    }
-    const goal = on && !calm() ? ROUTE.peek.amount : 0;
-    if (peek === goal) return false;
-    const step = dt * ROUTE.peek.amount / ROUTE.peek.seconds;
-    peek = goal > peek ? Math.min(goal, peek + step) : Math.max(goal, peek - step);
-    cameraMoved = true;
-    if (mouse.over) { room.pointerMove(mouse, camera, { nudge: false }); pickAsked = true; } // the arrow stays under the mouse
-    return true;
+    const on = here && mouse.over && !!room.screenAt(mouse, camera);
+    if (on === onScreen) return;
+    onScreen = on;
+    if (!on) room.pressPointer(false);
+    styleCursor();
+    say();
   }
 
   // At a stop, with nothing open, the view leans a few degrees toward the mouse and settles
-  // back. Never at the wide view, which does not move.
+  // back. Never at the wide view, nor at the computer, whose screen must hold still under the mouse.
   function stepLean(dt: number) {
     const x = pShown * LEGS, index = Math.round(x);
-    const may = mouse.over && !onScreen && !calm() && !opened && zoom === 0 && !tween && index % LEGS !== 0 && Math.abs(x - index) < 0.01 && pGoal === pShown;
+    const at = ((index % LEGS) + LEGS) % LEGS;
+    const may = mouse.over && !calm() && !opened && zoom === 0 && !tween && at > 1 && Math.abs(x - index) < 0.01 && pGoal === pShown;
     const goal = may ? leanOffset(mouse, ROUTE.lean) : { turn: 0, tilt: 0 };
     if (lean.turn === goal.turn && lean.tilt === goal.tilt) return false;
     const k = 1 - Math.exp(-dt * 5);
@@ -818,10 +813,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       }
       if (look) {
         close = closes[look];
-        if (zoom === 0 && look === 'screen') zoom = peek; // going in goes on from the lean
       }
       focusAsked = look !== null; // once it can be used, the keyboard is put inside it
-      peek = zoom > 0 ? 0 : peek;
     }
     if (next.length < before.length) {
       wheel = wheelAt(pGoal, lastWheel); // what is left of the push that closed it moves nothing
@@ -956,7 +949,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (show) {
       if (c.quad) corners = c.quad.map((corner) => toPage(corner, box));
       else {
-        const x0 = box.left + (box.width - c.width) / 2, y0 = box.top + Math.max(elements.dock.getBoundingClientRect().bottom + 10, (box.height - c.height) / 2 - 10); // under the bar
+        const { left, top } = pageRoom(box.width);
+        const x0 = box.left + left + (box.width - left - c.width) / 2, y0 = box.top + top;
         corners = [[x0, y0], [x0 + c.width, y0], [x0 + c.width, y0 + c.height], [x0, y0 + c.height]];
       }
     }
@@ -1361,24 +1355,6 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     askSize();
   }
 
-  // ---- the projector's film cards ---------------------------------------------------------------
-
-  // While the camera is at the projector, the wall shows one film's title card after another.
-  // For people who asked for less motion, and while the room rests, the card stays as it is:
-  // one card per arrival.
-  let filmAt = -1, filmIndex = -1, atFilms = false;
-  function stepFilms(now: number) {
-    if (projecting) { filmAt = now; return; } // its own picture is playing
-    const here = films.length > 0 && stopNow() === STOPS;
-    const arrived = here && !atFilms;
-    atFilms = here;
-    if (!here) return;
-    if (!arrived && (!lively(now) || now - filmAt < ROUTE.filmSeconds * 1000)) return;
-    filmAt = now;
-    filmIndex = (filmIndex + 1) % films.length;
-    room.showCard(films[filmIndex]);
-  }
-
   // ---- the opening picture ----------------------------------------------------------------------
 
   // The still picture covers the canvas until the first 3D frame is drawn, then fades away. The
@@ -1479,9 +1455,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
         changing = stepScroll(dt, now) || changing;
       }
       changing = stepZoom(dt) || changing;
-      changing = stepPeek(dt, now) || changing;
+      watchGlass();
       changing = stepLean(dt) || changing;
-      stepFilms(now);
       if (pickAsked || (hover && (changing || opened))) lookUnderMouse();
       const awake = lively(now) && !covered() && openInfo(opened ?? '')?.kind !== 'panel'; // (nor behind a page: blurring it anew each time is slow)
       // (The small movements hold still while the room rests and for people who asked for less motion.)
@@ -1537,7 +1512,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // is not handed over here: that would keep every part of it in the published page.)
   const api: DevApi = {
     room, camera, canvas, renderer, ROUTE, routeAt, closes, poseCamera, calm, elements,
-    state: () => ({ p: +pShown.toFixed(4), goal: +pGoal.toFixed(4), stop: stopNow(), lap: lapOf(pShown + 0.5 / LEGS) + lapsMoved, held: wheel.held, open: opened, stack: [...stack], window: opened === 'desk' ? deskWindow : null, near: lookNow(), onScreen, hover, zoom: +zoom.toFixed(3), peek: +peek.toFixed(3), covered: covered(), light, tall, pictures, wanted, tweening: !!tween, locked: locked(), lean: { ...lean } }),
+    state: () => ({ p: +pShown.toFixed(4), goal: +pGoal.toFixed(4), stop: stopNow(), lap: lapOf(pShown + 0.5 / LEGS) + lapsMoved, held: wheel.held, open: opened, stack: [...stack], window: opened === 'desk' ? deskWindow : null, near: lookNow(), onScreen, hover, zoom: +zoom.toFixed(3), covered: covered(), light, tall, pictures, wanted, tweening: !!tween, locked: locked(), lean: { ...lean } }),
     goToStop, open, close: () => closeLevels(), recentre, yOf, readScroll,
     sleepNow: () => { lastTouch = -1e9; },
     views,
@@ -1565,7 +1540,9 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (askedOpen) {
       if (entries.length) show(entries); else open(askedOpen, askedWindow);
       if (askedWindow) options.onWindow(askedWindow);
-      if (calm() && lookOf(stack) !== 'projection') zoom = lookOf(stack) ? 1 : 0;
+      // It is open from the first moment, as it was left: coming back from a full page is not a walk
+      // back in. (The projector plays its start-up first.)
+      if (lookOf(stack) && lookOf(stack) !== 'projection') zoom = 1;
     }
     placeCamera();
     layoutOverlays();

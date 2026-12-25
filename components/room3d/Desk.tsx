@@ -9,6 +9,7 @@ import { MAIL } from '@/lib/contact';
 import { DESKTOP, type DesktopApp } from '@/lib/roomDesktop';
 import { SUBSTACK_URL } from '@/lib/roomJournal';
 import type { DeskWindow } from '@/lib/roomOpen';
+import { coverCrop, type RoomPhoto } from '@/lib/roomPictures';
 import { paintWallpaper } from '@/lib/roomWallpaper';
 import { closeWin, fitWins, focusWin, frontWin, minimizeWin, moveWin, openWin, toggleMax, WINDOW, type Area, type WinId, type Wins } from '@/lib/roomWindows';
 import { hotspots } from '@/lib/studioHotspots';
@@ -20,6 +21,7 @@ import styles from './desk.module.css';
 export type DeskHandle = { show: (id: WinId) => void };
 type Props = {
   ref: Ref<DeskHandle>;
+  wallpaper?: RoomPhoto;                            // Vishesh's own picture, instead of the drawn one
   open: boolean;                                    // the computer is open (or opening)
   pages: Record<DeskWindow, ReactNode>;             // the real About and Projects pages
   light: Light;
@@ -57,7 +59,7 @@ const PLACES = ['', ...hotspots.map((h) => h.id)];
 // element in the page (which would restart its pictures); `zIndex` says which lies on top.
 const inPlace = (all: Wins) => [...all].sort((a, b) => a.id.localeCompare(b.id));
 
-export default function Desk({ ref, open, pages, light, onLight, sound, onSound, onFront, onLeave, onPlace, onFollow }: Props) {
+export default function Desk({ ref, wallpaper, open, pages, light, onLight, sound, onSound, onFront, onLeave, onPlace, onFollow }: Props) {
   const [area, setArea] = useState(areaNow);
   const [wins, act] = useReducer(step, []);
   const [picked, setPicked] = useState<string | null>(null);
@@ -83,6 +85,7 @@ export default function Desk({ ref, open, pages, light, onLight, sound, onSound,
 
   // The wallpaper: the picture on the room's monitor, 16 by 9, cropped to cover this window.
   useEffect(() => {
+    let image: HTMLImageElement | null = null;
     const paint = () => {
       const next = areaNow(), canvas = paper.current, ctx = canvas?.getContext('2d');
       setArea(next);
@@ -91,12 +94,19 @@ export default function Desk({ ref, open, pages, light, onLight, sound, onSound,
       const ratio = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(next.w, next.h * 16 / 9), h = w * 9 / 16;
       canvas.width = Math.round(next.w * ratio); canvas.height = Math.round(next.h * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, (next.w - w) / 2 * ratio, (next.h - h) / 2 * ratio);
-      paintWallpaper(ctx, w, h);
+      if (image) ctx.drawImage(image, ...coverCrop(image.naturalWidth, image.naturalHeight, w, h, wallpaper?.at), 0, 0, w, h);
+      else paintWallpaper(ctx, w, h);
     };
     paint();
+    if (wallpaper) {
+      const picture = new Image();
+      picture.crossOrigin = 'anonymous'; // asked for as the room asks, so both show it or neither does
+      picture.onload = () => { image = picture; paint(); };
+      picture.src = wallpaper.src;
+    }
     window.addEventListener('resize', paint);
-    return () => window.removeEventListener('resize', paint);
-  }, []);
+    return () => { image = null; window.removeEventListener('resize', paint); };
+  }, [wallpaper]);
 
   // The clock, on the minute.
   useEffect(() => {

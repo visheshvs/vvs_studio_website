@@ -5,7 +5,6 @@ export type RoomFacts = {
   width: number;               // the window's width in pixels
   webgl2: boolean;             // WebGL2 started with failIfMajorPerformanceCaveat
   softwareRenderer: boolean;   // the graphics driver draws on the processor, not a graphics card
-  switchedOff: boolean;        // the visitor has switched 3D off
   forced?: boolean;            // no longer changes the answer; kept for the test page's address
 };
 
@@ -29,15 +28,14 @@ export function framesTooSlow(averageMs: number, displayMs: number): boolean {
 
 // All must hold. Phones and tablets get the 3D room too (Vishesh, 25 Dec 2026): what decides is
 // the graphics card, not the pointer or the window's width. A device that then draws slowly
-// falls back to the 2D room by itself (framesTooSlow).
+// falls back to the plain view by itself (framesTooSlow).
 export function canRun3D(facts: RoomFacts): boolean {
-  if (facts.switchedOff) return false;
   return facts.webgl2 && !facts.softwareRenderer;
 }
 
 // The facts themselves, asked in the browser. The graphics card is asked with a throwaway canvas,
 // which is let go of at once so it does not count toward the browser's limit.
-export function deviceFacts(forced = false, switchedOff = false): RoomFacts {
+export function deviceFacts(forced = false): RoomFacts {
   let webgl2 = false, renderer = '';
   try {
     const probe = document.createElement('canvas');
@@ -54,7 +52,10 @@ export function deviceFacts(forced = false, switchedOff = false): RoomFacts {
     width: window.innerWidth,
     webgl2,
     softwareRenderer: isSoftwareRenderer(renderer),
-    switchedOff,
     forced,
   };
 }
+
+// The answer for this device, asked once.
+let known: boolean | undefined;
+export const runsRoom = () => (known ??= canRun3D(deviceFacts()));

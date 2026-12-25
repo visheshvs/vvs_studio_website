@@ -20,13 +20,11 @@ export type Route = {
   laps: number;
   recentreAfter: number;
   glow: Record<'wide' | 'stop' | 'shelf', Record<'day' | 'evening', number>>;
-  close: { wide: { fov: number }; tall: { fov: number }; seconds: number };
+  close: { wide: { fov: number }; tall: { fov: number }; seconds: number; turn: number };
   journal: { wide: FitSet; tall: FitSet };
   shelf: { wide: FitSet; tall: FitSet };
   films: { fov: number; seconds: number };
-  peek: { amount: number; turn: number; seconds: number; leaveMs: number };
   lean: number;
-  filmSeconds: number;
 };
 
 export const ROUTE: Route = {
@@ -66,7 +64,7 @@ export const ROUTE: Route = {
   // The close look at the monitor, when the computer is open: straight at the glass, so near that
   // the screen covers the whole window. Over the last fifth of the way the page's own desktop
   // fades in over it.
-  close: { wide: { fov: 40 }, tall: { fov: 50 }, seconds: 1.15 }, // seconds: how long moving in or out takes, here and below
+  close: { wide: { fov: 40 }, tall: { fov: 50 }, seconds: 1.15, turn: 1.6 }, // seconds: how long moving in or out takes, here and below; turn: how much faster the look turns to the monitor than the camera moves to it
   // The close look at the notebook, when the Journal is stepped into: the camera hangs over the
   // open pages and looks straight down. `fill` is how much of the window the spread may take.
   journal: { wide: { fov: 34, fill: [0.86, 0.8] }, tall: { fov: 50, fill: [0.96, 0.6] } },
@@ -74,12 +72,7 @@ export const ROUTE: Route = {
   shelf: { wide: { fov: 40, fill: [0.86, 0.6] }, tall: { fov: 56, fill: [0.96, 0.4] } },
   // The close look at the projector's picture on the wall: it grows until it covers the window.
   films: { fov: 40, seconds: 1.4 },
-  // At the computer, with the mouse on the monitor's glass, the camera leans in by this share of
-  // the way to the close look, and back once the mouse has been off the glass for `leaveMs`.
-  // `turn` is how much faster the look turns to the monitor than the camera moves to it.
-  peek: { amount: 0.3, turn: 1.6, seconds: 0.5, leaveMs: 120 },
   lean: 3,              // at a stop, the most the view leans toward the mouse, in degrees
-  filmSeconds: 6,       // how long the projector shows one film's title card
 };
 
 // ---- the wheel and the trackpad: every amount in one table ----

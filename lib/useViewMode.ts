@@ -2,22 +2,17 @@
 
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
-// 'studio' is the 2D room, 'menu' the plain view.
+// 'studio' is the room, 'menu' the plain view.
 export type ViewMode = 'studio' | 'menu';
 
 export const STORAGE_KEY = 'studio-view-mode';
 
-// The published page is the room. For a visitor who last chose the plain view, or whose address
-// asks for it, this runs before the first paint and hides the room until the page's own code has
-// put the plain view in its place (for four seconds at most, in case that code never comes).
-export const hideRoomForPlainSite = `{
+// For a visitor who last chose the plain view, or whose address asks for it, this runs before the
+// first paint and shows it at once.
+export const showPlainFirst = `{
   let asked = new URLSearchParams(location.search).get('view'), kept = null;
   try { kept = localStorage.getItem('${STORAGE_KEY}'); } catch {}
-  if (asked ? asked === 'plain' : kept === 'menu') {
-    const home = document.currentScript.parentElement;
-    home.dataset.waiting = 'true';
-    setTimeout(() => delete home.dataset.waiting, 4000);
-  }
+  if (asked ? asked === 'plain' : kept === 'menu') document.currentScript.parentElement.dataset.plain = 'true';
 }`;
 
 // The kept view, for pages other than the home page.

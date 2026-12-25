@@ -8,7 +8,7 @@ export type ShelfItem = { book: Photobook; draft: boolean; photoBase: string };
 
 const HEIGHT = 17; // rem, for the tallest shape
 
-// The books of the Photobooks page, each standing over a rule with its name under it. The page's
+// The books of the Photobooks page, each standing on the page with its name under it. The page's
 // title is on the room panel beside it (app/photobooks/page.tsx).
 export default function Shelf({ items }: { items: ShelfItem[] }) {
   return (
