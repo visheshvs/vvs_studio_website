@@ -4,11 +4,11 @@ A minimalist web application representing a personal creative studio as a digita
 
 ## Overview
 
-Studio is not a portfolio or a feed—it's a place built from real photographs of a physical studio where creative artifacts live.
+Studio is not a portfolio or a feed. It is a room, drawn in code after a real studio, where creative artifacts live.
 
 ## Current Features
 
-- **Studio Homepage**: Photo-based homepage with interactive hotspot navigation
+- **Studio Homepage**: A 3D room the visitor scrolls through, with a still picture of it for phones and slower computers, and a plain site without the room (see [The studio room](#the-studio-room))
 - **Journal**: Chronological entries with clean reading experience
   - List view with pagination
   - Individual entry view with MDX support
@@ -18,8 +18,19 @@ Studio is not a portfolio or a feed—it's a place built from real photographs o
   - Reusable ProjectCard component
   - Live site and GitHub repository links
 - **Photobooks**: A shelf of hardcover books with page-turning, designed with a local-only Designer (see [Photobooks](#photobooks))
-- **Music**: Coming soon page with immersive background
+- **Music**: DJ sets, digging, yearly lists and hifi bars, with players from Spotify and SoundCloud
 - **Automatic Deployment**: GitHub Actions workflow for static site generation
+
+## The studio room
+
+- The home page is published as the **2D room**: a still picture with a link on every object. On a computer with a mouse and a graphics card, the **3D room** then takes its place. Phones never download the 3D code.
+- `lib/studioHotspots.ts` is the one list of sections, stops and pictures. `lib/roomRoute.ts` holds the scroll route and its feel (`SCROLL`).
+- `components/room3d/` is the 3D room: `scene/room.js` builds the room, `engine.ts` moves the camera, `RoomShell.tsx` is the page around it.
+- `components/StudioRoom.tsx` is the 2D room, `components/lofi/Programme.tsx` the plain site.
+- Colours for the room's bar and all pages are in `app/tokens.css`.
+- Only in `npm run dev`: `/room` is the 3D room on its own (`?debug=1` adds "Save wide view" and a readout, `?test=1` runs a self-test, `?check=1` checks the camera's path), and `/lofi?style=1` to `3` shows three plain-site designs.
+- After changing how the room looks, take the pictures in `public/images/room/` again, or the 2D room shows the old one.
+- Terms are in [GLOSSARY.md](GLOSSARY.md), the reasons in [docs/adr](docs/adr/0002-home-page-becomes-a-3d-room-built-in-code.md).
 
 ## Photobooks
 
@@ -39,8 +50,9 @@ Run `npm run dev`, then open `http://localhost:3000/designer` to design and mana
 
 ## Tech Stack
 
-- Next.js 15 (App Router with Static Export)
+- Next.js 16 (App Router with Static Export)
 - TypeScript
+- three.js for the 3D room, pinned to one exact version
 - Tailwind CSS
 - MDX for content
 - next-mdx-remote for rendering
@@ -66,7 +78,6 @@ Visit `http://localhost:3000` to see the studio.
 ### Setup & Customization
 
 See **[SETUP_GUIDE.md](SETUP_GUIDE.md)** for detailed instructions on:
-- Positioning hotspots on your studio photo
 - Adding journal entries (local content and external links)
 - Customizing images, colors, and typography
 - Deployment to Vercel or Netlify
@@ -157,8 +168,9 @@ studio/
 │   └── projects/
 │       └── page.tsx       # Projects page
 ├── components/            # React components
-│   ├── BackToStudio.tsx  # Navigation component
-│   ├── Hotspot.tsx       # Interactive area component
+│   ├── StudioHome.tsx    # Home page: 2D room, 3D room or plain site
+│   ├── room3d/           # The 3D room
+│   ├── pages/            # Page contents, shared by the pages and the 3D room
 │   ├── JournalCard.tsx   # Entry preview card
 │   └── ProjectCard.tsx   # Project card component
 ├── content/
@@ -202,25 +214,6 @@ The content layer (`lib/journal.ts`) automatically discovers and parses all MDX 
 
 ## Customization
 
-### Homepage Hotspot
-
-Edit `app/page.tsx` to adjust the hotspot position:
-
-```tsx
-<Hotspot
-  href="/journal"
-  top="40%"    // Adjust these values
-  left="30%"   // based on your
-  width="20%"  // studio photo
-  height="25%"
-  label="Journal"
-/>
-```
-
-### Studio Image
-
-Replace `public/images/studio/studio.png` with your own studio photograph.
-
 ### Typography
 
 Fonts are configured in `app/layout.tsx`:
@@ -229,7 +222,7 @@ Fonts are configured in `app/layout.tsx`:
 
 ### Colors
 
-Edit `app/globals.css` to customize the color scheme (currently using Tailwind's stone palette).
+Edit `app/tokens.css` to change the colours, day and evening.
 
 ## Design Principles
 

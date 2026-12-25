@@ -51,7 +51,7 @@ One of the six parts of the site: About, Projects, Journal, Photobooks, Music, M
 _Avoid_: Category, tab
 
 **2D room**:
-The studio room as one flat picture with a dot on each object. Shown first while the 3D room loads, and on devices that can't run the 3D room.
+The studio room as one flat picture (a still) with a link on each object. Shown first while the 3D room loads, on phones, on devices that can't run the 3D room, and to visitors who switched 3D off.
 _Avoid_: Photo room, fallback page
 
 **3D room**:
@@ -70,16 +70,13 @@ _Avoid_: Station, waypoint
 The one fixed path the camera travels through the 3D room, from the wide view past every stop. Scrolling moves along it; the visitor never steers.
 _Avoid_: Path, tour, track
 
-**Note**:
-The paper card that appears beside an object, naming its section and listing its latest items.
-_Avoid_: Tooltip, popup, card
+**Top bar**:
+The walnut bar of section names at the top right of the studio room and of the site's pages. In the 3D room, choosing a name goes to that section's stop.
+_Avoid_: Dock (that is the row of icons on the computer's desktop), nav bar, menu
 
-**Dock**:
-The row of section names at the bottom of the studio room. Choosing a name goes to that section's stop.
-_Avoid_: Nav bar, menu
-
-**Menu**:
-The plain list of sections a visitor can switch to in place of the studio room.
+**Plain site**:
+The home page without the room: a printed programme of the six sections. A visitor can choose it, and the choice is remembered.
+_Avoid_: Menu, lo-fi, text mode
 
 **Step in**:
 The second, deliberate action at a stop, after arriving. For most sections it opens the section's full page. For the Journal, and later About and Projects, the content appears inside the 3D room, with a link to the full page.

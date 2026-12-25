@@ -7,8 +7,7 @@ Your Studio MVP is complete and running! Here's what you have:
 ### Working Features
 
 1. **Studio Homepage** (`/`)
-   - Full-viewport background image
-   - Interactive hotspot navigation to Journal
+   - A 3D room to scroll through, a still picture of it, and a plain site
    - Minimal invitational copy
 
 2. **Journal List** (`/journal`)
@@ -27,38 +26,9 @@ Your Studio MVP is complete and running! Here's what you have:
 
 ## 🎨 Customization Instructions
 
-### 1. Position the Hotspot on Your Studio Photo
+### 1. The home page room
 
-Open `app/page.tsx` and adjust these values based on where the journal/notebook appears in your studio photo:
-
-```tsx
-<Hotspot
-  href="/journal"
-  top="95%"      // Distance from top (0-100%)
-  left="30%"     // Distance from left (0-100%)
-  width="20%"    // Width of clickable area
-  height="25%"   // Height of clickable area
-  label="Journal"
-/>
-```
-
-**How to find the right values:**
-
-1. Open http://localhost:3000 in your browser
-2. Right-click on the page → Inspect
-3. In the browser console, paste this code:
-
-```javascript
-document.addEventListener('mousemove', (e) => {
-  const x = (e.clientX / window.innerWidth * 100).toFixed(1);
-  const y = (e.clientY / window.innerHeight * 100).toFixed(1);
-  console.log(`top: ${y}%, left: ${x}%`);
-});
-```
-
-4. Move your mouse over the journal in the photo
-5. Note the `top` and `left` values from the console
-6. Update the Hotspot component with these values
+The room, its pictures and where each link lies are described in the [README](README.md#the-studio-room). The links' places are worked out from the 3D room, so there are no positions to set by hand.
 
 ### 2. Add Journal Entries
 
@@ -124,18 +94,9 @@ See `content/journal/example-substack-post.mdx` for a complete template.
 
 ### 5. Customize Colors
 
-Edit `app/globals.css`:
-
-```css
-:root {
-  --background: #fafaf9;  /* Change these */
-  --foreground: #1c1917;
-}
-```
-
-The site uses Tailwind's `stone` palette by default. To change:
-- Search for `stone-` throughout the codebase
-- Replace with: `slate-`, `gray-`, `zinc-`, `neutral-`, etc.
+Edit `app/tokens.css`. Every colour of the pages is there once, by day and by evening, and the bars and
+panels of the 3D room use the same ones. Each section's own colour is the line with its name, such as
+`[data-tint='music']`.
 
 ### 6. Customize Typography
 
@@ -215,10 +176,6 @@ npm run dev
 rm -rf node_modules .next
 npm install
 ```
-
-### Hotspot not clickable?
-
-Check that the `top`, `left`, `width`, and `height` values in `app/page.tsx` create a box that overlaps your journal in the photo.
 
 ### Images not loading?
 
