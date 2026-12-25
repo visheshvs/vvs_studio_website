@@ -1,8 +1,8 @@
 'use client';
 
-// The bar at the top right of the 3D room: the names of the places, then round buttons for the
-// light and for the plain site. A walnut plaque with a brass line. It must not import three.js.
-import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
+// The index rail down the left edge of the room: the site's name, the six places numbered as
+// their keys, and the settings as words (small signs on a phone). It must not import three.js.
+import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { PLAIN_SITE, type Hotspot } from '@/lib/studioHotspots';
 import { stopIndex } from '@/lib/roomRoute';
 import type { Light } from './scene/room.js';
@@ -54,27 +54,33 @@ export default function TopBar({ nav, sections, isHere, onName, onNameFocus, liv
     return () => { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointerdown', onDown, true); };
   }, [asking]);
 
+  const here = sections.findIndex(isHere);
+  const [last, setLast] = useState(0); // where the marker was, so it fades out in place
+  if (here >= 0 && here !== last) setLast(here);
+
   return (
     <>
       <div className={styles.back} id="room-back" data-on={live && away}>
-        <button type="button" className={styles.round} aria-label="Back to the room" title="Back to the room (Esc)" onClick={onBack}><HouseIcon /><span aria-hidden="true">Back to the room</span></button>
+        <button type="button" className={styles.round} aria-label="Back to the room" title="Back to the room (Esc)" onClick={onBack}><HouseIcon /><span aria-hidden="true">Back to the wide view</span></button>
       </div>
       <div className={styles.bar} id="room-bar">
+        <span className={styles.site}>Studia Medio</span>
         <nav ref={nav} id="room-dock" className={styles.names} aria-label="Places in the studio">
           {sections.map((s, i) => (
-            <a key={s.id} href={s.href} data-section={s.id} title={live ? `${s.line} (key ${i + 1})` : s.line} aria-current={isHere(s) ? 'true' : undefined} onClick={(e) => onName(e, s)} onFocus={(e) => onNameFocus(e, stopIndex(s.stop))}>{s.label}</a>
+            <a key={s.id} href={s.href} data-section={s.id} title={live ? `${s.line} (key ${i + 1})` : s.line} aria-current={isHere(s) ? 'true' : undefined} onClick={(e) => onName(e, s)} onFocus={(e) => onNameFocus(e, stopIndex(s.stop))}><span className={styles.num} data-n={i + 1} aria-hidden="true" />{s.label}</a>
           ))}
+          <i className={styles.marker} data-on={here >= 0} style={{ '--here': last } as CSSProperties} aria-hidden="true" />
         </nav>
         <div className={styles.buttons}>
           {/* Not before the first 3D picture: until then they would do nothing and could mark the wrong light. */}
           {live && (
             <div className={styles.lights} role="group" aria-label="Light" hidden={!ready}>
-              <button type="button" className={styles.round} data-light="day" aria-label="Day" title="Day (key D)" aria-pressed={light === 'day'} onClick={() => onLight('day')}><SunIcon /></button>
-              <button type="button" className={styles.round} data-light="evening" aria-label="Evening" title="Evening (key E)" aria-pressed={light === 'evening'} onClick={() => onLight('evening')}><MoonIcon /></button>
+              <button type="button" className={styles.round} data-light="day" aria-label="Day" title="Day (key D)" aria-pressed={light === 'day'} onClick={() => onLight('day')}><SunIcon /><span className={styles.say} aria-hidden="true">Day</span></button>
+              <button type="button" className={styles.round} data-light="evening" aria-label="Evening" title="Evening (key E)" aria-pressed={light === 'evening'} onClick={() => onLight('evening')}><MoonIcon /><span className={styles.say} aria-hidden="true">Evening</span></button>
             </div>
           )}
           {children}
-          <button ref={button} id="room-plain" type="button" className={styles.round} aria-label="Plain site" title="Plain site" aria-expanded={asking} aria-controls="room-plain-card" onClick={() => setAsking((was) => !was)}><PageIcon /></button>
+          <button ref={button} id="room-plain" type="button" className={styles.round} aria-label="Plain site" title="Plain site" aria-expanded={asking} aria-controls="room-plain-card" onClick={() => setAsking((was) => !was)}><PageIcon /><span className={styles.say} aria-hidden="true">Plain site</span></button>
         </div>
         {asking && (
           <div ref={card} id="room-plain-card" className={styles.card} role="dialog" aria-labelledby="room-plain-title">

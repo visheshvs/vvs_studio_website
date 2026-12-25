@@ -36,46 +36,60 @@ html.roomPage body { background: #15120f; }
   .poster img { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; transform: none; object-fit: cover; }
 }
 
-/* A walnut plaque with a brass line: the bar, the way back, and the few words at the foot of the
-   window. Its colours and its grain are in app/tokens.css, for the site's pages too. The bar is one plaque where it is one row, and two
-   where it is two (under 900 px). */
-.plaque, .bar, .back :is(button, a) {
-  color: var(--cream); border: 1.5px solid var(--brass); border-radius: 999px; background: var(--grain); box-shadow: var(--bevel);
-  font-family: var(--font-lora), Georgia, serif; user-select: none; -webkit-user-select: none;
+/* The index rail (Vishesh, 25 Dec 2026, replacing the walnut plaque): the site's name, the six
+   places numbered as their keys, and the settings as words, down the left edge on frosted glass
+   that fades out to the right. One typeface, the pages' own. Under 900 px it is a strip at the
+   top (name and settings) and a strip at the foot (the places). */
+.root { --g: var(--font-grotesk), 'Helvetica Neue', Arial, sans-serif; --ink: #15171c; --white: #f4f4f1; --glass: rgba(21, 23, 28, 0.44); --frost: blur(18px) saturate(1.2); }
+/* The few other words that lie on the room: the same glass, squared. */
+.plaque {
+  color: var(--white); border: 1px solid rgba(244, 244, 241, 0.28); border-radius: 3px; background: var(--glass); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  font-family: var(--g); user-select: none; -webkit-user-select: none;
 }
-.root button:focus-visible:not([data-quiet='true']), .root a:focus-visible { outline: 2px solid #f0cf8a; outline-offset: 2px; }
+.root button:focus-visible:not([data-quiet='true']), .root a:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 
-/* The bar: names, then round buttons, in one plaque. */
 .bar {
-  position: fixed; z-index: 6; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top));
-  display: flex; align-items: stretch; max-width: calc(100% - 20px);
+  position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 236px; box-sizing: border-box; display: flex; flex-direction: column;
+  padding: max(26px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+  color: var(--white); font-family: var(--g); user-select: none; -webkit-user-select: none; pointer-events: none;
 }
-.names { display: flex; align-items: center; gap: 2px; padding: 6px 10px 6px 8px; border-radius: 999px; box-sizing: border-box; overflow-x: auto; scrollbar-width: none; }
-.names::-webkit-scrollbar { display: none; }
+.bar::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(21, 23, 28, 0.5), rgba(21, 23, 28, 0.3));
+  -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  -webkit-mask-image: linear-gradient(90deg, #000 58%, transparent); mask-image: linear-gradient(90deg, #000 58%, transparent);
+}
+.bar > * { pointer-events: auto; }
+.site { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; align-self: flex-start; }
+.names { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-top: 68px; }
 .names a {
-  display: flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; box-sizing: border-box; white-space: nowrap;
-  color: inherit; text-decoration: none; font-size: 15px; font-weight: 500; letter-spacing: 0.02em; transition: background-color 0.2s ease;
+  display: flex; align-items: center; height: 34px; padding-right: 14px; white-space: nowrap; color: inherit; text-decoration: none;
+  font-size: 15px; opacity: 0.74; transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.names a:hover { background-color: rgba(244, 236, 216, 0.12); }
-.names a[aria-current] { background-color: var(--paper); color: var(--walnut-dark); }
-/* The outline is drawn inside the names' own strip, which cuts off what sticks out of it. */
-.root .names a:focus-visible { outline-offset: -2px; }
-.root .names a[aria-current]:focus-visible { outline-color: var(--brass-dark); }
-.buttons { display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 4px; }
-.lights { display: flex; gap: 8px; }
+.num { flex: none; width: 30px; font-size: 12px; opacity: 0.75; font-variant-numeric: tabular-nums; transition: opacity 0.3s ease; }
+.num::before { content: attr(data-n); }
+.names a:hover { opacity: 1; }
+.names a[aria-current] { opacity: 1; font-weight: 600; transform: translateX(4px); }
+.names a[aria-current] .num { opacity: 0; }
+/* The line that marks where the camera is. It slides from name to name as the room is scrolled. */
+.marker { position: absolute; left: 0; top: 16px; width: 20px; height: 1.5px; background: currentColor; opacity: 0; transform: translateY(calc(var(--here, 0) * 34px)); transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.3s ease; pointer-events: none; }
+.marker[data-on='true'] { opacity: 1; }
+.buttons { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; }
+.lights { display: contents; }
 .lights[hidden] { display: none; }
 .round {
-  display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; box-sizing: border-box; cursor: pointer;
-  color: var(--cream); background: rgba(20, 11, 5, 0.25); border: 1.5px solid var(--brass); border-radius: 50%; transition: background 0.2s ease;
+  display: flex; align-items: center; min-width: 44px; height: 28px; padding: 0; box-sizing: border-box; cursor: pointer;
+  color: inherit; background: none; border: 0; font: 400 13px/1 var(--g); opacity: 0.74; transition: opacity 0.2s ease;
 }
-.round:hover { background: rgba(195, 154, 82, 0.3); }
-.round[aria-pressed='true'], .round[aria-expanded='true'] { background: var(--brass); color: #26170c; }
+.round svg { display: none; }
+.round:hover, .round[aria-pressed='true'], .round[aria-expanded='true'] { opacity: 1; }
+.round[aria-pressed='true'] { font-weight: 600; }
+.round[aria-pressed='true'] .say::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 7px; border-radius: 50%; background: currentColor; vertical-align: 2px; }
 
-/* The way back to the wide view: a round button with its words beside it, top left. */
-.back { position: fixed; z-index: 6; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
+/* The way back to the wide view: a line of words under the site's name. */
+.back { position: fixed; z-index: 7; left: max(28px, env(safe-area-inset-left)); top: calc(max(26px, env(safe-area-inset-top)) + 30px); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
 .back[data-on='true'] { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
-.back :is(button, a) { display: flex; align-items: center; justify-content: center; gap: 9px; width: auto; height: 50px; padding: 0 20px 0 16px; font-size: 15px; font-weight: 500; letter-spacing: 0.02em; }
-.back :is(button, a):hover { filter: brightness(1.18); }
+.back :is(button, a) { display: flex; align-items: center; gap: 7px; width: auto; height: 30px; padding: 0; color: var(--white); font: 400 13px/1 var(--g); opacity: 0.9; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.back svg { display: none; }
 
 /* The same bar on the site's own pages (components/SectionPage.tsx). It lies on a strip in the
    page's colour and has a place of its own at the top, so it never covers anything. */
@@ -84,57 +98,64 @@ html.roomPage body { background: #15120f; }
 .siteBar a:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
 .siteBar .names a[aria-current]:focus-visible { outline-color: var(--brass-dark); }
 
-/* The question behind the plain-site button: a card of cream paper under the bar. */
+/* The question behind "Plain site": a sheet of the pages' paper beside the rail. */
 .card {
-  position: absolute; right: 0; top: calc(100% + 12px); width: 22rem; max-width: calc(100vw - 20px); padding: 20px 22px 18px; box-sizing: border-box;
-  color: var(--walnut-dark); background: var(--paper) radial-gradient(rgba(58, 38, 23, 0.07) 0.7px, transparent 1px) 0 0 / 4px 4px;
-  border: 1.5px solid var(--brass); border-radius: 18px; box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px rgba(195, 154, 82, 0.45), 0 14px 36px rgba(20, 11, 5, 0.4);
-  font: 400 15px/1.45 var(--font-lora), Georgia, serif;
+  position: absolute; left: 150px; bottom: max(24px, env(safe-area-inset-bottom)); width: 21rem; max-width: calc(100vw - 24px); padding: 18px 20px 16px; box-sizing: border-box;
+  color: var(--ink); background: var(--white); border: 1px solid var(--ink); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3); font: 400 15px/1.45 var(--g);
 }
-.card h2 { margin: 0 0 6px; font: 600 20px/1.25 var(--font-lora), Georgia, serif; }
-.card p { margin: 0 0 16px; }
-.card div { display: flex; justify-content: flex-end; gap: 10px; }
-.lozenge { display: flex; align-items: center; min-height: 40px; padding: 0 18px; box-sizing: border-box; font: 600 14px/1 var(--font-lora), Georgia, serif; color: var(--walnut); background: transparent; border: 1.5px solid var(--brass-dark); border-radius: 999px; cursor: pointer; text-decoration: none; }
-.lozenge:hover { background: rgba(195, 154, 82, 0.22); }
-.go { color: var(--paper); background: var(--walnut); border-color: var(--walnut); }
-.go:hover { background: #55391f; }
-.other { display: block; margin: 14px 0 0 auto; padding: 8px 2px; font: 500 14px/1.2 var(--font-lora), Georgia, serif; color: var(--walnut); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.root .card :focus-visible { outline-color: var(--brass-dark); }
-
+.card h2 { margin: 0 0 4px; font: 500 20px/1.2 var(--g); letter-spacing: -0.015em; }
+.card p { margin: 0 0 16px; color: #6a6d75; }
+.card div { display: flex; justify-content: flex-start; gap: 8px; }
+.lozenge { display: flex; align-items: center; min-height: 38px; padding: 0 16px; box-sizing: border-box; font: 500 14px/1 var(--g); color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 0; cursor: pointer; text-decoration: none; }
+.lozenge:hover { background: rgba(21, 23, 28, 0.08); }
+.go { color: var(--white); background: var(--ink); }
+.go:hover { background: #24376f; border-color: #24376f; }
+.other { display: block; margin: 14px 0 0; padding: 6px 0; font: 400 14px/1.2 var(--g); color: #24376f; background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.root .card :focus-visible { outline-color: #24376f; }
 .hint, .message { position: fixed; z-index: 5; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 14px; }
-.hint { white-space: nowrap; color: var(--cream); text-shadow: 0 1px 6px rgba(10, 6, 3, 0.8); letter-spacing: 0.02em; opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
+.hint { white-space: nowrap; color: var(--white); text-shadow: 0 1px 6px rgba(10, 6, 3, 0.8); font: 400 13px/1.3 var(--g); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
 .hint[data-on='true'] { opacity: 1; }
 /* On the home page the site's name is at the foot of the wide view, exactly where the 2D room
    has it (.title in components/studio-room.module.css), and the hint sits above it. */
-.hint[data-home='true'] { bottom: 92px; }
-.title { position: fixed; z-index: 5; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; color: var(--cream); pointer-events: none; text-shadow: 0 1px 6px rgba(10, 6, 3, 0.75); font-family: var(--font-lora), Georgia, serif; opacity: 0; transition: opacity 0.4s ease; }
+.hint[data-home='true'] { bottom: 88px; }
+.title { position: fixed; z-index: 5; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; color: var(--white); pointer-events: none; text-shadow: 0 1px 6px rgba(10, 6, 3, 0.75); font-family: var(--g); opacity: 0; transition: opacity 0.4s ease; }
 .title[data-on='true'] { opacity: 1; }
-.title h1 { margin: 0; font-size: 1.5rem; font-weight: 500; line-height: 1.2; letter-spacing: 0.01em; }
-.title p { margin: 2px 0 0; font-size: 0.95rem; line-height: 1.3; }
+.title h1 { margin: 0; font-size: 1.5rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; }
+.title p { margin: 3px 0 0; font-size: 0.875rem; line-height: 1.3; opacity: 0.9; }
 .message { margin: 0; padding: 11px 18px; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; line-height: 1.4; text-align: center; border-radius: 16px; }
 .readout { position: fixed; z-index: 6; right: 16px; bottom: 8px; font-size: 10px; opacity: 0.45; font-variant-numeric: tabular-nums; pointer-events: none; display: none; }
 .save { position: fixed; z-index: 6; right: 16px; bottom: 26px; display: none; font: inherit; font-size: 11px; padding: 4px 8px; }
 .root[data-debug='true'] :is(.readout, .save) { display: block; }
 
-/* Under 900 px the bar is two rows: the buttons, and the names in a plaque of their own. */
+/* Under 900 px: the name and the settings (as small signs) on a strip of glass at the top, the
+   six places on another at the foot, the current one marked with a line above it. */
 @media (max-width: 899px) {
-  .bar { background: none; border: 0; border-radius: 0; box-shadow: none; flex-direction: column-reverse; align-items: flex-end; gap: 8px; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); }
-  .names, .buttons { border: 1.5px solid var(--brass); border-radius: 999px; background: var(--grain); box-shadow: var(--bevel); }
-  .names { max-width: 100%; padding: 4px 5px; }
-  .buttons { padding: 4px 5px; gap: 6px; }
-  .lights { gap: 6px; }
-  .back { left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); }
-}
-@media (max-width: 640px) {
-  .back :is(button, a) { width: 50px; padding: 0; border-radius: 50%; }
-  .back button span { display: none; }
-  .names { gap: 0; padding: 2px 4px; }
-  .names a { min-height: 40px; padding: 0 9px; font-size: 13px; letter-spacing: 0; }
-}
-@media (max-width: 480px) {
-  .names { padding: 2px 3px; }
-  /* The mark on the current name is lower than the thumb-sized area, so a short name stays a lozenge. */
-  .names a { padding: 0 4px; font-size: 12px; border: solid transparent; border-width: 6px 0; background-clip: padding-box; }
+  .bar { width: auto; right: 0; bottom: auto; display: block; padding: 0; height: 0; }
+  .bar::before { display: none; }
+  .site { position: fixed; z-index: 1; left: max(16px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top) + 15px); }
+  .buttons {
+    position: fixed; left: 0; right: 0; top: 0; flex-direction: row; justify-content: flex-end; align-items: center; gap: 2px; margin: 0;
+    height: calc(48px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(6px, env(safe-area-inset-right)) 0 0; box-sizing: border-box;
+    background: var(--glass); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  }
+  .round { justify-content: center; width: 42px; min-width: 42px; height: 42px; border-radius: 50%; opacity: 0.85; }
+  .round svg { display: block; width: 19px; height: 19px; }
+  .round .say { display: none; }
+  .round[aria-pressed='true'], .round[aria-expanded='true'] { background: rgba(244, 244, 241, 0.2); }
+  .names {
+    position: fixed; left: 0; right: 0; bottom: 0; margin: 0; flex-direction: row; align-items: stretch; justify-content: space-between; overflow-x: auto; scrollbar-width: none;
+    padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left)); box-sizing: border-box;
+    background: var(--glass); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  }
+  .names::-webkit-scrollbar { display: none; }
+  .names a { height: 50px; padding: 0 5px; font-size: 12.5px; transform: none; opacity: 0.8; box-shadow: inset 0 0 0 transparent; transition: opacity 0.3s ease, box-shadow 0.3s ease; }
+  .names a[aria-current] { transform: none; box-shadow: inset 0 2px 0 currentColor; }
+  .num, .marker { display: none; }
+  .back { left: max(16px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top) + 54px); }
+  .back :is(button, a) { text-shadow: 0 1px 5px rgba(0, 0, 0, 0.7); height: 40px; }
+  .card { position: fixed; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 56px); bottom: auto; width: auto; max-width: none; }
+  .title { bottom: calc(env(safe-area-inset-bottom) + 66px); }
+  .hint, .hint[data-home='true'] { bottom: calc(env(safe-area-inset-bottom) + 130px); }
 }
 .siteBar .back a { width: auto; height: 44px; padding: 0 18px 0 14px; border-radius: 999px; text-decoration: none; }
 @media (max-width: 480px) { .siteBar { padding: 10px 10px 12px; } }

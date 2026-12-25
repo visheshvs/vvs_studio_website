@@ -339,7 +339,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
         covered={behind} light={room.light} onLight={(light) => handle.current?.setLight(light)} away={room.away} onBack={() => handle.current?.goToStop(0)} onLeave={follow}
         other={home ? { label: 'Show the still picture instead', onChoose: home.onStill } : undefined}
       >
-        {live3d && room.ready && <button id="room-sound" type="button" className={styles.round} aria-label="Computer sounds" title={sound ? 'Computer sounds: on' : 'Computer sounds: off'} aria-pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /></button>}
+        {live3d && room.ready && <button id="room-sound" type="button" className={styles.round} aria-label="Computer sounds" title={sound ? 'Computer sounds: on' : 'Computer sounds: off'} aria-pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /><span className={styles.say} aria-hidden="true">{sound ? 'Sound on' : 'Sound off'}</span></button>}
       </TopBar>
       </div>
 
