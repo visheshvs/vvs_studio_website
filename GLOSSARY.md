@@ -43,16 +43,12 @@ _Avoid_: Template
 ### The studio room
 
 **Studio room**:
-The home page: a room whose objects lead to the sections of the site. It exists as a 2D room and a 3D room.
+The home page: a room whose objects lead to the sections of the site.
 _Avoid_: Landing page, hero
 
 **Section**:
 One of the six parts of the site: About, Projects, Journal, Photobooks, Music, Moving Images.
 _Avoid_: Category, tab
-
-**2D room**:
-The studio room as one flat picture (a still) with a link on each object. Shown first while the 3D room loads, on devices that can't run the 3D room, and to visitors who switched 3D off.
-_Avoid_: Photo room, fallback page
 
 **3D room**:
 The studio room as a styled scene built in code, which the visitor moves through.
@@ -79,11 +75,11 @@ The picture of the room at the side of every page, at that section's stop, with 
 _Avoid_: Sidebar, hero
 
 **Plain view**:
-The home page without the room: an index of the six sections beside a room panel. A visitor can choose it, and the choice is remembered.
+The home page without the room: one long page with an index and all six sections, beside a room panel that changes with the scroll. A visitor can choose it, and the choice is remembered. Devices that can't run the 3D room get it too.
 _Avoid_: Plain site (its old name), menu, lo-fi, text mode
 
 **Room view**:
-The site with its room: the 3D room, or the 2D room on a slower device. The other half of the "Room view / Plain view" choice.
+The site with its 3D room. The other half of the "Room view / Plain view" choice.
 _Avoid_: Studio mode, 3D mode
 
 **Step in**:
@@ -95,4 +91,4 @@ A 3D copy of a real room made from photos, as a Gaussian splat. The last resort 
 _Avoid_: Scan
 
 **Still**:
-A flat picture taken from the 3D room. It becomes the 2D room's picture so both rooms show the same place.
+A flat picture taken from the 3D room. The pages' room panels and the plain view show stills.
