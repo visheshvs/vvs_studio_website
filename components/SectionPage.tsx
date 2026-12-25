@@ -1,6 +1,6 @@
 // The frame of every page: the room panel with the page's title, then the names of the six
 // sections over a rule, then the page. One list of sections (lib/studioHotspots.ts) names them
-// here, in the 3D room's bar and on the plain site, so they cannot come apart.
+// here, in the 3D room's bar and on the plain view, so they cannot come apart.
 import type { ReactNode } from 'react';
 import { hotspots, type StopId } from '@/lib/studioHotspots';
 import RoomPanel from './pages/RoomPanel';

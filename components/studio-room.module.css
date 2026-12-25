@@ -1,6 +1,6 @@
 /* The home page: the 2D room (StudioRoom.tsx), and the wrapper of both views (StudioHome.tsx). */
 
-/* While the plain site is on its way in for a visitor who chose it, the room is not shown. */
+/* While the plain view is on its way in for a visitor who chose it, the room is not shown. */
 .home[data-waiting] { min-height: 100vh; background: var(--surface); }
 .home[data-waiting] > main { visibility: hidden; }
 

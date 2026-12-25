@@ -13,6 +13,7 @@ import { ROUTE, sectionForKey, sectionsAtStop, stopIndex } from '@/lib/roomRoute
 import { openInfo, parseHash, type DeskWindow, type OpenId } from '@/lib/roomOpen';
 import { soundChoice, SOUND_KEY } from '@/lib/roomSound';
 import type { RoomContent } from '@/lib/roomContent';
+import { eveningMedia, lightChoice } from '@/lib/light';
 import { DESKTOP } from '@/lib/roomDesktop';
 import { HomeRoom } from '@/lib/homeRoom';
 import { canRun3D, deviceFacts } from '@/lib/roomSupport';
@@ -20,7 +21,7 @@ import { closeUp, hotspots, PLAIN_SITE, stops, wideView, type Hotspot } from '@/
 import type { RoomElements, RoomHandle, RoomState } from './engine';
 import type { RoomBook, TargetId } from './scene/room.js';
 import Desk, { type DeskHandle } from './Desk';
-import { SoundIcon } from './Icons';
+import { HouseIcon, SoundIcon } from './Icons';
 import Journal from './Journal';
 import Panel from './Panel';
 import TopBar from './TopBar';
@@ -137,7 +138,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const light = params.get('light');
-    if (light === 'day' || light === 'evening') setAskedLight(light);
+    setAskedLight(light === 'day' || light === 'evening' ? light : lightChoice());
     if (!home) setMode(canRun3D(deviceFacts(params.get('force') === '1')) ? 'on' : 'off');
   }, [home]);
 
@@ -322,11 +323,11 @@ export default function RoomShell({ entries, films, books, about, projects, movi
 
       {/* The opening picture: in the page before any script runs, light or dark by the system. */}
       <picture ref={poster} className={styles.poster} data-stop={startStop}>
-        {startStop && <source media="(prefers-color-scheme: dark)" srcSet={closeUp(startStop, 'evening')} />}
+        {startStop && <source data-evening="" suppressHydrationWarning media={eveningMedia(light)} srcSet={closeUp(startStop, 'evening')} />}
         {startStop && <source srcSet={closeUp(startStop, 'day')} />}
-        {!light && <source media={`${TALL} and (prefers-color-scheme: dark)`} srcSet={STILL_TALL.evening} />}
+        {!light && <source data-evening={TALL} suppressHydrationWarning media={`${TALL} and (prefers-color-scheme: dark)`} srcSet={STILL_TALL.evening} />}
         <source media={TALL} srcSet={light === 'evening' ? STILL_TALL.evening : STILL_TALL.day} />
-        {!light && <source media="(prefers-color-scheme: dark)" srcSet={STILL.evening} />}
+        {!light && <source data-evening="" suppressHydrationWarning media="(prefers-color-scheme: dark)" srcSet={STILL.evening} />}
         <img src={light === 'evening' ? STILL.evening : STILL.day} alt="The Studia Medio studio: a desk with a computer, a notebook on a round table, a white shelf, a record player and a projector." />
       </picture>
       <canvas ref={fader} className={styles.fader} aria-hidden="true" />
@@ -334,7 +335,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
 
       <div className={behind ? styles.aside : undefined} inert={behind}>
       <TopBar
-        nav={dock} sections={hotspots} onName={dockClick} onNameFocus={focusGoes} live={live3d} ready={room.ready}
+        nav={dock} sections={hotspots} onName={dockClick} onNameFocus={focusGoes} live={live3d} lights={live3d && room.ready}
         isHere={(s) => live3d && room.stop === stopIndex(s.stop) && (!room.window || room.window === s.id)}
         covered={behind} light={room.light} onLight={(light) => handle.current?.setLight(light)} away={room.away} onBack={() => handle.current?.goToStop(0)} onLeave={follow}
         other={home ? { label: 'Show the still picture instead', onChoose: home.onStill } : undefined}
@@ -382,7 +383,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
         {live3d && shownBooks.map((b) => (
           <button key={b.slug} type="button" data-book={b.slug} className={styles.target} data-seen="true" aria-label={`Open the photobook ${b.title}`} onFocus={() => handle.current?.hoverBook(b.slug)} onBlur={() => handle.current?.hoverBook(null)} onClick={() => onTarget('photobooks', { book: b.slug })} />
         ))}
-        <button id="room-shelf-back" type="button" className={`${styles.shelfBack} ${styles.plaque}`} title="Step back (Esc)" onClick={back}>Step back</button>
+        <button id="room-shelf-back" type="button" className={styles.shelfBack} title="Back to the room (Esc)" onClick={back}><HouseIcon /><span>Back to the room</span></button>
       </section>
 
       {/* The projector's picture, once it fills the window. */}

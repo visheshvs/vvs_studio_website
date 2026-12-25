@@ -9,7 +9,7 @@ import { hideRoomForPlainSite, useViewMode } from '@/lib/useViewMode';
 import type { StudioNotes } from '@/lib/studioNotes';
 import styles from './studio-room.module.css';
 
-// The visitor's own switch for the 3D room, remembered separately from the room / plain site choice.
+// The visitor's own switch for the 3D room, remembered separately from the room / plain view choice.
 const SWITCH_KEY = 'studio-3d';
 const remember = (value: 'on' | 'off') => { try { localStorage.setItem(SWITCH_KEY, value); } catch { /* it is only not remembered */ } };
 

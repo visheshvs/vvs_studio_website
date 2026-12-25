@@ -58,7 +58,7 @@ export async function run(api: DevApi) {
   say(all.length === 8 && all.every((b) => b.tagName === 'BUTTON' && !!b.getAttribute('aria-label')), 'eight things to click, each a real button with a name: ' + all.map((b) => b.getAttribute('aria-label')).join(' / '));
   const bar = document.getElementById('room-bar')!.getBoundingClientRect(), round = [...document.querySelectorAll<HTMLElement>('#room-bar button')];
   say(bar.top >= 0 && bar.right <= innerWidth && bar.left >= 0 && (innerWidth < 380 || dock.scrollWidth <= dock.clientWidth), 'the bar is inside the window (' + Math.round(bar.left) + ' to ' + Math.round(bar.right) + ' of ' + innerWidth + ') and no name is cut off');
-  say(round.map((b) => b.getAttribute('aria-label')).join() === 'Day,Evening,Computer sounds,Plain site' && round.every((b) => b.getBoundingClientRect().width >= 40), 'four round buttons with names: ' + round.map((b) => b.getAttribute('aria-label')).join(', '));
+  say(round.map((b) => b.getAttribute('aria-label')).join() === 'Day,Evening,Computer sounds,Plain view' && round.every((b) => b.getBoundingClientRect().width >= 24 && b.getBoundingClientRect().height >= 24), 'four buttons with names: ' + round.map((b) => b.getAttribute('aria-label')).join(', '));
 
   // 1. The wheel: held at a stop, one stop for one push, never past it.
   const small = wheel(60);
@@ -137,9 +137,10 @@ export async function run(api: DevApi) {
   back.querySelector('button')!.click(); await until(() => api.state().stop === 0 && atView(0));
   say(api.state().stop === 0 && atView(0), 'the "Back to the room" button');
   key('e'); await wait(2500);
-  say(api.state().light === 'evening' && document.querySelector('[data-light="evening"]')!.getAttribute('aria-pressed') === 'true', 'key E: evening, and the moon is the pressed one');
-  document.querySelector<HTMLElement>('[data-light="day"]')!.click(); await wait(2500);
+  say(api.state().light === 'evening' && document.querySelector('#room-bar [data-light="evening"]')!.getAttribute('aria-pressed') === 'true', 'key E: evening, and the moon is the pressed one');
+  document.querySelector<HTMLElement>('#room-bar [data-light="day"]')!.click(); await wait(2500);
   say(api.state().light === 'day', 'the sun button: day');
+  say(document.documentElement.dataset.light === 'day' && localStorage.getItem('studio-light') === 'day', 'the chosen light is remembered, and the pages follow it');
 
   // 4. The things to click. At every stop: the keyboard reaches that stop's own and no other's.
   const own: Record<number, string> = { 1: 'screen', 2: 'notebook', 3: 'photobooks', 4: 'turntable,deck,records,musicBooks', 5: 'projector' };
@@ -302,7 +303,7 @@ export async function run(api: DevApi) {
   const plain = document.getElementById('room-plain')!;
   plain.click(); await wait(100);
   const card = document.getElementById('room-plain-card');
-  say(!!card && card.contains(document.activeElement) && card.querySelector('a')!.getAttribute('href') === '/?view=plain', 'the plain-site button opens its card, with a real link to the plain site');
+  say(!!card && card.contains(document.activeElement) && card.querySelector('a')!.getAttribute('href') === '/?view=plain', 'the plain-view button opens its card, with a real link to the plain site');
   document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(300);
   say(!document.getElementById('room-plain-card') && document.activeElement === plain && api.state().stop === 2, 'Esc closes the card only');
 

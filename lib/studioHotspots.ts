@@ -64,7 +64,7 @@ export const hotspots = [
 export type Hotspot = (typeof hotspots)[number];
 
 // The home page's two views, and the addresses that ask for one of them (see lib/useViewMode.ts).
-// PLAIN_SITE is where the 3D room's "plain site" button leads.
+// PLAIN_SITE is where the 3D room's "plain view" button leads.
 export const PLAIN_SITE = '/?view=plain';
 export const ROOM_SITE = '/?view=room';
 

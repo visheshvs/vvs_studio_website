@@ -78,9 +78,13 @@ _Avoid_: Top bar (its old name), dock (that is the row of icons on the computer'
 The picture of the room at the side of every page, at that section's stop, with the page's title over it. On a computer that runs the 3D room it is a live view.
 _Avoid_: Sidebar, hero
 
-**Plain site**:
+**Plain view**:
 The home page without the room: an index of the six sections beside a room panel. A visitor can choose it, and the choice is remembered.
-_Avoid_: Menu, lo-fi, text mode
+_Avoid_: Plain site (its old name), menu, lo-fi, text mode
+
+**Room view**:
+The site with its room: the 3D room, or the 2D room on a slower device. The other half of the "Room view / Plain view" choice.
+_Avoid_: Studio mode, 3D mode
 
 **Step in**:
 The second, deliberate action at a stop, after arriving. For most sections it opens the section's full page. For the Journal, and later About and Projects, the content appears inside the 3D room, with a link to the full page.

@@ -53,13 +53,15 @@ html.roomPage body { background: #15120f; }
   padding: max(26px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
   color: var(--white); font-family: var(--g); user-select: none; -webkit-user-select: none; pointer-events: none;
 }
-/* Dark enough under the names that they read over the brightest thing behind them, the day's sky. */
-.bar::before {
-  content: ''; position: absolute; inset: 0 -44px 0 0; z-index: -1; background: linear-gradient(90deg, rgba(21, 23, 28, 0.72), rgba(21, 23, 28, 0.62) 66%, rgba(21, 23, 28, 0.3));
-  -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
-  -webkit-mask-image: linear-gradient(90deg, #000 64%, transparent); mask-image: linear-gradient(90deg, #000 64%, transparent);
-}
-.bar > * { pointer-events: auto; }
+/* The frost behind the rail. It has no edge: three sheets of glass, each blurrier and narrower than
+   the one under it, and a shade that eases out over the whole width. Under the names it is dark
+   enough that they read over the brightest thing behind them, the day's sky. */
+.haze { position: absolute; z-index: -1; left: 0; top: 0; bottom: 0; width: 480px; background: linear-gradient(90deg, rgba(21, 23, 28, 0.72), rgba(21, 23, 28, 0.68) 18%, rgba(21, 23, 28, 0.58) 34%, rgba(21, 23, 28, 0.42) 49%, rgba(21, 23, 28, 0.25) 63%, rgba(21, 23, 28, 0.11) 78%, rgba(21, 23, 28, 0.03) 90%, transparent); }
+.haze i { position: absolute; inset: 0; -webkit-backdrop-filter: blur(var(--b)); backdrop-filter: blur(var(--b)); -webkit-mask-image: linear-gradient(90deg, #000 var(--from), transparent var(--to)); mask-image: linear-gradient(90deg, #000 var(--from), transparent var(--to)); }
+.haze i:nth-child(1) { --b: 2px; --from: 45%; --to: 100%; }
+.haze i:nth-child(2) { --b: 6px; --from: 22%; --to: 78%; }
+.haze i:nth-child(3) { --b: 14px; --from: 0%; --to: 56%; }
+.bar > :not(.haze) { pointer-events: auto; }
 .site { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; align-self: flex-start; }
 .names { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-top: 68px; }
 .names a {
@@ -75,8 +77,11 @@ html.roomPage body { background: #15120f; }
 .marker { position: absolute; left: 0; top: 16px; width: 20px; height: 1.5px; background: currentColor; opacity: 0; transform: translateY(calc(var(--here, 0) * 34px)); transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.3s ease; pointer-events: none; }
 .marker[data-on='true'] { opacity: 1; }
 .buttons { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; }
-.lights { display: contents; }
-.lights[hidden] { display: none; }
+/* Two choices on one row, a slash between them, the one in use bolder. */
+.pair { display: flex; align-items: center; gap: 6px; font: 400 13px/1 var(--g); }
+.pair i { font-style: normal; opacity: 0.55; }
+.now { font-weight: 600; }
+.pair .round { min-width: 0; }
 .round {
   display: flex; align-items: center; min-width: 44px; height: 28px; padding: 0; box-sizing: border-box; cursor: pointer;
   color: inherit; background: none; border: 0; font: 400 13px/1 var(--g); opacity: 0.74; transition: opacity 0.2s ease;
@@ -84,7 +89,6 @@ html.roomPage body { background: #15120f; }
 .round svg { display: none; }
 .round:hover, .round[aria-pressed='true'], .round[aria-expanded='true'] { opacity: 1; }
 .round[aria-pressed='true'] { font-weight: 600; }
-.round[aria-pressed='true'] .say::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 7px; border-radius: 50%; background: currentColor; vertical-align: 2px; }
 
 /* The way back to the wide view: a line of words under the site's name. */
 .back { position: fixed; z-index: 7; left: max(28px, env(safe-area-inset-left)); top: calc(max(26px, env(safe-area-inset-top)) + 30px); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
@@ -99,7 +103,7 @@ html.roomPage body { background: #15120f; }
 .siteBar a:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
 .siteBar .names a[aria-current]:focus-visible { outline-color: var(--brass-dark); }
 
-/* The question behind "Plain site": a sheet of the pages' paper beside the rail. */
+/* The question behind "Plain view": a sheet of the pages' paper beside the rail. */
 .card {
   position: absolute; left: 150px; bottom: max(24px, env(safe-area-inset-bottom)); width: 21rem; max-width: calc(100vw - 24px); padding: 18px 20px 16px; box-sizing: border-box;
   color: var(--ink); background: var(--white); border: 1px solid var(--ink); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3); font: 400 15px/1.45 var(--g);
@@ -132,7 +136,7 @@ html.roomPage body { background: #15120f; }
    six places on another at the foot, the current one marked with a line above it. */
 @media (max-width: 899px) {
   .bar { width: auto; right: 0; bottom: auto; display: block; padding: 0; height: 0; }
-  .bar::before { display: none; }
+  .haze { display: none; }
   .site { position: fixed; z-index: 1; left: max(16px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top) + 15px); }
   .buttons {
     position: fixed; left: 0; right: 0; top: 0; flex-direction: row; justify-content: flex-end; align-items: center; gap: 2px; margin: 0;
@@ -141,7 +145,9 @@ html.roomPage body { background: #15120f; }
   }
   .round { justify-content: center; width: 42px; min-width: 42px; height: 42px; border-radius: 50%; opacity: 0.85; }
   .round svg { display: block; width: 19px; height: 19px; }
-  .round .say { display: none; }
+  .round .say, .pair i, .now { display: none; }
+  .pair { gap: 2px; }
+  .pair .round { min-width: 42px; }
   .round[aria-pressed='true'], .round[aria-expanded='true'] { background: rgba(244, 244, 241, 0.2); }
   .names {
     position: fixed; left: 0; right: 0; bottom: 0; margin: 0; flex-direction: row; align-items: stretch; justify-content: space-between; overflow-x: auto; scrollbar-width: none;
@@ -158,6 +164,8 @@ html.roomPage body { background: #15120f; }
   .title { bottom: calc(env(safe-area-inset-bottom) + 66px); }
   .hint, .hint[data-home='true'] { bottom: calc(env(safe-area-inset-bottom) + 130px); }
 }
+/* So that all six names fit on a phone. */
+@media (max-width: 430px) { .names a { padding: 0 3.5px; } }
 .siteBar .back a { width: auto; height: 44px; padding: 0 18px 0 14px; border-radius: 999px; text-decoration: none; }
 @media (max-width: 480px) { .siteBar { padding: 10px 10px 12px; } }
 /* Too narrow for one row of names: two rows, so none is out of sight. */
@@ -176,9 +184,9 @@ html.roomPage body { background: #15120f; }
 /* What fills the window: the computer's desktop and the projector's picture. The page code sets how
    much of them shows as the camera comes close. */
 .full { position: fixed; z-index: 10; inset: 0; overflow: hidden; }
-.films { background: linear-gradient(180deg, #06294c, #041a36 70%, #03132a); }
+.films { background: #15171c; }
 /* The films' page is the projector's own picture here: no sheet, and evening colours in any light. */
-.films [data-sheet] { --accent: transparent; --surface: transparent; --raised: #0d2f52; --text: #f1e6d0; --text-soft: #c0c6cc; }
+.films [data-sheet] { --accent: transparent; --surface: transparent; --raised: #1f2229; --text: #f4f4f1; --text-soft: #b4b7be; }
 .full[hidden], .journal[hidden], .shelf[hidden] { display: none; }
 
 /* The open notebook. The page code lays it exactly over the pages in the picture (Journal.tsx
@@ -187,7 +195,7 @@ html.roomPage body { background: #15120f; }
 
 /* The shelf, close up: the books' buttons and the way back. */
 .shelf { position: fixed; z-index: 4; inset: 0; pointer-events: none; }
-.shelfBack { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); transform: translateX(-50%); pointer-events: auto; min-height: 44px; padding: 0 24px; font-size: 15px; font-weight: 500; letter-spacing: 0.02em; cursor: pointer; }
+.shelf .shelfBack { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); transform: translateX(-50%); pointer-events: auto; }
 .shelfBack:hover, .overBack:hover, .overFull:hover { filter: brightness(1.18); }
 
 /* A page of the site over the room. The room shows round it, darker, and the room's own bar steps aside. */
@@ -204,7 +212,7 @@ html.roomPage body { background: #15120f; }
 .over[data-look='book'] .overContent { display: block; padding: 0; }
 .overBar { position: absolute; z-index: 1; left: 0; right: 14px; top: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: max(16px, env(safe-area-inset-top)) 2px 0 16px; pointer-events: none; }
 .overBar > * { pointer-events: auto; }
-.over .overBack, .over .overFull {
+.over .overBack, .over .overFull, .shelf .shelfBack {
   display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px 0 13px; box-sizing: border-box; cursor: pointer; text-decoration: none;
   color: var(--white); border: 1px solid rgba(244, 244, 241, 0.28); border-radius: 3px; background: rgba(21, 23, 28, 0.62); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); font: 500 14.5px/1.2 var(--g);
 }

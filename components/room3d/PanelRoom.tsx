@@ -4,13 +4,14 @@
 // section's stop and stays there, things move, and the view leans a little to the mouse. It is
 // laid over the panel's still picture and fades in when its first picture is drawn. Only a device
 // that gets the 3D room on the home page (and has neither switched it off
-// there nor chosen the plain site) loads any of this;
+// there nor chosen the plain view) loads any of this;
 // every other device keeps the picture. A click goes to the room itself, at that stop.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DESKTOP } from '@/lib/roomDesktop';
 import type { RoomContent } from '@/lib/roomContent';
 import { ROUTE, stopIndex } from '@/lib/roomRoute';
-import { STORAGE_KEY } from '@/lib/useViewMode';
+import { lightChoice, onLightChange } from '@/lib/light';
+import { onViewChange, plainKept } from '@/lib/useViewMode';
 import { canRun3D, deviceFacts } from '@/lib/roomSupport';
 import { CLOSE_UP_RATIO, stills, stops, wideView, type StopId } from '@/lib/studioHotspots';
 import { keep } from '@/components/pages/panelCrop';
@@ -21,14 +22,15 @@ const SWITCH_KEY = 'studio-3d'; // the same switch as the home page's (component
 export default function PanelRoom({ stop, content, href }: { stop?: StopId; content: RoomContent; href: string }) {
   const mount = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
+  const plain = useSyncExternalStore(onViewChange, plainKept, () => false);
 
   useEffect(() => {
     const box = mount.current;
     if (!box) return;
     let off = false;
-    try { off = localStorage.getItem(SWITCH_KEY) === 'off' || localStorage.getItem(STORAGE_KEY) === 'menu'; } catch { /* on */ }
+    try { off = localStorage.getItem(SWITCH_KEY) === 'off' ; } catch { /* on */ }
     // Only beside the page (900 px and wider): as a banner on a phone the picture is enough.
-    if (off || !window.matchMedia('(min-width: 900px)').matches || !canRun3D(deviceFacts(false, off))) return;
+    if (off || plain || !window.matchMedia('(min-width: 900px)').matches || !canRun3D(deviceFacts(false, off))) return;
     let gone = false, dispose = () => {};
     const start = async () => {
       const { startRoom } = await import('./engine');
@@ -59,7 +61,8 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
           onFail: fail,
           dev: false,
         });
-        dispose = () => room.dispose();
+        const unsubscribe = onLightChange(() => { const light = lightChoice(); if (light) room.setLight(light); });
+        dispose = () => { unsubscribe(); room.dispose(); };
         if (gone) dispose();
       } catch { box.replaceChildren(); }
     };
@@ -67,11 +70,12 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
     const idle = window.requestIdleCallback ? window.requestIdleCallback(() => void start(), { timeout: 2500 }) : window.setTimeout(() => void start(), 600);
     return () => {
       gone = true;
+      setShown(false);
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else window.clearTimeout(idle);
       dispose();
       box.replaceChildren();
     };
-  }, [stop, content]);
+  }, [stop, content, plain]);
 
   return <a ref={mount as never} href={href} className={styles.live} data-on={shown} aria-label="Go to this place in the room" tabIndex={-1} />;
 }

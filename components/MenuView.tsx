@@ -1,24 +1,18 @@
 'use client';
-// The plain site: the home page without the room, for people who chose it (see lib/useViewMode.ts).
+// The plain view: the home page without the room, for people who chose it (see lib/useViewMode.ts).
 // The room panel with the wide picture, then the six sections as a numbered index, each with its
-// line and its newest things, and the way back to the room.
+// line and its newest things. The way back to the room is in the panel (PanelSettings.tsx).
 import Link from 'next/link';
 import SectionNames from '@/components/pages/SectionNames';
 import RoomPanel from '@/components/pages/RoomPanel';
 import styles from '@/components/pages/pages.module.css';
-import { hotspots, ROOM_SITE } from '@/lib/studioHotspots';
+import { hotspots } from '@/lib/studioHotspots';
 import type { StudioNotes } from '@/lib/studioNotes';
 
 export default function MenuView({ notes, onRoom }: { notes: StudioNotes; onRoom: () => void }) {
-  // The link itself (ROOM_SITE) works without the page's code; with it, nothing is loaded again.
-  const toRoom = (e: React.MouseEvent) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    onRoom();
-  };
   return (
     <div className={styles.page}>
-      <RoomPanel title="Between ideas and form" line="The studio of Vishesh Vikram Singh: construction technology, photographs, music and writing." />
+      <RoomPanel title="Between ideas and form" line="The studio of Vishesh Vikram Singh: construction technology, photographs, music and writing." onRoom={onRoom} />
       <div className={styles.main}>
         <SectionNames />
         <main className={styles.index}>
@@ -37,7 +31,6 @@ export default function MenuView({ notes, onRoom }: { notes: StudioNotes; onRoom
               );
             })}
           </ol>
-          <Link href={ROOM_SITE} className={`${styles.link} ${styles.room}`} onClick={toRoom}>Go back to the room</Link>
         </main>
       </div>
     </div>

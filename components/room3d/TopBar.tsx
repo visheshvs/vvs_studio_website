@@ -16,7 +16,7 @@ type Props = {
   onName: (e: MouseEvent, section: Hotspot) => void;
   onNameFocus: (e: FocusEvent<HTMLElement>, stop: number) => void;
   live: boolean;                    // the 3D room runs: without it there is no light to change
-  ready: boolean;                   // its first picture has been drawn
+  lights: boolean;                  // day and evening can be chosen now
   light: Light;
   onLight: (light: Light) => void;
   away: boolean;                    // not at the wide view: the way back to it shows
@@ -24,10 +24,10 @@ type Props = {
   onLeave: (e: MouseEvent, href: string) => void;
   covered: boolean;                 // something open fills the window: the bar is out of reach
   other?: { label: string; onChoose: () => void }; // home page: the other room, 3D or still
-  children?: ReactNode;             // more round buttons, between the moon and the plain site
+  children?: ReactNode;             // more round buttons, between the moon and the plain view
 };
 
-export default function TopBar({ nav, sections, isHere, onName, onNameFocus, live, ready, light, onLight, away, onBack, onLeave, covered, other, children }: Props) {
+export default function TopBar({ nav, sections, isHere, onName, onNameFocus, live, lights, light, onLight, away, onBack, onLeave, covered, other, children }: Props) {
   const [asking, setAsking] = useState(false);
   if (asking && covered) setAsking(false); // or its Esc would be taken from what is in front
   const card = useRef<HTMLDivElement>(null);
@@ -64,6 +64,7 @@ export default function TopBar({ nav, sections, isHere, onName, onNameFocus, liv
         <button type="button" className={styles.round} aria-label="Back to the room" title="Back to the room (Esc)" onClick={onBack}><HouseIcon /><span aria-hidden="true">Back to the wide view</span></button>
       </div>
       <div className={styles.bar} id="room-bar">
+        <div className={styles.haze} aria-hidden="true"><i /><i /><i /></div>
         <span className={styles.site}>Studia Medio</span>
         <nav ref={nav} id="room-dock" className={styles.names} aria-label="Places in the studio">
           {sections.map((s, i) => (
@@ -72,23 +73,28 @@ export default function TopBar({ nav, sections, isHere, onName, onNameFocus, liv
           <i className={styles.marker} data-on={here >= 0} style={{ '--here': last } as CSSProperties} aria-hidden="true" />
         </nav>
         <div className={styles.buttons}>
-          {/* Not before the first 3D picture: until then they would do nothing and could mark the wrong light. */}
-          {live && (
-            <div className={styles.lights} role="group" aria-label="Light" hidden={!ready}>
-              <button type="button" className={styles.round} data-light="day" aria-label="Day" title="Day (key D)" aria-pressed={light === 'day'} onClick={() => onLight('day')}><SunIcon /><span className={styles.say} aria-hidden="true">Day</span></button>
-              <button type="button" className={styles.round} data-light="evening" aria-label="Evening" title="Evening (key E)" aria-pressed={light === 'evening'} onClick={() => onLight('evening')}><MoonIcon /><span className={styles.say} aria-hidden="true">Evening</span></button>
+          {/* In the 3D room not before its first picture: until then they would do nothing and could mark the wrong light. */}
+          {lights && (
+            <div className={styles.pair} role="group" aria-label="Light">
+              <button type="button" className={styles.round} data-light="day" aria-label="Day" title={live ? 'Day (key D)' : 'Day'} aria-pressed={light === 'day'} onClick={() => onLight('day')}><SunIcon /><span className={styles.say} aria-hidden="true">Day</span></button>
+              <i aria-hidden="true">/</i>
+              <button type="button" className={styles.round} data-light="evening" aria-label="Evening" title={live ? 'Evening (key E)' : 'Evening'} aria-pressed={light === 'evening'} onClick={() => onLight('evening')}><MoonIcon /><span className={styles.say} aria-hidden="true">Evening</span></button>
             </div>
           )}
           {children}
-          <button ref={button} id="room-plain" type="button" className={styles.round} aria-label="Plain site" title="Plain site" aria-expanded={asking} aria-controls="room-plain-card" onClick={() => setAsking((was) => !was)}><PageIcon /><span className={styles.say} aria-hidden="true">Plain site</span></button>
+          <div className={styles.pair} role="group" aria-label="View">
+            <span className={styles.now} aria-current="true">Room view</span>
+            <i aria-hidden="true">/</i>
+            <button ref={button} id="room-plain" type="button" className={styles.round} aria-label="Plain view" title="Plain view" aria-expanded={asking} aria-controls="room-plain-card" onClick={() => setAsking((was) => !was)}><PageIcon /><span className={styles.say} aria-hidden="true">Plain view</span></button>
+          </div>
         </div>
         {asking && (
           <div ref={card} id="room-plain-card" className={styles.card} role="dialog" aria-labelledby="room-plain-title">
-            <h2 id="room-plain-title">Switch to the plain site?</h2>
+            <h2 id="room-plain-title">Switch to the plain view?</h2>
             <p>The same pages without the room.</p>
             <div>
               <button ref={stay} type="button" className={styles.lozenge} onClick={() => { setAsking(false); button.current?.focus({ preventScroll: true }); }}>Stay</button>
-              <a className={`${styles.lozenge} ${styles.go}`} href={PLAIN_SITE} onClick={(e) => onLeave(e, PLAIN_SITE)}>Go to the plain site</a>
+              <a className={`${styles.lozenge} ${styles.go}`} href={PLAIN_SITE} onClick={(e) => onLeave(e, PLAIN_SITE)}>Go to the plain view</a>
             </div>
             {other && <button type="button" className={styles.other} onClick={() => { setAsking(false); other.onChoose(); }}>{other.label}</button>}
           </div>

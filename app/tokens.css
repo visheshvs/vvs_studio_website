@@ -44,6 +44,8 @@
   --mark: #24376f;         /* links, and the section you are in */
   --accent: #15171c;       /* a solid block, and the words on it */
   --on-accent: #f4f4f1;
+  --embed: none;           /* what is done to a white third-party form, so that its white */
+  --embed-mix: multiply;   /* becomes the page */
   --grotesk: var(--font-grotesk), 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 /* The films are seen in the dark where they open over the 3D room, which makes the sheet clear
@@ -51,8 +53,10 @@
    Moving Images page itself is paper like the others and does not carry this mark. */
 [data-tint='moving'] { --line: rgba(244, 244, 241, 0.4); --mark: #a9bbe8; }
 
+/* The evening: the system's setting, unless the visitor chose a light (lib/light.ts). The two lists
+   below are the same and must stay so: CSS cannot say "either" across a media query. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-light='day']) {
     color-scheme: dark;
     --surface: #15171c;
     --raised: #1f2229;
@@ -65,5 +69,24 @@
     --mark: #a9bbe8;
     --accent: #f4f4f1;
     --on-accent: #15171c;
+    --embed: invert(1) hue-rotate(180deg);
+    --embed-mix: screen;
   }
 }
+:root[data-light='evening'] {
+  color-scheme: dark;
+  --surface: #15171c;
+  --raised: #1f2229;
+  --wall: #3b2c2c;
+  --table: #4d2a16;
+  --sheet: #dccfb3;
+  --text: #f4f4f1;
+  --text-soft: #9a9da6;
+  --line: #f4f4f1;
+  --mark: #a9bbe8;
+  --accent: #f4f4f1;
+  --on-accent: #15171c;
+  --embed: invert(1) hue-rotate(180deg);
+    --embed-mix: screen;
+}
+:root[data-light='day'] { color-scheme: light; }

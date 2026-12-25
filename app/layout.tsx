@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Lora, Inter, Mansalva, Schibsted_Grotesk } from 'next/font/google';
 import { Analytics } from '@/components/Analytics';
 import RoomVeil from '@/components/RoomVeil';
+import { lightBeforePaint } from '@/lib/light';
 import "./globals.css";
 
 const lora = Lora({
@@ -46,7 +47,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${lora.variable} ${inter.variable} ${mansalva.variable} ${grotesk.variable}`}>
+    <html lang="en" className={`${lora.variable} ${inter.variable} ${mansalva.variable} ${grotesk.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: lightBeforePaint }} /></head>
       <body className="antialiased">
         {children}
         <RoomVeil />

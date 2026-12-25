@@ -34,6 +34,7 @@ import {
   wheelPush, yOfLoop, leanOffset, type Point2, type Route, type Track, type Wheel,
 } from '../../lib/roomRoute.ts';
 import { hashOf, lookOf, openChain, openInfo, parseHash, targetOf, type CloseLook, type DeskWindow, type OpenId } from '../../lib/roomOpen.ts';
+import { chooseLight, lightChoice } from '../../lib/light.ts';
 import { framesTooSlow } from '../../lib/roomSupport.ts';
 import type { RoomStop, RoomView } from '../../lib/studioHotspots.ts';
 
@@ -197,7 +198,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   const calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const calmAsked = params.get('calm') === '1';
   const calm = () => calmAsked || calmQuery.matches;
-  const askedLight = params.get('light');
+  const askedLight = params.get('light') ?? lightChoice(); // the address, or what the visitor chose before
   const lightFromAddress = askedLight === 'day' || askedLight === 'evening';
   let light: Light = lightFromAddress ? (askedLight as Light) : (darkQuery.matches ? 'evening' : 'day');
   const openParam = params.get('open');
@@ -1044,6 +1045,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     lightBefore = null;
     lightChosen = true;
     changeLight(mode);
+    chooseLight(mode); // remembered, and the pages that open over the room follow
   }
   function changeLight(mode: Light, instant = false) {
     light = mode;

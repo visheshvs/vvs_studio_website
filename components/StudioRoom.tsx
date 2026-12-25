@@ -7,6 +7,8 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type SyntheticEvent } from 'react';
 import { GIVE_UP, LEAVE_ROOM } from '@/components/RoomVeil';
+import { chooseLight, eveningMedia } from '@/lib/light';
+import { useLight } from '@/lib/useLight';
 import TopBar from '@/components/room3d/TopBar';
 import bar from '@/components/room3d/room3d.module.css';
 import { closeUp, closeUpFocus, hotspots, placeInStill, PLAIN_SITE, stills, type Hotspot, type StopId, inStill } from '@/lib/studioHotspots';
@@ -15,7 +17,6 @@ import styles from './studio-room.module.css';
 // how long the push-in is watched before the veil starts to close, in milliseconds
 const PUSH_IN = 700;
 const TALL = '(max-aspect-ratio: 4/5)'; // the same shape as in studio-room.module.css
-const DARK = '(prefers-color-scheme: dark)';
 
 // Where each link lies, in the wide picture and in the upright one. The style sheet picks.
 const places = hotspots.map((h) => ({ h, wide: placeInStill(h, stills.wide), tall: placeInStill(h, stills.tall) }));
@@ -32,6 +33,7 @@ const sectionOf = (e: SyntheticEvent) => {
 
 export default function StudioRoom({ onPlain, on3D }: { onPlain: () => void; on3D?: () => void }) {
   const router = useRouter();
+  const { choice, light } = useLight();
   const names = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
@@ -102,9 +104,9 @@ export default function StudioRoom({ onPlain, on3D }: { onPlain: () => void; on3
     >
       <div ref={stage} className={styles.stage} style={push ?? undefined}>
         <picture>
-          <source media={`${TALL} and ${DARK}`} srcSet={stills.tall.evening} />
+          <source data-evening={TALL} suppressHydrationWarning media={eveningMedia(choice, TALL)} srcSet={stills.tall.evening} />
           <source media={TALL} srcSet={stills.tall.day} />
-          <source media={DARK} srcSet={stills.wide.evening} />
+          <source data-evening="" suppressHydrationWarning media={eveningMedia(choice)} srcSet={stills.wide.evening} />
           <img className={styles.picture} src={stills.wide.day} fetchPriority="high" alt="The Studia Medio studio: a desk with a computer, a notebook on a round table, a white shelf, a record player and a projector." />
         </picture>
 
@@ -126,7 +128,7 @@ export default function StudioRoom({ onPlain, on3D }: { onPlain: () => void; on3
 
       {near && (
         <picture key={near} className={styles.closeUp} data-on={!!push && nearLoaded === near} style={{ '--focus-x': percent(closeUpFocus(near)) } as CSSProperties}>
-          <source media={DARK} srcSet={closeUp(near, 'evening')} />
+          <source media={eveningMedia(choice)} srcSet={closeUp(near, 'evening')} />
           <img src={closeUp(near, 'day')} alt="" onLoad={() => setNearLoaded(near)} />
         </picture>
       )}
@@ -136,11 +138,11 @@ export default function StudioRoom({ onPlain, on3D }: { onPlain: () => void; on3
         <p>Between ideas and form</p>
       </div>
 
-      {/* The 3D room's own bar. Without the 3D room running it is the six names and the plain-site button. */}
+      {/* The 3D room's own bar. Without the 3D room running it is the six names and the light and the view. */}
       <div className={`${bar.root} ${styles.bar}`}>
         <TopBar
           nav={names} sections={hotspots} onName={open} onNameFocus={() => {}} isHere={() => false} covered={!!push}
-          live={false} ready={false} light="day" onLight={() => {}} away={false} onBack={() => {}}
+          live={false} lights light={light} onLight={chooseLight} away={false} onBack={() => {}}
           other={on3D && { label: 'Turn the 3D room on', onChoose: on3D }}
           onLeave={(e, href) => { if (modified(e) || href !== PLAIN_SITE) return; e.preventDefault(); onPlain(); }}
         />

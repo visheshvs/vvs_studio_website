@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
-// 'studio' is the 2D room, 'menu' the plain site.
+// 'studio' is the 2D room, 'menu' the plain view.
 export type ViewMode = 'studio' | 'menu';
 
 export const STORAGE_KEY = 'studio-view-mode';
 
-// The published page is the room. For a visitor who last chose the plain site, or whose address
+// The published page is the room. For a visitor who last chose the plain view, or whose address
 // asks for it, this runs before the first paint and hides the room until the page's own code has
-// put the plain site in its place (for four seconds at most, in case that code never comes).
+// put the plain view in its place (for four seconds at most, in case that code never comes).
 export const hideRoomForPlainSite = `{
   let asked = new URLSearchParams(location.search).get('view'), kept = null;
   try { kept = localStorage.getItem('${STORAGE_KEY}'); } catch {}
@@ -20,12 +20,24 @@ export const hideRoomForPlainSite = `{
   }
 }`;
 
+// The kept view, for pages other than the home page.
+const VIEW_CHANGED = 'studio-view';
+export const plainKept = () => { try { return localStorage.getItem(STORAGE_KEY) === 'menu'; } catch { return false; } };
+export function keepView(mode: ViewMode) {
+  try { localStorage.setItem(STORAGE_KEY, mode); } catch { /* it is only not remembered */ }
+  window.dispatchEvent(new Event(VIEW_CHANGED));
+}
+export function onViewChange(tell: () => void) {
+  window.addEventListener(VIEW_CHANGED, tell);
+  return () => window.removeEventListener(VIEW_CHANGED, tell);
+}
+
 export function useViewMode() {
   const [viewMode, setMode] = useState<ViewMode>('studio');
 
   const setViewMode = useCallback((mode: ViewMode) => {
     setMode(mode);
-    try { localStorage.setItem(STORAGE_KEY, mode); } catch { /* it is only not remembered */ }
+    keepView(mode);
   }, []);
 
   // Before the browser paints. The address (/?view=plain, /?view=room) comes first and is
