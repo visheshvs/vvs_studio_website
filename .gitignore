@@ -42,3 +42,6 @@ next-env.d.ts
 
 # photos for the 3D room: originals and web copies stay on this Mac (lib/roomPictureStore.ts)
 /room-pictures/
+
+# Vishesh's recordings, until they are uploaded (lib/musicStore.ts)
+/studio-music/

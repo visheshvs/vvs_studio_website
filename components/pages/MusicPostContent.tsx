@@ -4,6 +4,7 @@ import { MDXRemote } from 'next-mdx-remote/rsc';
 import type { ComponentProps } from 'react';
 import type { MusicPost } from '@/types/music';
 import Sheet from './Sheet';
+import Tracks from './Tracks';
 import styles from './pages.module.css';
 
 const components = { a: (props: ComponentProps<'a'>) => <a {...props} target="_blank" rel="noopener noreferrer" /> };
@@ -18,6 +19,7 @@ export default function MusicPostContent({ post, page }: { post: MusicPost; page
           ))}
         </div>
       )}
+      {post.slug === 'dj-sets' && <Tracks />}
       <div className={post.contentRight ? styles.post : `${styles.post} ${styles.single}`}>
         <div className={styles.text}><MDXRemote source={post.content} components={components} /></div>
         {post.contentRight && <div className={styles.text}><MDXRemote source={post.contentRight} components={components} /></div>}

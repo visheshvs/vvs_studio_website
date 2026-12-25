@@ -13,8 +13,8 @@ function settings() {
 export const r2Ready = () => settings() !== null;
 
 export const putPrivate = (objectKey: string, body: Buffer) => send('PUT', 'private', objectKey, body);
-export const putPublic = (objectKey: string, body: Buffer) =>
-  send('PUT', 'public', objectKey, body, { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=31536000' });
+export const putPublic = (objectKey: string, body: Buffer, type = 'image/jpeg') =>
+  send('PUT', 'public', objectKey, body, { 'content-type': type, 'cache-control': 'public, max-age=31536000' });
 export const deletePublic = (objectKey: string) => send('DELETE', 'public', objectKey, Buffer.alloc(0));
 
 async function send(method: 'PUT' | 'DELETE', bucket: 'private' | 'public', objectKey: string, body: Buffer, headers: Record<string, string> = {}): Promise<void> {

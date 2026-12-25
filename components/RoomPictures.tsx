@@ -1,5 +1,5 @@
 'use client';
-// The local page /pictures (app/pictures): one card for each place in the 3D room that takes a photo.
+// The Designer's pictures page (app/designer/pictures): one card for each place in the 3D room that takes a photo.
 // Drop a photo on it or choose one; click the picture to say which part to keep in sight.
 import { useState, type DragEvent, type MouseEvent } from 'react';
 import { webCopy } from '@/components/photobook/webCopy';
@@ -24,7 +24,7 @@ function Card({ slot, photo, onFile, onPoint, onEmpty }: { slot: Slot; photo?: K
             <img src={`${URL}/files/${photo.file}`} alt={slot.name} onLoad={(e) => setSize([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])} />
             {crop && size && slot.kind === 'photo' && <i style={{ left: `${crop[0] / size[0] * 100}%`, top: `${crop[1] / size[1] * 100}%`, width: `${crop[2] / size[0] * 100}%`, height: `${crop[3] / size[1] * 100}%` }} />}
           </button>
-        ) : <span className={styles.empty} style={{ aspectRatio: slot.ratio }}>Drop a photo here</span>}
+        ) : <span className={styles.empty} style={{ aspectRatio: slot.ratio, width: `min(100%, ${15 * slot.ratio}rem)` }}>Drop a photo here</span>}
       </div>
       <div className={styles.row}>
         <label>{photo ? 'Choose another' : 'Choose a photo'}<input type="file" accept="image/*" onChange={(e) => { const file = e.target.files?.[0]; if (file) onFile(file); e.target.value = ''; }} /></label>
@@ -71,6 +71,7 @@ export default function RoomPictures({ start, online }: { start: Kept; online: b
         <h1>Pictures for the room</h1>
         <p>Only on this Mac. The originals are kept in the folder room-pictures, as they are. The room uses smaller copies, without the camera&apos;s data or the place.</p>
         <div className={styles.row}>
+          <a href="/designer">Designer</a>
           <a href="/" target="_blank">Look at the room</a>
           <button type="button" disabled={busy || !online} onClick={publish}>Upload to Cloudflare</button>
           <span role="status">{note || (online ? '' : 'Uploading is off: this copy of the site has no Cloudflare keys.')}</span>

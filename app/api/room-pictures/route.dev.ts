@@ -1,7 +1,7 @@
 import { refuseOutsiders } from '@/lib/photobook/guard';
 import { emptySlot, keepPhoto, publishPhotos, setPoint } from '@/lib/roomPictureStore';
 
-// The local page /pictures: POST takes a photo in, PATCH sets the point to keep in sight, DELETE
+// The Designer's pictures page: POST takes a photo in, PATCH sets the point to keep in sight, DELETE
 // empties a place, PUT publishes.
 const answer = async (request: Request, work: () => Promise<unknown>) => {
   const refused = refuseOutsiders(request);

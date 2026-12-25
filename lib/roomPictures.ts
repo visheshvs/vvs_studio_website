@@ -1,6 +1,6 @@
 // Vishesh's own photos in the 3D room: which places take one, and the sums to fit it. Plain
 // functions and one table, used by the room, by the computer's desktop and by the local page
-// /pictures that takes the photos in (app/pictures).
+// /designer/pictures that takes the photos in.
 
 export type At = [number, number];                 // the point of the photo to keep in the middle, 0 to 1 each way
 export type RoomPhoto = { src: string; at?: At };
