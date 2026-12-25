@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { spineWidth, type Photobook } from '@/lib/photobook/model';
+import { Motif } from '@/components/Motif';
+import sheet from '@/components/pages/pages.module.css';
 import { PageView, SpineView } from './PageView';
 import styles from './shelf.module.css';
 
@@ -9,13 +11,17 @@ const HEIGHT = 17; // rem, for the tallest shape
 
 export default function Shelf({ items }: { items: ShelfItem[] }) {
   return (
-    <main className={styles.room}>
-      <img className={styles.backdrop} src="https://media.visheshvs.com/site/backgrounds/photobooks.jpg" alt="" />
-      <Link href="/" className={styles.back}>← Step Back</Link>
-      <header className={styles.head}>
-        <h1>Photobooks</h1>
-        <p>Visual stories, bound and preserved.</p>
+    <div className={sheet.sheet}>
+      <header className={sheet.band}>
+        <div className={sheet.bandIn}>
+          <div className={sheet.words}>
+            <h1>Photobooks</h1>
+            <p>Visual stories, bound and preserved.</p>
+          </div>
+          <Motif of="photobooks" className={sheet.object} />
+        </div>
       </header>
+      <div className={sheet.body}>
       <ul className={styles.shelf}>
         {items.map(({ book, draft, photoBase }) => {
           const ratio = book.shape.w / book.shape.h;
@@ -45,6 +51,7 @@ export default function Shelf({ items }: { items: ShelfItem[] }) {
           );
         })}
       </ul>
-    </main>
+      </div>
+    </div>
   );
 }

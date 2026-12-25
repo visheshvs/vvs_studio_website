@@ -1,0 +1,12 @@
+/* The page that is not there: a painting in a walnut frame on the studio's wall. */
+.wall { position: relative; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.75rem; padding: 6rem 1.25rem 4rem; background: linear-gradient(180deg, var(--wall) 0 calc(100% - 5.500rem), var(--raised) calc(100% - 5.500rem) calc(100% - 1.250rem), var(--walnut) calc(100% - 1.250rem)); }
+.frame { width: min(100%, 40rem); box-sizing: border-box; padding: 14px; background: var(--grain); background-color: var(--walnut); box-shadow: inset 0 0 0 1px rgba(255, 214, 160, 0.2), 0 2px 3px rgba(30, 14, 4, 0.4), 0 22px 34px -6px rgba(30, 14, 4, 0.42); }
+.canvas { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; aspect-ratio: 5 / 3; padding: 1.5rem; box-sizing: border-box; color: var(--walnut-dark); background: #e9d9b4; box-shadow: inset 0 0 0 2px var(--brass), inset 0 6px 14px rgba(30, 14, 4, 0.22); }
+.canvas .code { margin: 0; font: 500 clamp(2rem, 8vw, 3rem)/1 ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace; letter-spacing: 0.04em; }
+.code span { color: var(--rust); }
+.canvas p { margin: 0; font-size: clamp(1.125rem, 4.500vw, 1.75rem); line-height: 1.6; text-align: center; }
+.back, .home { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.9rem; padding: 0 1.25rem; box-sizing: border-box; color: var(--cream); background: var(--grain); border: 1.5px solid var(--brass); border-radius: 999px; box-shadow: var(--bevel); font: 500 0.9375rem/1.2 var(--font-lora), Georgia, serif; text-decoration: none; }
+.back { position: absolute; left: 1rem; top: 0.75rem; }
+:is(.back, .home):hover { filter: brightness(1.18); }
+:is(.back, .home):focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
+@media (prefers-color-scheme: dark) { .canvas { background: #cdbb92; } }

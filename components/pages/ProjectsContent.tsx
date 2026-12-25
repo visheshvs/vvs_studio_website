@@ -1,21 +1,24 @@
-// The Projects page without its background and Step Back button: the page itself wraps
+// The Projects page without its top bar: the page itself wraps
 // it, and the 3D room (components/room3d) shows the same thing over the room.
 import ProjectCard from '@/components/ProjectCard';
+import { Motif } from '@/components/Motif';
 import { nexportify } from '@/lib/projects';
+import styles from './pages.module.css';
 
 export default function ProjectsContent() {
   return (
-    <div className="w-full max-w-3xl">
-      <div className="mb-8 text-center animate-fade-in">
-        <h1 className="text-4xl md:text-5xl text-white font-serif font-normal mb-3 drop-shadow-lg">
-          Projects
-        </h1>
-        <p className="text-white/80 font-serif text-sm md:text-base drop-shadow-md">
-          Things I've built and experiments along the way
-        </p>
-      </div>
+    <div className={styles.sheet} data-sheet data-tint="projects">
+      <header className={styles.band}>
+        <div className={styles.bandIn}>
+          <div className={styles.words}>
+            <h1>Projects</h1>
+            <p>Things I've built and experiments along the way</p>
+          </div>
+          <Motif of="projects" className={styles.object} />
+        </div>
+      </header>
 
-      <div className="space-y-6 animate-fade-in" style={{ animationDelay: '200ms' }}>
+      <div className={styles.body}>
         <ProjectCard
           title="ConTech Landscape"
           description="An open, weekly-updated directory of technology companies across the AECO ecosystem (architecture, engineering, construction and operations), covering construction and property tech companies (with a focus on North America). Browse companies by category, customer and project phase, from design and preconstruction to field operations, supply chain and smart buildings."
@@ -34,10 +37,8 @@ export default function ProjectsContent() {
         />
 
         {/* Placeholder for future projects */}
-        <div className="paper-texture bg-[#f4f1ea]/60 p-8 rounded-lg border-2 border-dashed border-stone-400/50 text-center">
-          <p className="text-stone-600 font-serif italic">
-            More projects coming soon...
-          </p>
+        <div className={styles.row}>
+          <p className={styles.more}>More projects coming soon...</p>
         </div>
       </div>
     </div>

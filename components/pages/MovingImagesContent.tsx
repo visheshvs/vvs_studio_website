@@ -1,59 +1,41 @@
-// The Moving Images page without its background and Step Back button: the page itself wraps
+// The Moving Images page without its top bar: the page itself wraps
 // it, and the 3D room (components/room3d) shows the same thing over the room.
+import { Motif } from '@/components/Motif';
 import { videos } from '@/lib/movingImages';
+import styles from './pages.module.css';
 
 export default function MovingImagesContent() {
   return (
-    <div className="w-full max-w-6xl">
-      <div className="mb-12 text-center animate-fade-in">
-        <h1 className="text-4xl md:text-5xl text-white font-serif font-normal mb-4 drop-shadow-lg">
-          Moving Images
-        </h1>
-        <p className="text-white/90 font-serif text-base md:text-lg drop-shadow-md max-w-3xl mx-auto">
-          Various videos I have worked on over the years in various roles from DoP, Camera Person, and Editor. 
-          Most public work has been in music videos, engrossing 100 million+ views on YouTube.
-        </p>
-      </div>
+    <div className={styles.sheet} data-sheet data-tint="moving">
+      <header className={styles.band}>
+        <div className={styles.bandIn}>
+          <div className={styles.words}>
+            <h1>Moving Images</h1>
+            <p>
+              Various videos I have worked on over the years in various roles from DoP, Camera Person, and Editor.
+              Most public work has been in music videos, engrossing 100 million+ views on YouTube.
+            </p>
+          </div>
+          <Motif of="moving" className={styles.object} />
+        </div>
+      </header>
 
-      {/* Published Work Section */}
-      <div className="animate-fade-in" style={{ animationDelay: '200ms' }}>
-        <h2 className="text-3xl md:text-4xl text-white font-serif font-normal mb-8 text-center drop-shadow-lg">
-          Published Work
-        </h2>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {videos.map((video, index) => (
-            <div
-              key={index}
-              className="paper-texture bg-white/95 rounded-lg overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
-              style={{
-                animationDelay: `${(index + 1) * 100}ms`,
-              }}
-            >
-              {/* Video Embed */}
-              <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
+      <div className={styles.body}>
+        <h2>Published Work</h2>
+        <div className={styles.films}>
+          {videos.map((video) => (
+            <div key={video.embedUrl}>
+              <div className={styles.screen}>
                 <iframe
                   src={video.embedUrl}
                   title={video.title}
-                  frameBorder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   referrerPolicy="strict-origin-when-cross-origin"
                   allowFullScreen
-                  className="absolute top-0 left-0 w-full h-full"
                 />
               </div>
-
-              {/* Video Info */}
-              <div className="p-6">
-                <h3 className="text-xl font-serif text-stone-900 mb-2">
-                  {video.title}
-                </h3>
-                {video.description && (
-                  <p className="text-stone-600 text-sm">
-                    {video.description}
-                  </p>
-                )}
-              </div>
+              <h3>{video.title}</h3>
+              {video.description && <p>{video.description}</p>}
             </div>
           ))}
         </div>

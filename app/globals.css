@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './tokens.css';
 @config '../tailwind.config.ts';
 
 @theme inline {
@@ -26,15 +27,8 @@
 }
 
 :root {
-  --background: #fafaf9;
-  --foreground: #1c1917;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #1c1917;
-    --foreground: #fafaf9;
-  }
+  --background: var(--surface);
+  --foreground: var(--text);
 }
 
 body {
@@ -85,82 +79,6 @@ body {
   height: 100dvh; /* Dynamic viewport height - adjusts as browser UI shows/hides */
 }
 
-/* Prose customization for journal entries */
-.prose {
-  @apply text-stone-700;
-}
-
-.prose h1,
-.prose h2,
-.prose h3 {
-  @apply font-serif font-normal text-stone-900;
-}
-
-.prose strong {
-  @apply font-semibold text-stone-900;
-}
-
-.prose a {
-  @apply text-stone-900 underline decoration-stone-400 hover:decoration-stone-900 transition-colors;
-}
-
-.prose code {
-  @apply text-stone-900 bg-stone-100 px-1 py-0.5 rounded-sm text-sm;
-}
-
-.prose blockquote {
-  @apply border-l-4 border-stone-300 italic text-stone-600;
-}
-
-.prose img {
-  @apply rounded-xs;
-}
-
-.prose hr {
-  @apply border-stone-300 my-12;
-}
-
-/* Paper stays light in dark mode, so its text keeps the light-mode colour */
-.paper-texture,
-.journal-page {
-  color: #1c1917;
-}
-
-/* Paper texture effect */
-.paper-texture {
-  background-image: 
-    repeating-linear-gradient(
-      0deg,
-      rgba(0, 0, 0, 0.03) 0px,
-      transparent 1px,
-      transparent 2px,
-      rgba(0, 0, 0, 0.03) 3px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.03) 0px,
-      transparent 1px,
-      transparent 2px,
-      rgba(0, 0, 0, 0.03) 3px
-    ),
-    repeating-linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.03) 0px,
-      transparent 1px,
-      transparent 2px,
-      rgba(0, 0, 0, 0.03) 3px
-    ),
-    repeating-linear-gradient(
-      270deg,
-      rgba(0, 0, 0, 0.03) 0px,
-      transparent 1px,
-      transparent 2px,
-      rgba(0, 0, 0, 0.03) 3px
-    );
-  background-size: 3px 3px, 3px 3px, 3px 3px, 3px 3px;
-  background-position: 0px 0px, 0px 0px, 0px 0px, 0px 0px;
-}
-
 /* Fade in animation */
 @keyframes fadeIn {
   from {
@@ -176,6 +94,10 @@ body {
 .animate-fade-in {
   animation: fadeIn 0.6s ease-out forwards;
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in { animation: none; opacity: 1; }
 }
 
 /* Flip animation for view switcher */
@@ -201,124 +123,6 @@ body {
   animation: fadeIn 0.6s ease-out forwards;
   opacity: 0;
 }
-
-/* Journal page styles with book-like appearance */
-.journal-page {
-  background: linear-gradient(to right, 
-    #f4f1ea 0%, 
-    #f8f6f0 5%, 
-    #faf9f5 50%, 
-    #f8f6f0 95%, 
-    #f4f1ea 100%
-  );
-  box-shadow: 
-    inset -5px 0 10px -5px rgba(0, 0, 0, 0.1),
-    inset 5px 0 10px -5px rgba(0, 0, 0, 0.1);
-}
-
-.journal-binding {
-  background: linear-gradient(to right,
-    rgba(0, 0, 0, 0.1) 0%,
-    rgba(0, 0, 0, 0.05) 50%,
-    rgba(0, 0, 0, 0.1) 100%
-  );
-}
-
-.journal-spread {
-  perspective: 1500px;
-}
-
-.journal-page-left {
-  transform-origin: right center;
-  box-shadow: 
-    5px 0 15px -5px rgba(0, 0, 0, 0.2),
-    inset -5px 0 10px -5px rgba(0, 0, 0, 0.1);
-}
-
-.journal-page-right {
-  transform-origin: left center;
-  box-shadow: 
-    -5px 0 15px -5px rgba(0, 0, 0, 0.2),
-    inset 5px 0 10px -5px rgba(0, 0, 0, 0.1);
-}
-
-/* 404 — flat paper sheet, Magritte "Treachery of Images" palette */
-.not-found-paper {
-  position: relative;
-  aspect-ratio: 5 / 3;
-  width: 100%;
-  transform: rotate(-1.25deg);
-  background-color: #f2ede4;
-  border-radius: 1px;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.6) inset,
-    0 -1px 0 rgba(0, 0, 0, 0.04) inset,
-    0 6px 20px rgba(0, 0, 0, 0.14),
-    0 20px 48px rgba(0, 0, 0, 0.18);
-}
-
-.not-found-paper::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background:
-    radial-gradient(ellipse 70% 45% at 35% 18%, rgba(0, 0, 0, 0.035) 0%, transparent 70%),
-    radial-gradient(ellipse 55% 40% at 72% 28%, rgba(0, 0, 0, 0.03) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 35% at 48% 55%, rgba(255, 255, 255, 0.25) 0%, transparent 60%),
-    radial-gradient(ellipse 40% 30% at 18% 68%, rgba(0, 0, 0, 0.025) 0%, transparent 55%);
-  pointer-events: none;
-}
-
-.not-found-paper::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background:
-    repeating-linear-gradient(
-      118deg,
-      transparent 0px,
-      transparent 28px,
-      rgba(0, 0, 0, 0.012) 28px,
-      rgba(0, 0, 0, 0.012) 29px
-    );
-  pointer-events: none;
-}
-
-.not-found-paper-inner {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  height: 100%;
-  padding: 2rem 3rem;
-}
-
-.not-found-code {
-  font-family: ui-monospace, 'Cascadia Code', 'Consolas', 'Courier New', monospace;
-  font-size: clamp(1.75rem, 5vw, 2.5rem);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: #1e293b;
-  line-height: 1;
-}
-
-.not-found-code-bracket {
-  color: #64748b;
-}
-
-.not-found-magritte-text {
-  color: #1a1612;
-  font-size: clamp(1.25rem, 4.5vw, 1.65rem);
-  line-height: 1.5;
-  text-align: center;
-  margin: 0;
-}
-
 
 /* The dip to dark between the studio room and a page (components/RoomVeil.tsx) */
 .room-veil {

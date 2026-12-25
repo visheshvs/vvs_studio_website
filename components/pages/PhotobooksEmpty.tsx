@@ -1,20 +1,21 @@
-// What the Photobooks page says while there is no book to show. The 3D room shows the same card.
+// What the Photobooks page says while there is no book to show. The 3D room shows the same sheet.
+import { Motif } from '@/components/Motif';
+import styles from './pages.module.css';
 
 export default function PhotobooksEmpty() {
   return (
-    <div className="w-full max-w-2xl">
-      <div className="paper-texture bg-[#f4f1ea] p-12 md:p-16 rounded-lg shadow-2xl text-center animate-fade-in">
-        <h1 className="text-4xl md:text-5xl lg:text-6xl text-stone-900 font-serif font-normal mb-6 max-md:leading-tight">
-          Photobooks
-        </h1>
-        <p className="text-lg md:text-xl text-stone-700 font-serif italic">
-          Coming Soon
-        </p>
-        <div className="mt-8 text-stone-600 font-serif text-sm md:text-base">
-          <p>
-            A curated collection of visual stories and memories, bound and preserved.
-          </p>
+    <div className={styles.sheet} data-sheet data-tint="photobooks">
+      <header className={styles.band}>
+        <div className={styles.bandIn}>
+          <div className={styles.words}>
+            <h1>Photobooks</h1>
+            <p>Coming Soon</p>
+          </div>
+          <Motif of="photobooks" className={styles.object} />
         </div>
+      </header>
+      <div className={styles.body}>
+        <p>A curated collection of visual stories and memories, bound and preserved.</p>
       </div>
     </div>
   );

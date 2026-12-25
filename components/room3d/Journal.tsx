@@ -117,7 +117,7 @@ export default function Journal({ open, items, pages, calm, onEntry, onReturn, o
     const entry = at.slug ? items.find((item) => item.slug === at.slug) : undefined;
     return (
       <div className={styles.spread} data-kind={entry ? 'entry' : 'list'}>
-        <div className={styles.left} /><div className={styles.right} />
+        <div className={`${styles.left} ${styles.dots}`} /><div className={`${styles.right} ${styles.dots}`} />
         {entry ? (
           <>
             <div className={styles.window}>
@@ -145,7 +145,7 @@ export default function Journal({ open, items, pages, calm, onEntry, onReturn, o
   const half = (at: View, side: 'left' | 'right', more = '') => <div className={`${styles.half} ${more}`} data-side={side}>{spread(at)}</div>;
 
   return (
-    <div ref={root} className={styles.book}>
+    <div ref={root} className={`${styles.book} ${styles.ink}`}>
       {turn ? (
         // The leaf in the air has the page being left on one face and the page being reached on the other.
         <div className={styles.turning} data-forward={turn.forward} aria-hidden="true" inert>

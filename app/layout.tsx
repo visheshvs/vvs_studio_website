@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Lora, Inter } from 'next/font/google';
+import { Lora, Inter, Mansalva } from 'next/font/google';
 import { Analytics } from '@/components/Analytics';
 import RoomVeil from '@/components/RoomVeil';
 import "./globals.css";
-import "./dark.css";
 
 const lora = Lora({
   subsets: ['latin'],
@@ -14,6 +13,14 @@ const lora = Lora({
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',
+  display: 'swap',
+});
+
+// The journal's handwriting: its headings, dates and short notes, never long text.
+const mansalva = Mansalva({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-mansalva',
   display: 'swap',
 });
 
@@ -31,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${lora.variable} ${inter.variable}`}>
+    <html lang="en" className={`${lora.variable} ${inter.variable} ${mansalva.variable}`}>
       <body className="antialiased">
         {children}
         <RoomVeil />

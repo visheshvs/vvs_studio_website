@@ -47,13 +47,13 @@ export default function CardPage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-stone-100 to-stone-200 dark:from-stone-900 dark:to-stone-950 flex items-center justify-center py-10 px-4">
+    <main className="min-h-screen bg-(--wall) flex items-center justify-center py-10 px-4">
       <div className="w-full max-w-sm animate-fade-in">
         {/* Back link */}
         <div className="mb-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200 text-sm transition-colors no-underline"
+            className="inline-flex items-center gap-2 text-(--text-soft) hover:text-(--text) text-sm transition-colors no-underline"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -63,19 +63,14 @@ export default function CardPage() {
         </div>
 
         {/* Card */}
-        <div className="bg-white dark:bg-stone-900 rounded-2xl overflow-hidden shadow-2xl">
+        <div className="bg-(--surface) rounded-2xl overflow-hidden shadow-2xl">
 
           {/* Header */}
           <div className="px-6 pt-10 pb-8 text-center relative overflow-hidden"
-            style={{ background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 25%, #0f3460 55%, #533483 80%, #e94560 100%)' }}
+            style={{ background: 'linear-gradient(to top, var(--brick) 0 8px, var(--mustard) 8px 16px, var(--sofa) 16px)' }}
           >
-            {/* Radial glow */}
-            <div className="absolute inset-0 opacity-30"
-              style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.15) 0%, transparent 70%)' }}
-            />
-
             {/* Profile image */}
-            <div className="relative z-10 mx-auto mb-5 w-40 h-40 rounded-full overflow-hidden border-4 border-white/20 shadow-xl">
+            <div className="relative z-10 mx-auto mb-5 w-40 h-40 rounded-full overflow-hidden border-4 border-(--cream) shadow-xl">
               <Image
                 src="https://media.visheshvs.com/about/headshot.webp"
                 alt="Vishesh Vikram Singh"
@@ -86,7 +81,7 @@ export default function CardPage() {
             </div>
 
             {/* Name */}
-            <h1 className="relative z-10 text-white text-2xl font-serif font-normal tracking-wide mb-0">
+            <h1 className="relative z-10 text-(--cream) text-2xl font-serif font-normal tracking-wide mb-0">
               {contactInfo.name}
             </h1>
           </div>
@@ -96,43 +91,43 @@ export default function CardPage() {
 
             {/* Contact info */}
             <div>
-              <p className="text-xs font-sans font-semibold uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-3 border-b border-stone-100 dark:border-stone-800 pb-2">
+              <p className="text-xs font-sans font-semibold uppercase tracking-widest text-(--text-soft) mb-3 border-b border-(--line) pb-2">
                 Contact
               </p>
               <ul className="space-y-3">
                 <li className="flex items-center gap-3">
-                  <svg className="w-4 h-4 text-stone-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg className="w-4 h-4 text-(--mark) shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                     <polyline points="22,6 12,13 2,6" />
                   </svg>
                   <div className="flex flex-col gap-0.5">
-                    <a href={`mailto:${contactInfo.emailPersonal}`} className="text-stone-700 dark:text-stone-300 text-sm no-underline hover:text-stone-900 dark:hover:text-stone-100 transition-colors font-sans">
+                    <a href={`mailto:${contactInfo.emailPersonal}`} className="text-(--text) text-sm no-underline hover:text-(--mark) transition-colors font-sans">
                       {contactInfo.emailPersonal}
                     </a>
-                    <a href={`mailto:${contactInfo.emailWork}`} className="text-stone-500 dark:text-stone-400 text-sm no-underline hover:text-stone-900 dark:hover:text-stone-100 transition-colors font-sans">
+                    <a href={`mailto:${contactInfo.emailWork}`} className="text-(--text-soft) text-sm no-underline hover:text-(--mark) transition-colors font-sans">
                       {contactInfo.emailWork}
                     </a>
                   </div>
                 </li>
                 <li className="flex items-center gap-3">
-                  <svg className="w-4 h-4 text-stone-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg className="w-4 h-4 text-(--mark) shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                     <circle cx="12" cy="10" r="3" />
                   </svg>
-                  <span className="text-stone-700 dark:text-stone-300 text-sm font-sans">{contactInfo.location}</span>
+                  <span className="text-(--text) text-sm font-sans">{contactInfo.location}</span>
                 </li>
               </ul>
             </div>
 
             {/* Social links */}
             <div>
-              <p className="text-xs font-sans font-semibold uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-3 border-b border-stone-100 dark:border-stone-800 pb-2">
+              <p className="text-xs font-sans font-semibold uppercase tracking-widest text-(--text-soft) mb-3 border-b border-(--line) pb-2">
                 Find Me Online
               </p>
               <div className="flex gap-3 flex-wrap">
                 {/* LinkedIn */}
                 <a href={contactInfo.linkedin} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center justify-center w-9 h-9 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-800 hover:text-white dark:hover:bg-stone-200 dark:hover:text-stone-900 transition-all no-underline"
+                  className="flex items-center justify-center w-9 h-9 rounded-full bg-(--raised) border border-(--line) text-(--text) hover:bg-(--walnut) hover:text-(--cream) transition-all no-underline"
                   title="LinkedIn"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -142,7 +137,7 @@ export default function CardPage() {
 
                 {/* Instagram */}
                 <a href={contactInfo.instagram} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center justify-center w-9 h-9 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-800 hover:text-white dark:hover:bg-stone-200 dark:hover:text-stone-900 transition-all no-underline"
+                  className="flex items-center justify-center w-9 h-9 rounded-full bg-(--raised) border border-(--line) text-(--text) hover:bg-(--walnut) hover:text-(--cream) transition-all no-underline"
                   title="Instagram"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -154,7 +149,7 @@ export default function CardPage() {
 
                 {/* GitHub */}
                 <a href={contactInfo.github} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center justify-center w-9 h-9 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-800 hover:text-white dark:hover:bg-stone-200 dark:hover:text-stone-900 transition-all no-underline"
+                  className="flex items-center justify-center w-9 h-9 rounded-full bg-(--raised) border border-(--line) text-(--text) hover:bg-(--walnut) hover:text-(--cream) transition-all no-underline"
                   title="GitHub"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -164,7 +159,7 @@ export default function CardPage() {
 
                 {/* Substack */}
                 <a href={contactInfo.substack} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center justify-center w-9 h-9 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-800 hover:text-white dark:hover:bg-stone-200 dark:hover:text-stone-900 transition-all no-underline"
+                  className="flex items-center justify-center w-9 h-9 rounded-full bg-(--raised) border border-(--line) text-(--text) hover:bg-(--walnut) hover:text-(--cream) transition-all no-underline"
                   title="Substack"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -180,7 +175,7 @@ export default function CardPage() {
                 href={contactInfo.activeEstimating}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block w-full text-center py-3 px-4 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-xl text-sm font-sans font-semibold no-underline hover:bg-stone-700 dark:hover:bg-stone-300 transition-colors"
+                className="block w-full text-center py-3 px-4 bg-(--walnut) text-(--cream) border border-(--brass) rounded-xl text-sm font-sans font-semibold no-underline hover:bg-(--walnut-dark) transition-colors"
               >
                 Active Estimating
               </a>
@@ -188,7 +183,7 @@ export default function CardPage() {
                 href={contactInfo.studiaMedio}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block w-full text-center py-3 px-4 bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 rounded-xl text-sm font-sans font-semibold no-underline hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
+                className="block w-full text-center py-3 px-4 bg-(--raised) text-(--text) border border-(--line) rounded-xl text-sm font-sans font-semibold no-underline hover:border-(--brass-dark) transition-colors"
               >
                 Visit Studia Medio
               </a>
@@ -196,10 +191,10 @@ export default function CardPage() {
 
             {/* QR code */}
             <div className="flex flex-col items-center pt-2 pb-2">
-              <p className="text-xs font-sans font-semibold uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-4">
+              <p className="text-xs font-sans font-semibold uppercase tracking-widest text-(--text-soft) mb-4">
                 Scan to save contact
               </p>
-              <div className="p-3 bg-white rounded-xl shadow-xs border border-stone-100">
+              <div className="p-3 bg-white rounded-xl shadow-xs border border-(--line)">
                 {vcfContent ? (
                   <QRCodeSVG
                     value={vcfContent}
@@ -215,7 +210,7 @@ export default function CardPage() {
               <button
                 onClick={() => downloadVcf(vcfContent)}
                 disabled={!vcfContent}
-                className="mt-4 px-5 py-2 text-sm font-sans font-medium text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition-colors border-0 cursor-pointer"
+                className="mt-4 px-5 py-2 text-sm font-sans font-medium text-(--text) bg-(--raised) border border-(--line) hover:border-(--brass-dark) rounded-lg transition-colors cursor-pointer"
               >
                 Download Contact (.vcf)
               </button>
@@ -223,8 +218,8 @@ export default function CardPage() {
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-4 bg-stone-50 dark:bg-stone-800/50 border-t border-stone-100 dark:border-stone-800 text-center">
-            <p className="text-xs font-sans text-stone-400 dark:text-stone-500 m-0">Studia Medio — Between ideas and form</p>
+          <div className="px-6 py-4 bg-(--raised) border-t border-(--line) text-center">
+            <p className="text-xs font-sans text-(--text-soft) m-0">Studia Medio — Between ideas and form</p>
           </div>
         </div>
       </div>

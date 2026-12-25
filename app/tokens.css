@@ -1,0 +1,73 @@
+/* The studio's colours, in one place: the pages of the site and everything that lies over the
+   3D room read them from here. (The room itself is painted from PALETTE in
+   components/room3d/scene/room.js; these are the same family.) */
+
+/* Materials. They are the same by day and by evening. */
+:root {
+  --cream: #f4ecd8;        /* paper, and words on dark things */
+  --paper: #f4ecd8;
+  --navy: #1d2440;         /* ink */
+  --rust: #9c2f28;         /* the journal's red */
+  --walnut: #3a2617;
+  --walnut-dark: #2c1c11;
+  --brass: #c39a52;
+  --brass-dark: #8a6a35;
+  --tape: #d9bd85;
+  --sofa: #24376f;
+  --forest: #2f4a38;
+  --mustard: #d9a62e;
+  --brick: #a5402c;
+  --peach: #ffb27a;        /* the sun on the projector's title card */
+  --focus: #f0cf8a;        /* keyboard outline on walnut */
+  --hand: var(--font-mansalva), 'Bradley Hand', cursive;
+
+  /* The walnut plaque with a brass line: the top bar, the way back, the room's buttons. */
+  --grain:
+    repeating-linear-gradient(91deg, rgba(255, 214, 160, 0.035) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(89.4deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 13px),
+    linear-gradient(180deg, #3a2617f2, #2c1c11f2);
+  --bevel: inset 0 0 0 2px rgba(20, 11, 5, 0.55), inset 0 0 0 3px rgba(195, 154, 82, 0.28), 0 4px 14px rgba(20, 11, 5, 0.3);
+}
+
+/* Roles. These change with the light: day here, evening below. */
+:root {
+  --surface: #f4ecd8;      /* a page */
+  --raised: #fbf6e9;       /* a slip of paper on it */
+  --wall: #e3d6bd;         /* the room's wall */
+  --table: #c4813f;        /* the round table the notebook lies on */
+  --sheet: #f4ecd8;        /* the notebook's pages: paper at night too, under a lamp */
+  --text: #2c1c11;
+  --text-soft: #65513f;
+  --line: rgba(138, 106, 53, 0.5);
+  --mark: var(--brick);    /* links and small marks on a page */
+  --accent: var(--brick);  /* a section's own colour, and the words on it */
+  --on-accent: var(--cream);
+}
+[data-tint='about'] { --accent: var(--brick); --mark: var(--brick); }
+[data-tint='projects'] { --accent: var(--sofa); --mark: var(--sofa); }
+[data-tint='journal'] { --accent: var(--table); --mark: var(--rust); }
+[data-tint='photobooks'] { --accent: var(--forest); --mark: var(--forest); }
+[data-tint='music'] { --accent: var(--mustard); --on-accent: var(--walnut-dark); --mark: #7a5310; }
+/* The films are seen in the dark: slate by day, as on the room's wall, and night blue in the evening. */
+[data-tint='moving'] { --accent: #46536f; --surface: #333e57; --raised: #3e4a66; --text: #f4ecd8; --text-soft: #d3cdc0; --line: rgba(244, 236, 216, 0.28); --mark: var(--peach); }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #271b13;
+    --raised: #35261b;
+    --wall: #3b2c2c;
+    --table: #4d2a16;
+    --sheet: #dccfb3;
+    --text: #f1e6d0;
+    --text-soft: #c9b799;
+    --line: rgba(195, 154, 82, 0.42);
+    --mark: #eda184;
+  }
+  [data-tint='about'] { --accent: #7f2f22; --mark: #eda184; }
+  [data-tint='projects'] { --accent: #1b2957; --mark: #a9bbe8; }
+  [data-tint='journal'] { --mark: var(--rust); }
+  [data-tint='photobooks'] { --accent: #21362a; --mark: #a3c4ae; }
+  [data-tint='music'] { --accent: #bd8c26; --mark: #e6bd62; }
+  [data-tint='moving'] { --accent: #0b3560; --surface: #06213d; --raised: #0d2f52; --text: #f1e6d0; --text-soft: #c0c6cc; --line: rgba(195, 154, 82, 0.42); --mark: var(--peach); }
+}
