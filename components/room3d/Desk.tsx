@@ -5,7 +5,8 @@
 // that covers the window, and this one fades in over it (engine.ts sees to both).
 // Everything on it is our own drawing, and everything on it does something. It must not import three.js.
 import { useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
-import { MAIL } from '@/lib/contact';
+import Logo from '@/components/Logo';
+import { MAIL, socials } from '@/lib/contact';
 import { DESKTOP, type DesktopApp } from '@/lib/roomDesktop';
 import { SUBSTACK_URL } from '@/lib/roomJournal';
 import type { DeskWindow } from '@/lib/roomOpen';
@@ -15,7 +16,9 @@ import { closeWin, fitWins, focusWin, frontWin, minimizeWin, moveWin, openWin, t
 import { hotspots } from '@/lib/studioHotspots';
 import type { Light } from './scene/room.js';
 import DeskWindowFrame from './DeskWindow';
-import { AppIcon, MoonIcon, SoundIcon, StudioMark, SunIcon } from './Icons';
+import Bin from './Bin';
+import { AppIcon, MoonIcon, SoundIcon, SunIcon } from './Icons';
+import Screensaver from './Screensaver';
 import styles from './desk.module.css';
 
 export type DeskHandle = { show: (id: WinId) => void };
@@ -127,12 +130,7 @@ export default function Desk({ ref, wallpaper, open, pages, light, onLight, soun
   };
 
   const body = (id: WinId) => {
-    if (id === 'bin') return (
-      <div className={styles.binBody}>
-        <p>Nothing here but old drafts.</p>
-        <div aria-hidden="true">{['a better intro', 'final, v2', 'maybe a zine?'].map((line) => <span key={line}>{line}</span>)}</div>
-      </div>
-    );
+    if (id === 'bin') return <Bin />;
     return (
       <>
         {id === 'projects' && (
@@ -159,6 +157,7 @@ export default function Desk({ ref, wallpaper, open, pages, light, onLight, soun
 
       <Menus
         open={open}
+        onLogo={() => onPlace('')}
         menus={[
           { name: 'Studio', bold: true, items: [{ label: 'About', run: () => show('about') }, { label: 'Projects', run: () => show('projects') }, null, { label: 'Back to the room', hint: 'Esc', run: onLeave }] },
           { name: 'Go', items: PLACES.map((id) => ({ label: id ? hotspots.find((h) => h.id === id)!.label : 'The whole room', run: () => (isWindow(id) ? show(id) : onPlace(id)) })) },
@@ -166,6 +165,7 @@ export default function Desk({ ref, wallpaper, open, pages, light, onLight, soun
             ...wins.map((win) => ({ label: NAMES[win.id], hint: win.state === 'minimized' ? 'in the dock' : win.id === front ? 'in front' : '', run: () => act({ do: 'focus' as const, id: win.id, area }) })),
             ...(wins.length ? [null, { label: 'Close all', run: () => act({ do: 'clear' }) }] : [{ label: 'No windows open', run: null }]),
           ] },
+          { name: 'Socials', items: socials.map(({ label, href }) => ({ label, href })) },
         ]}
         right={(
           <>
@@ -203,6 +203,8 @@ export default function Desk({ ref, wallpaper, open, pages, light, onLight, soun
           <span key={app.id} className={styles.place}>{i === DESKTOP.apps.length - 1 && <i aria-hidden="true" />}{inDock(app)}</span>
         ))}
       </nav>
+
+      <Screensaver open={open} light={light} />
     </div>
   );
 }
@@ -213,10 +215,10 @@ const FileIcon = () => (
 
 // ---- the menu bar ----
 
-type Item = { label: string; hint?: string; run: (() => void) | null } | null; // null is a line
+type Item = { label: string; hint?: string; run: (() => void) | null } | { label: string; href: string } | null; // null is a line
 type Menu = { name: string; bold?: boolean; items: Item[] };
 
-function Menus({ open, menus, right }: { open: boolean; menus: Menu[]; right: ReactNode }) {
+function Menus({ open, onLogo, menus, right }: { open: boolean; onLogo: () => void; menus: Menu[]; right: ReactNode }) {
   const [shown, setShown] = useState<number | null>(null);
   if (shown !== null && !open) setShown(null); // or it would go on taking the room's keys
   const bar = useRef<HTMLElement>(null);
@@ -245,15 +247,15 @@ function Menus({ open, menus, right }: { open: boolean; menus: Menu[]; right: Re
 
   return (
     <header ref={bar} className={styles.menuBar}>
-      <StudioMark />
+      <button type="button" className={styles.logo} aria-label="The whole room" title="The whole room" onClick={onLogo}><Logo size={16} /></button>
       {menus.map((menu, i) => (
         <div key={menu.name} className={styles.menu} data-menu>
           <button type="button" aria-haspopup="menu" aria-expanded={shown === i} data-bold={menu.bold} onClick={() => setShown(shown === i ? null : i)} onPointerEnter={(e) => { if (shown !== null && e.pointerType === 'mouse') setShown(i); }}>{menu.name}</button>
           {shown === i && (
             <div role="menu" aria-label={menu.name} className={styles.menuList}>
-              {menu.items.map((item, k) => (item
-                ? <button key={k} type="button" role="menuitem" disabled={!item.run} onClick={() => { setShown(null); item.run?.(); }}>{item.label}{item.hint && <small>{item.hint}</small>}</button>
-                : <hr key={k} />))}
+              {menu.items.map((item, k) => (!item ? <hr key={k} /> : 'href' in item
+                ? <a key={k} role="menuitem" href={item.href} {...(item.href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })} onClick={() => setShown(null)}>{item.label}</a>
+                : <button key={k} type="button" role="menuitem" disabled={!item.run} onClick={() => { setShown(null); item.run?.(); }}>{item.label}{item.hint && <small>{item.hint}</small>}</button>))}
             </div>
           )}
         </div>

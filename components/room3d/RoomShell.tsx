@@ -17,7 +17,7 @@ import { eveningMedia, lightChoice } from '@/lib/light';
 import { DESKTOP } from '@/lib/roomDesktop';
 import { HomeRoom } from '@/lib/homeRoom';
 import { canRun3D, deviceFacts } from '@/lib/roomSupport';
-import { closeUp, hotspots, PLAIN_SITE, stills, stops, wideView, type Hotspot } from '@/lib/studioHotspots';
+import { closeUp, hotspots, PAGES_SITE, stills, stops, wideView, type Hotspot } from '@/lib/studioHotspots';
 import type { RoomElements, RoomHandle, RoomState } from './engine';
 import type { RoomBook, TargetId } from './scene/room.js';
 import Desk, { type DeskHandle } from './Desk';
@@ -160,7 +160,7 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
     // let the browser open a new tab or window when asked to
     if (modified(e)) return;
     e.preventDefault();
-    if (home && href === PLAIN_SITE) return home.onPlain();
+    if (home && href === PAGES_SITE) return home.onPages();
     leave(href);
   };
 
@@ -198,7 +198,7 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
   const onFail = useCallback((reason: string, error?: unknown) => {
     if (error) console.error('the 3D room stopped (' + reason + ')', error);
     else console.warn('the 3D room stopped (' + reason + '): showing the picture');
-    if (home) home.onFail(); // the plain view takes over
+    if (home) home.onFail(); // the Pages view takes over
     else setMode('failed');
   }, [home]);
   // Something in the room was chosen: clicked at its own stop, or its button pressed.

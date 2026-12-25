@@ -140,7 +140,3 @@ export function AppIcon({ kind }: { kind: AppKind }) {
   );
 }
 
-// The desktop's own mark: the sun on a line from the projector's title card.
-export const StudioMark = () => (
-  <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M5.5 14.5a6.5 6.5 0 0 1 13 0z" fill="#ffb27a" /><path d="M2.5 17.5h19" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-);

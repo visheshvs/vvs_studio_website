@@ -25,6 +25,8 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 import { consoleTop, DECK as DECK_SIZE } from '../../../lib/roomLayout.ts';
 import { dockPlaces, iconBox, ICON_LABEL } from '../../../lib/roomDesktop.ts';
 import { shelfSlots } from '../../../lib/roomBooks.ts';
+import { LEAVES } from '../../../lib/leafLight.ts';
+import { LOGO } from '../../../lib/logo.ts';
 import { coverCrop } from '../../../lib/roomPictures.ts';
 import { paintWallpaper } from '../../../lib/roomWallpaper.ts'; // shared with the page's own desktop
 
@@ -1296,12 +1298,17 @@ function paintDesktop(ctx, W, H, screen) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
   ctx.shadowColor = 'rgba(8, 12, 30, 0.45)'; ctx.shadowBlur = 5;
+  const mark = bar * 0.5;
+  ctx.save();
+  ctx.translate(24, bar * 0.48 - mark / 2); ctx.scale(mark / 861, mark / 861); ctx.translate(-110, -110);
+  ctx.fill(new Path2D(LOGO));
+  ctx.restore();
   ctx.font = `700 ${Math.round(bar * 0.56)}px ${SANS}`;
-  ctx.fillText(screen.menu, 26, bar * 0.52);
-  let mx = 26 + ctx.measureText(screen.menu).width + 30;
+  ctx.fillText(screen.menu, 26 + mark + 14, bar * 0.52);
+  let mx = 26 + mark + 14 + ctx.measureText(screen.menu).width + 30;
   ctx.font = `500 ${Math.round(bar * 0.5)}px ${SANS}`;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
-  for (const name of ['Go', 'Window']) { ctx.fillText(name, mx, bar * 0.52); mx += ctx.measureText(name).width + 26; } // as in Desk.tsx
+  for (const name of ['Go', 'Window', 'Socials']) { ctx.fillText(name, mx, bar * 0.52); mx += ctx.measureText(name).width + 26; } // as in Desk.tsx
   ctx.shadowColor = 'transparent';
 
   // The dock: a slim pane of glass with the small icons in it and a line before the bin.
@@ -4953,38 +4960,7 @@ function buildProjection(parent, picture, projector) {
         uniform vec3 uShade;
         uniform float uCast;
         varying vec2 vUv;
-        float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-        float noise(vec2 p) {
-          vec2 i = floor(p), f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-        }
-        // Gaps between leaves. Each throws a soft round image of the sun, and opens and closes as the
-        // leaves in front of it stir.
-        float gaps(vec2 p, float soft, float speed) {
-          vec2 cell = floor(p), f = fract(p);
-          float light = 0.0;
-          for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-            vec2 g = vec2(float(x), float(y)), id = cell + g;
-            float a = hash(id), b = hash(id + 17.3), c = hash(id + 41.7);
-            vec2 at = g + vec2(a, b) + 0.1 * vec2(sin(uTime * speed + a * 6.28), cos(uTime * speed * 0.8 + b * 6.28));
-            float open = smoothstep(0.25, 0.75, c + 0.22 * sin(uTime * speed * 0.7 + c * 20.0));
-            float size = 0.42 + 0.5 * b;
-            light += open * (1.0 - smoothstep(size * (1.0 - soft), size, length(f - at)));
-          }
-          return light;
-        }
-        float leaves(vec2 uv) {
-          vec2 p = uv * vec2(1.7778, 1.0);
-          // The breeze: slow, never quite regular, and stronger for the twigs further out.
-          vec2 breeze = vec2(sin(uTime * 0.37) + 0.5 * sin(uTime * 0.83 + 1.0), 0.6 * sin(uTime * 0.29 + 2.0)) * 0.016;
-          p = mat2(0.94, 0.34, -0.34, 0.94) * p; // the light comes down at a slant
-          float far = gaps(p * vec2(4.4, 3.2) + breeze * 6.0, 0.95, 0.5);
-          float close = gaps(p * vec2(9.5, 6.4) + breeze * 20.0 + 7.0, 0.8, 0.8);
-          float boughs = smoothstep(0.24, 0.66, noise(p * vec2(3.4, 2.2) + breeze * 5.0 + 11.0) * 0.6 + noise(p * vec2(9.0, 5.0) + breeze * 14.0) * 0.4);
-          float light = (far * 0.36 + close * 0.34) * (0.12 + 1.05 * boughs) + 0.1 * boughs;
-          return 1.0 - exp(-1.5 * light);
-        }
+        ${LEAVES}
         // Out of focus: a smaller copy of the picture (a mip level), taken at five places.
         vec4 soft(sampler2D picture, vec2 uv) {
           if (uBlur < 0.01) return texture2D(picture, uv);
@@ -5974,10 +5950,21 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
 
   // site: the projector's start-up, played on the wall: the lamp warms, a test card shows out
   // of focus, the focus is pulled, the film card takes over and comes up to full brightness.
-  const STARTUP = 2.6;
-  const startup = { t: STARTUP, playing: false, on: false }; // on: a film is showing, or about to
+  const STARTUP = 2.6, SHUTDOWN = 2.3;
+  const startup = { t: STARTUP, playing: false, on: false, off: false }; // on: a film is showing, or about to; off: it is being switched off
   const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  // Switched off: the film slips out of focus, the bare lamp flares for a moment and dies down, and
+  // on the dark wall the leaves come back.
+  function showShutdown() {
+    const t = startup.t - 0.35, s = projection.start; // it waits until the page over it has faded
+    const lamp = ease((t - 0.25) / 0.25), dying = ease((t - 0.6) / 0.6);
+    s.mix = 0; s.blur = 5 * ease(t / 0.3); s.white = lamp;
+    s.gain = (1 - 0.35 * ease(t / 0.3) + 0.25 * lamp) * (1 - dying) * (1 + 0.14 * dying * Math.sin(t * 63));
+    s.rest = ease((t - 1.15) / 0.8);
+    projection.refresh();
+  }
   function showStartup() {
+    if (startup.off) return showShutdown();
     const t = startup.t, s = projection.start;
     // The leaves give way to the lamp in the first moments, and are back once the film is over.
     s.rest = !startup.on ? 1 : 1 - ease(t / 0.6);
@@ -6000,12 +5987,17 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     seconds: STARTUP,
     play() {
       if (still) { projector.skip(); return; }
-      startup.t = 0; startup.playing = true; startup.on = true; showStartup();
+      startup.t = 0; startup.playing = true; startup.on = true; startup.off = false; showStartup();
       if (onChange) onChange();
     },
-    skip(on = true) { startup.t = STARTUP; startup.playing = false; startup.on = on; showStartup(); if (onChange) onChange(); },
+    skip(on = true) { startup.t = STARTUP; startup.playing = false; startup.on = on; startup.off = false; showStartup(); if (onChange) onChange(); },
     rest() { projector.skip(false); },
-    progress: () => Math.min(1, startup.t / STARTUP),
+    off() {
+      if (still) { projector.rest(); return; }
+      startup.t = 0; startup.playing = true; startup.off = true; showStartup();
+      if (onChange) onChange();
+    },
+    progress: () => (startup.off ? 0 : Math.min(1, startup.t / STARTUP)),
   };
 
   // The clock shows the real time; for pictures (still) it is always ten past ten.
@@ -6120,9 +6112,11 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
       if (bookState === 'settled') lights.invalidateShadows(); // a book has moved: its shadow with it
       const starting = startup.playing;
       if (starting) {
-        startup.t = Math.min(STARTUP, startup.t + dt);
-        if (startup.t >= STARTUP) startup.playing = false;
-        showStartup();
+        const end = startup.off ? SHUTDOWN : STARTUP;
+        startup.t = Math.min(end, startup.t + dt);
+        if (startup.t < end) showStartup();
+        else if (startup.off) projector.rest();
+        else { startup.playing = false; showStartup(); }
       }
       // The clock is read once a second, not once a frame.
       if (Math.floor(seconds) !== lastSecond) {

@@ -101,7 +101,8 @@ export type Room = {
     seconds: number;            // how long it takes, 2.6
     play: () => void;           // from the beginning (in `still`, straight to the end)
     skip: () => void;           // straight to the end (less motion, still)
-    rest: () => void;           // back to the everyday "switched on, showing film cards" state
+    rest: () => void;           // back to the light through leaves, at once
+    off: () => void;            // the same, by way of the lamp going out (in `still`, at once)
     progress: () => number;     // 0 to 1; 1 once the picture is steady and sharp
   };
 

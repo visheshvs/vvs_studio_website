@@ -28,8 +28,9 @@
   background: var(--glass); backdrop-filter: var(--clear); -webkit-backdrop-filter: var(--clear); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.3), 0 1px 10px rgba(8, 12, 34, 0.18);
   text-shadow: 0 1px 2px rgba(8, 12, 34, 0.45);
 }
-.menuBar > svg { align-self: center; margin-right: 6px; }
 .menuBar button { font: inherit; color: inherit; background: none; border: 0; }
+.menuBar .logo { display: grid; place-items: center; width: 32px; margin: 3px 2px 3px -6px; padding: 0; border-radius: 8px; }
+.menuBar .logo:hover { background: rgba(255, 255, 255, 0.24); }
 .menu { position: relative; display: flex; }
 .menu > button { padding: 0 11px; border-radius: 8px; margin: 3px 0; }
 .menu > button[data-bold='true'] { font-weight: 700; }
@@ -38,8 +39,8 @@
   position: absolute; left: 0; top: calc(100% + 5px); min-width: 210px; padding: 6px; border-radius: 14px; box-sizing: border-box; text-shadow: none; color: #1d2440;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(246, 243, 252, 0.8)); box-shadow: var(--edge), 0 14px 40px rgba(8, 12, 34, 0.4);
 }
-.menuList button { display: flex; justify-content: space-between; align-items: center; gap: 18px; width: 100%; padding: 8px 11px; border-radius: 9px; text-align: left; }
-.menuList button:is(:hover, :focus):not(:disabled) { background: #41609d; color: #fff; outline: none; }
+.menuList :is(button, a) { box-sizing: border-box; color: inherit; text-decoration: none; display: flex; justify-content: space-between; align-items: center; gap: 18px; width: 100%; padding: 8px 11px; border-radius: 9px; text-align: left; }
+.menuList :is(button, a):is(:hover, :focus):not(:disabled) { background: #41609d; color: #fff; outline: none; }
 .menuList button:disabled { opacity: 0.55; }
 .menuList small { font-size: 12px; opacity: 0.7; }
 .menuList hr { margin: 5px 10px; border: 0; border-top: 1px solid rgba(29, 36, 64, 0.16); }
@@ -115,11 +116,27 @@
 .files { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 14px 18px 12px; list-style: none; background: #1b2957; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
 .files button { display: grid; justify-items: center; gap: 7px; width: 136px; padding: 9px 6px 8px; font: 500 13px/1.25 var(--sans); color: #fff; background: none; border: 0; border-radius: 10px; }
 .files button:hover { background: rgba(255, 255, 255, 0.14); }
-.binBody { padding: 26px 24px; text-align: center; }
-.binBody div { display: flex; justify-content: center; gap: 12px; padding-top: 14px; }
-.binBody span { display: grid; place-items: center; width: 104px; height: 92px; padding: 10px; box-sizing: border-box; color: #3a2617; background: linear-gradient(140deg, #fff8e3, #e9dbb5 55%, #f8efd3); font: italic 14px/1.3 var(--font-lora), Georgia, serif; clip-path: polygon(6% 12%, 32% 2%, 58% 9%, 88% 0, 97% 34%, 91% 62%, 100% 90%, 64% 97%, 36% 91%, 5% 100%, 0 58%, 8% 36%); }
-.binBody span:nth-child(2) { transform: rotate(8deg); }
-.binBody span:nth-child(3) { transform: rotate(-7deg); }
+/* The bin's sheets: crumpled in the bin, smoothed out when read. */
+.binBody { min-height: 100%; box-sizing: border-box; padding: 20px 22px 24px; font-family: var(--sans); }
+.binBody > p { margin: 0; font-size: 14px; color: var(--text-soft); }
+.binBody ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 18px 0 0; padding: 0; list-style: none; }
+.binBody li button {
+  display: grid; place-items: center; width: 112px; height: 100px; padding: 14px; box-sizing: border-box; border: 0; color: #3a2617; font: italic 14px/1.3 var(--font-lora), Georgia, serif;
+  background: linear-gradient(140deg, #fff8e3, #e9dbb5 55%, #f8efd3); clip-path: polygon(8% 14%, 30% 4%, 52% 10%, 78% 2%, 96% 20%, 91% 46%, 99% 74%, 80% 96%, 54% 90%, 26% 99%, 5% 82%, 10% 50%); transition: transform 0.2s ease;
+}
+.binBody li:nth-child(even) button { transform: rotate(6deg); }
+.binBody li:nth-child(3n) button { transform: rotate(-7deg); }
+.binBody li button:is(:hover, :focus-visible) { transform: scale(1.08); }
+.sheet { max-width: 24rem; margin: 0 auto; padding: 24px 26px 18px; box-sizing: border-box; color: #3a2617; background: linear-gradient(100deg, #fff8e3 0 31%, #f3e8c9 31.4% 33%, #fbf3dc 34% 64%, #efe2bf 64.3% 66%, #fdf6e1 67%); box-shadow: 0 6px 18px rgba(8, 12, 34, 0.25); transform-origin: 50% 40%; animation: unfold 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.desktop .sheet h3 { margin: 0 0 12px; font: italic 600 20px/1.25 var(--font-lora), Georgia, serif; color: inherit; outline: none; }
+.sheet p { margin: 0 0 8px; font: 400 15.5px/1.5 var(--font-lora), Georgia, serif; }
+.sheet button { min-height: 32px; margin-top: 8px; padding: 0; font: 500 13px/1 var(--sans); color: inherit; background: none; border: 0; text-decoration: underline; text-underline-offset: 0.25em; }
+@keyframes unfold { from { opacity: 0; transform: scale(0.35) rotate(-14deg); } }
+
+/* ---- the screensaver ---- */
+.saver { position: absolute; z-index: 90; inset: 0; background: #7f705e; cursor: none; animation: rise 1.4s ease; }
+.saver[data-light='evening'] { background: #1a1116; }
+.saver canvas { display: block; width: 100%; height: 100%; }
 
 /* ---- narrow windows: each window fills the space, and the dock scrolls sideways ---- */
 .desktop[data-small='true'] {
@@ -128,7 +145,7 @@
   .barRight { gap: 0; }
   .menuBar { padding: 0 5px 0 8px; gap: 0; }
   .menu > button { padding: 0 6px; }
-  .menuBar > svg { display: none; }
+  .menuBar .logo { width: 26px; margin: 3px 0; }
   .barButton { width: 28px; }
   .barRight time { padding: 0 5px; }
   .menuBar .leave { padding: 0 9px; }
@@ -144,4 +161,4 @@
 }
 @media (max-width: 420px) { .menuBar .leave { font-size: 12px; } .menu > button { font-size: 12.5px; } }
 
-@media (prefers-reduced-motion: reduce) { .window, .appPicture, .appName { transition: none !important; animation: none; } .app:is(:hover, :focus-visible) .appPicture { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sheet, .saver { animation: none; } .window, .appPicture, .appName { transition: none !important; animation: none; } .app:is(:hover, :focus-visible) .appPicture { transform: none; } }

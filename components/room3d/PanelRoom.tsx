@@ -3,14 +3,14 @@
 // A live view of the 3D room in the side panel of the site's pages: the camera stands at that
 // section's stop and stays there, things move, and the view leans a little to the mouse. It is
 // laid over the panel's still picture and fades in when its first picture is drawn. Only a device
-// that gets the 3D room on the home page, whose visitor has not chosen the plain view, loads any of
+// that gets the 3D room on the home page, whose visitor has not chosen the Pages view, loads any of
 // this; every other device keeps the picture. A click goes to the room itself, at that stop.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DESKTOP } from '@/lib/roomDesktop';
 import type { RoomContent } from '@/lib/roomContent';
 import { ROUTE, stopIndex } from '@/lib/roomRoute';
 import { lightChoice, onLightChange } from '@/lib/light';
-import { onViewChange, plainKept } from '@/lib/useViewMode';
+import { onViewChange, pagesKept } from '@/lib/useViewMode';
 import { runsRoom } from '@/lib/roomSupport';
 import { CLOSE_UP_RATIO, stills, stops, wideView, type StopId } from '@/lib/studioHotspots';
 import { keep } from '@/components/pages/panelCrop';
@@ -21,7 +21,7 @@ import styles from './panel.module.css';
 export default function PanelRoom({ stop, content, href }: { stop?: StopId; content: RoomContent; href: string }) {
   const mount = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
-  const plain = useSyncExternalStore(onViewChange, plainKept, () => false);
+  const plain = useSyncExternalStore(onViewChange, pagesKept, () => false);
 
   useEffect(() => {
     const box = mount.current;

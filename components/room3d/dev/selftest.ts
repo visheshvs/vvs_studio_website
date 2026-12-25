@@ -56,9 +56,9 @@ export async function run(api: DevApi) {
   say(!document.querySelector('[data-dot], [data-note], [data-stop]'), 'no pulsing dots and no notes');
   const all = [...document.querySelectorAll<HTMLElement>('[data-target]')];
   say(all.length === 8 && all.every((b) => b.tagName === 'BUTTON' && !!b.getAttribute('aria-label')), 'eight things to click, each a real button with a name: ' + all.map((b) => b.getAttribute('aria-label')).join(' / '));
-  const bar = document.getElementById('room-bar')!.getBoundingClientRect(), round = [...document.querySelectorAll<HTMLElement>('#room-bar button')];
+  const bar = document.getElementById('room-bar')!.getBoundingClientRect(), round = [...document.querySelectorAll<HTMLElement>('#room-bar button')].filter((b) => b.getClientRects().length > 0);
   say(bar.top >= 0 && bar.right <= innerWidth && bar.left >= 0 && (innerWidth < 380 || dock.scrollWidth <= dock.clientWidth), 'the bar is inside the window (' + Math.round(bar.left) + ' to ' + Math.round(bar.right) + ' of ' + innerWidth + ') and no name is cut off');
-  say(round.map((b) => b.getAttribute('aria-label')).join() === 'Day,Evening,Computer sounds,Plain view' && round.every((b) => b.getBoundingClientRect().width >= 24 && b.getBoundingClientRect().height >= 24), 'four buttons with names: ' + round.map((b) => b.getAttribute('aria-label')).join(', '));
+  say(round.map((b) => b.getAttribute('aria-label')).join() === 'Studia Medio: the whole room,' + (innerWidth < 900 ? 'Evening light' : 'Day,Evening') + ',Computer sounds,Pages view' && round.every((b) => b.getBoundingClientRect().width >= 24 && b.getBoundingClientRect().height >= 24), 'the bar\'s buttons have names: ' + round.map((b) => b.getAttribute('aria-label')).join(', '));
 
   // 1. The wheel: held at a stop, one stop for one push, never past it.
   const small = wheel(60);
@@ -196,6 +196,10 @@ export async function run(api: DevApi) {
   const menu = desk.querySelector('[role="menu"]');
   document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(200);
   say(!!menu && !desk.querySelector('[role="menu"]') && api.state().open === 'desk', 'Esc with a menu open closes the menu only');
+  [...desk.querySelectorAll<HTMLElement>('[aria-haspopup]')].find((b) => b.textContent === 'Socials')!.click(); await wait(100);
+  const social = [...desk.querySelectorAll<HTMLAnchorElement>('[role="menu"] a')], listBox = desk.querySelector('[role="menu"]')!.getBoundingClientRect();
+  say(social.length >= 5 && social.filter((a) => /^https:/.test(a.href)).every((a) => a.target === '_blank') && listBox.left >= 0 && listBox.right <= innerWidth, 'Socials: ' + social.map((a) => a.textContent).join(', '));
+  document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(200);
   const drawn = api.state().pictures; await wait(1200);
   say(api.state().covered && api.state().pictures === drawn, 'the desktop covers the window: the room is not drawn behind it (' + (api.state().pictures - drawn) + ' in 1.2 s)');
 
@@ -302,17 +306,25 @@ export async function run(api: DevApi) {
   const dimmed = api.state().light;
   await until(() => api.state().zoom === 1, 9000); await wait(300);
   say(dimmed === 'evening' && api.state().covered && !films.hidden && !!films.querySelector('h1, h2') && films.contains(document.activeElement) && location.hash === '#moving-images/screen', 'Enter at the projector: evening, the picture fills the window with Moving Images, ' + location.hash);
+  const wall = (room.scene.getObjectByName('projection') as unknown as { material: { uniforms: Record<string, { value: number }> } }).material.uniforms;
+  let flared = false, wentDark = false;
+  const watching = setInterval(() => { if (wall.uWhite.value > 0.8 && wall.uGain.value > 0.3) flared = true; if (flared && wall.uGain.value < 0.05 && wall.uRest.value < 0.3) wentDark = true; }, 16);
   history.back(); await until(() => api.state().zoom === 0 && api.state().light === lit, 6000);
+  await until(() => wall.uRest.value === 1, 3000); clearInterval(watching);
+  say(flared && wentDark && wall.uRest.value === 1, 'closing it switches the projector off: the lamp flares, the wall goes dark, the leaves come back');
   say(api.state().open === null && api.state().light === lit && films.hidden && atView(5), 'Back: the picture is on the wall again and the light is ' + lit + ' as before');
   key('3'); await until(() => api.state().stop === 2 && atView(2)); await wait(300);
 
-  // 7. The plain-site card.
-  const plain = document.getElementById('room-plain')!;
+  // 7. The Pages view's card.
+  const plain = document.getElementById('room-pages')!;
   plain.click(); await wait(100);
-  const card = document.getElementById('room-plain-card');
-  say(!!card && card.contains(document.activeElement) && card.querySelector('a')!.getAttribute('href') === '/?view=plain', 'the plain-view button opens its card, with a real link to the plain site');
+  const card = document.getElementById('room-pages-card');
+  say(!!card && card.contains(document.activeElement) && card.querySelector('a')!.getAttribute('href') === '/?view=pages', 'the Pages view button opens its card, with a real link to it');
   document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(300);
-  say(!document.getElementById('room-plain-card') && document.activeElement === plain && api.state().stop === 2, 'Esc closes the card only');
+  say(!document.getElementById('room-pages-card') && document.activeElement === plain && api.state().stop === 2, 'Esc closes the card only');
+
+  find('#room-home').click(); await until(() => api.state().stop === 0 && atView(0));
+  say(api.state().stop === 0 && atView(0), 'the mark and the name lead to the wide view');
 
   // 8. The projector at rest: light through leaves, and it moves.
   key('6'); await until(() => api.state().stop === 5 && atView(5));

@@ -655,7 +655,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   function endProjector() {
     if (!projecting) return;
     projecting = false;
-    room.projector.rest();
+    if (calm()) room.projector.rest(); else room.projector.off(); // it goes out as the camera draws back
+    woke();
     if (lightBefore) changeLight(lightBefore, calm());
     lightBefore = null;
   }
