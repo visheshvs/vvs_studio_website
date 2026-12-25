@@ -641,11 +641,10 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // The projector's sequence: the room turns to evening, the start-up plays on the wall, and only
   // then does the camera go in until the picture fills the window. `lightBefore` is the light to
   // go back to: null when the visitor chose the evening, or has touched the light since.
-  let projecting = false, lightBefore: Light | null = null, lightChosen = false;
+  let projecting = false, lightBefore: Light | null = null;
   function stepProjector() {
     if (projecting) return;
     projecting = true;
-    lightChosen = false;
     lightBefore = light === 'evening' ? null : light;
     if (lightBefore) changeLight('evening', calm());
     if (calm()) room.projector.skip(); else room.projector.play();
@@ -1038,9 +1037,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // The visitor's own choice of light: while the projector runs, it is then not put back afterwards.
   function setLight(mode: Light) {
     lightBefore = null;
-    lightChosen = true;
     changeLight(mode);
-    chooseLight(mode); // remembered, and the pages that open over the room follow
+    chooseLight(mode); // for this visit, and the pages that open over the room follow
   }
   function changeLight(mode: Light, instant = false) {
     light = mode;
@@ -1166,8 +1164,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
 
   if (!lightFromAddress) darkQuery.addEventListener('change', (e) => {
     // While the projector runs the room stays dark, and comes back to the new light afterwards.
-    // (Unless the visitor has picked a light meanwhile: that one stays.)
-    if (projecting) { if (!lightChosen) lightBefore = e.matches ? null : 'day'; }
+    if (projecting) { if (light !== 'evening') changeLight('evening'); lightBefore = e.matches ? null : 'day'; }
     else changeLight(e.matches ? 'evening' : 'day');
   }, { signal });
   calmQuery.addEventListener('change', () => { syncCalm(); syncGlow(); cameraMoved = true; }, { signal });

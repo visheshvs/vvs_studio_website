@@ -80,6 +80,7 @@ html.roomPage body { background: #15120f; }
 /* The line that marks where the camera is. It slides from name to name as the room is scrolled. */
 .marker { position: absolute; left: 0; top: 16px; width: 20px; height: 1.5px; background: currentColor; opacity: 0; transform: translateY(calc(var(--here, 0) * 34px)); transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.3s ease; pointer-events: none; }
 .marker[data-on='true'] { opacity: 1; }
+.steps { display: none; } /* only on a narrow window */
 .buttons { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; }
 /* Two choices on one row, a slash between them, the one in use bolder. */
 .pair { display: flex; align-items: center; gap: 6px; font: 400 13px/1 var(--g); }
@@ -129,7 +130,7 @@ html.roomPage body { background: #15120f; }
 .root[data-debug='true'] :is(.readout, .save) { display: block; }
 
 /* Under 900 px: the name and the settings (as small signs) on a strip of glass at the top, the
-   six places on another at the foot, the current one marked with a line above it. */
+   place the camera is at on another at the foot. */
 @media (max-width: 899px) {
   .bar { width: auto; right: 0; bottom: auto; display: block; padding: 0; height: 0; }
   .haze { display: none; }
@@ -146,23 +147,33 @@ html.roomPage body { background: #15120f; }
   .words { display: none; }
   .pair .round { min-width: 42px; }
   .round[aria-pressed='true'], .round[aria-expanded='true'] { background: rgba(244, 244, 241, 0.2); }
-  .names {
-    position: fixed; left: 0; right: 0; bottom: 0; margin: 0; flex-direction: row; align-items: stretch; justify-content: space-between; overflow-x: auto; scrollbar-width: none;
-    padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left)); box-sizing: border-box;
+  /* The places: one name between two arrows, and the whole list above it once the name is tapped. */
+  .steps {
+    position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 64px 1fr 64px; height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box;
     background: var(--glass); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
   }
-  .names::-webkit-scrollbar { display: none; }
-  .names a { height: 50px; padding: 0 5px; font-size: 12.5px; transform: none; opacity: 0.8; box-shadow: inset 0 0 0 transparent; transition: opacity 0.3s ease, box-shadow 0.3s ease; }
-  .names a[aria-current] { transform: none; box-shadow: inset 0 2px 0 currentColor; }
-  .num, .marker { display: none; }
+  .steps button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .steps svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .steps .placeName { min-width: 0; align-content: center; gap: 3px; font: 400 12.5px/1 var(--g); }
+  .placeName b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+  .placeName span { opacity: 0.75; }
+  .root .steps button:focus-visible { outline-offset: -3px; }
+  .names {
+    position: fixed; left: 0; right: 0; bottom: calc(56px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 120px); overflow-y: auto; margin: 0; padding: 8px 0; box-sizing: border-box; align-items: stretch;
+    background: rgba(21, 23, 28, 0.95); border-bottom: 1px solid rgba(244, 244, 241, 0.2);
+    visibility: hidden; opacity: 0; transform: translateY(12px); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
+  }
+  .names[data-open] { visibility: visible; opacity: 1; transform: none; transition: opacity 0.2s ease, transform 0.2s ease; }
+  .names a { flex: none; height: 46px; padding: 0 22px; font-size: 17px; }
+  .names a[aria-current] { transform: none; }
+  .names a[aria-current] .num { opacity: 0.75; }
+  .marker { display: none; }
   .back { left: max(16px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top) + 54px); }
   .back :is(button, a) { text-shadow: 0 1px 5px rgba(0, 0, 0, 0.7); height: 40px; }
   .card { position: fixed; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 56px); bottom: auto; width: auto; max-width: none; }
   .title { bottom: calc(env(safe-area-inset-bottom) + 66px); }
   .hint, .hint[data-home='true'] { bottom: calc(env(safe-area-inset-bottom) + 130px); }
 }
-/* So that all six names fit on a phone. */
-@media (max-width: 430px) { .names a { padding: 0 3.5px; } }
 
 /* One on every object that can be clicked. The page code lays it over the object and shows it
    only while the object can be seen: hidden, it cannot take the keyboard. It has no look of its
@@ -221,5 +232,5 @@ html.roomPage body { background: #15120f; }
 .root[data-still='true'] *, .root[data-calm='true'] :is(.poster, .back, .hint, .names a, .round) { transition: none !important; animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .over { animation: none; }
-  .poster, .back, .hint, .title, .names a, .round { transition: none; }
+  .poster, .back, .hint, .title, .names, .names a, .round { transition: none; }
 }

@@ -17,5 +17,4 @@ export const pictures: Record<string, PictureChoice> = {
   gallery4: { draw: 'sunset' },       // top row, nearest the corner
   gallery5: { draw: 'weave' },        // top row, middle
   gallery6: { draw: 'lino' },         // top row, nearest the projector
-  projection: { draw: 'titleCard' },  // the picture the projector throws on the wall
 };

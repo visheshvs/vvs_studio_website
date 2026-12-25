@@ -51,14 +51,27 @@ export async function run(api: DevApi) {
   if (api.calm()) return runCalm({ api, say, key, flick, at, done: () => console.log('test done (less motion): ' + passed + ' ok, ' + failed + ' failed') });
 
   // 0. What is on the page.
+  const narrow = innerWidth < 900, places = document.querySelector<HTMLElement>('#room-steps [aria-expanded]')!;
+  if (narrow) { places.click(); await wait(400); }
   const links = [...dock.querySelectorAll<HTMLAnchorElement>('a[href]')];
   say(links.length === 6 && links.every((a) => a.tabIndex === 0 && a.getClientRects().length > 0), 'the bar has six real links the Tab key reaches: ' + links.map((a) => a.getAttribute('href')).join(' '));
   say(!document.querySelector('[data-dot], [data-note], [data-stop]'), 'no pulsing dots and no notes');
   const all = [...document.querySelectorAll<HTMLElement>('[data-target]')];
   say(all.length === 8 && all.every((b) => b.tagName === 'BUTTON' && !!b.getAttribute('aria-label')), 'eight things to click, each a real button with a name: ' + all.map((b) => b.getAttribute('aria-label')).join(' / '));
   const bar = document.getElementById('room-bar')!.getBoundingClientRect(), round = [...document.querySelectorAll<HTMLElement>('#room-bar button')].filter((b) => b.getClientRects().length > 0);
-  say(bar.top >= 0 && bar.right <= innerWidth && bar.left >= 0 && (innerWidth < 380 || dock.scrollWidth <= dock.clientWidth), 'the bar is inside the window (' + Math.round(bar.left) + ' to ' + Math.round(bar.right) + ' of ' + innerWidth + ') and no name is cut off');
-  say(round.map((b) => b.getAttribute('aria-label')).join() === 'Studia Medio: the whole room,' + (innerWidth < 900 ? 'Evening light' : 'Day,Evening') + ',Computer sounds,Pages view' && round.every((b) => b.getBoundingClientRect().width >= 24 && b.getBoundingClientRect().height >= 24), 'the bar\'s buttons have names: ' + round.map((b) => b.getAttribute('aria-label')).join(', '));
+  say(bar.top >= 0 && bar.right <= innerWidth && bar.left >= 0 && dock.scrollWidth <= dock.clientWidth, 'the bar is inside the window (' + Math.round(bar.left) + ' to ' + Math.round(bar.right) + ' of ' + innerWidth + ') and no name is cut off');
+  say(round.map((b) => b.getAttribute('aria-label') ?? '').join() === 'Studia Medio: the whole room,' + (narrow ? 'The place before,,The next place,Evening light' : 'Day,Evening') + ',Computer sounds,Pages view' && round.every((b) => b.getBoundingClientRect().width >= 24 && b.getBoundingClientRect().height >= 24), 'the bar\'s buttons have names: ' + round.map((b) => b.getAttribute('aria-label')).join(', '));
+
+  if (narrow) {
+    places.click(); await wait(400);
+    const arrow = (label: string) => document.querySelector<HTMLElement>('#room-steps [aria-label="' + label + '"]')!;
+    const shut = getComputedStyle(dock).visibility === 'hidden', first = places.textContent;
+    arrow('The next place').click(); await until(() => at(1)); const second = places.textContent;
+    arrow('The next place').click(); await wait(200); arrow('The next place').click(); await until(() => api.state().stop === 3 && atView(3)); const third = places.textContent;
+    for (let i = 0; i < 3; i++) { arrow('The place before').click(); await wait(200); } // back the way it came: the next checks count the laps
+    await until(() => at(0));
+    say(shut && first === 'The whole room6 places' && second === 'About and Projects1 and 2 of 6' && third === 'Photobooks4 of 6', 'the strip: ' + [first, second, third].join(' > ') + ', two quick taps go two places on');
+  }
 
   // 1. The wheel: held at a stop, one stop for one push, never past it.
   const small = wheel(60);
@@ -140,7 +153,7 @@ export async function run(api: DevApi) {
   say(api.state().light === 'evening' && document.querySelector('#room-bar [data-light="evening"]')!.getAttribute('aria-pressed') === 'true', 'key E: evening, and the moon is the pressed one');
   document.querySelector<HTMLElement>('#room-bar [data-light="day"]')!.click(); await wait(2500);
   say(api.state().light === 'day', 'the sun button: day');
-  say(document.documentElement.dataset.light === 'day' && localStorage.getItem('studio-light') === 'day', 'the chosen light is remembered, and the pages follow it');
+  say(document.documentElement.dataset.light === 'day' && sessionStorage.getItem('studio-light') === 'day', 'the chosen light holds for this visit, and the pages follow it');
 
   // 4. The things to click. At every stop: the keyboard reaches that stop's own and no other's.
   const own: Record<number, string> = { 1: 'screen', 2: 'notebook', 3: 'photobooks', 4: 'turntable,deck,records,musicBooks', 5: 'projector' };

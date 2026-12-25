@@ -32,7 +32,6 @@ export type RoomWords = {
   substack?: string;
   // The monitor's desktop: the word in its menu bar, and where its icons are and what its dock holds.
   screen?: { menu: string; layout: DesktopLayout | null };
-  projector?: { title: string; line: string };
   // The photobooks on the shelf, newest first (see lib/roomBooks.ts).
   books?: RoomBook[];
   // A book font id (lora, garamond, ...) -> a font family the canvas can use. Without an
@@ -96,7 +95,7 @@ export type Room = {
   // them up straighter; false puts them back.
   setBooksOut: (out: boolean, options?: { instant?: boolean }) => void;
 
-  // The projector's start-up on the wall: lamp warming, a test card, focus, then the film card.
+  // The projector's start-up on the wall: lamp warming, a test card, focus, then bare light.
   projector: {
     seconds: number;            // how long it takes, 2.6
     play: () => void;           // from the beginning (in `still`, straight to the end)

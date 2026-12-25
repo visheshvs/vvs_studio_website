@@ -130,7 +130,6 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
     substack: 'Read on Substack',
     // The monitor's desktop, from the one table of places the page's own desktop will use too.
     screen: { menu: 'Studio', layout: DESKTOP },
-    projector: { title: 'Films', line: 'short films and moving pictures' },
     // The photobooks on the shelf. Development only: ?books=5 stands that many made-up books
     // there, to see how a fuller shelf is laid out.
     books: shownBooks,
@@ -284,12 +283,16 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
     if (e.target.matches(':focus-visible') && handle.current && handle.current.stopNow() !== index) handle.current.goToStop(index);
   };
 
-  // On a very narrow window the names can be wider than the window: keep the marked link in sight.
-  useEffect(() => {
-    const bar = dock.current;
-    const marked = bar?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (bar && marked && bar.scrollWidth > bar.clientWidth + 1) bar.scrollLeft = marked.offsetLeft - (bar.clientWidth - marked.offsetWidth) / 2;
-  }, [room.stop, room.open]);
+  // The arrows on a narrow window. Tapped again on the way, they go on from where it was heading.
+  const heading = useRef({ stop: 0, at: -1e9 });
+  const step = (way: 1 | -1) => {
+    const room3d = handle.current;
+    if (!room3d) return;
+    const now = performance.now(), from = now - heading.current.at < 2600 ? heading.current.stop : Math.max(0, room3d.stopNow());
+    const stop = (from + way + stops.length + 1) % (stops.length + 1);
+    heading.current = { stop, at: now };
+    room3d.goToStop(stop);
+  };
 
   const live3d = mode === 'on';
   // The page open over the room, if one is: a page of the site, or a photobook.
@@ -338,7 +341,7 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
 
       <div className={behind ? styles.aside : undefined} inert={behind}>
       <TopBar
-        nav={dock} sections={hotspots} onName={dockClick} onNameFocus={focusGoes} live={live3d} lights={live3d && room.ready}
+        nav={dock} sections={hotspots} stop={live3d ? room.stop : 0} onStep={step} onName={dockClick} onNameFocus={focusGoes} live={live3d} lights={live3d && room.ready}
         isHere={(s) => live3d && room.stop === stopIndex(s.stop) && (!room.window || room.window === s.id)}
         covered={behind} slim={!!room.open?.startsWith('journal')} light={room.light} onLight={(light) => handle.current?.setLight(light)} away={room.away} onBack={() => handle.current?.goToStop(0)} onLeave={follow}
       >

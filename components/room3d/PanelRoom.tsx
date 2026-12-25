@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DESKTOP } from '@/lib/roomDesktop';
 import type { RoomContent } from '@/lib/roomContent';
 import { ROUTE, stopIndex } from '@/lib/roomRoute';
-import { lightChoice, onLightChange } from '@/lib/light';
+import { DARK, lightChoice, onLightChange } from '@/lib/light';
 import { onViewChange, pagesKept } from '@/lib/useViewMode';
 import { runsRoom } from '@/lib/roomSupport';
 import { CLOSE_UP_RATIO, stills, stops, wideView, type StopId } from '@/lib/studioHotspots';
@@ -49,7 +49,6 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
             entries: content.entries.map(({ date, title, href: to, external }) => ({ date, title, href: to, external })),
             listHeading: 'journal', substack: 'Read on Substack',
             screen: { menu: 'Studio', layout: DESKTOP },
-            projector: { title: 'Films', line: 'short films and moving pictures' },
             books: content.books, pictures: { ...pictures, ...content.photos },
           },
           wideView, stops, route: ROUTE, targets: [],
@@ -58,7 +57,7 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
           onFail: fail,
           dev: false,
         });
-        const unsubscribe = onLightChange(() => { const light = lightChoice(); if (light) room.setLight(light); });
+        const unsubscribe = onLightChange(() => { const light = lightChoice() ?? (window.matchMedia(DARK).matches ? 'evening' : 'day'); room.setLight(light); });
         dispose = () => { unsubscribe(); room.dispose(); };
         if (gone) dispose();
       } catch { box.replaceChildren(); }

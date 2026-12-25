@@ -861,7 +861,6 @@ const EMPTY_CONTENT = {
   listHeading: '',                                // the word above that list
   substack: '',                                   // a small boxed line at the foot of the list
   screen: { menu: '', layout: null },             // layout: the desktop's places (lib/roomDesktop.ts)
-  projector: { title: '', line: '' },             // the film title card on the wall
   books: [],                                      // the photobooks on the shelf (lib/roomBooks.ts)
   fonts: {},                                      // book font id -> a font family the canvas can use
   pictures: {},                                   // see PICTURES below: one entry per picture in the room
@@ -882,7 +881,6 @@ const PICTURES = {
   gallery4: { draw: 'sunset' },
   gallery5: { draw: 'weave' },
   gallery6: { draw: 'lino' },
-  projection: { draw: 'titleCard' },
 };
 
 const HAND = '"Bradley Hand", "Noteworthy", "Marker Felt", cursive';
@@ -1574,31 +1572,8 @@ function paintArt(ctx, kind, seed = 1) {
   tooth();
 }
 
-// The projector's picture: a film title card. `content.projector` gives the words.
-function paintTitleCard(ctx, card) {
-  const W = 1024, H = 576;
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#16324a'); g.addColorStop(1, '#0d1f31');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  // A low sun cut by the horizon, and a thin rule.
-  ctx.fillStyle = '#d9713f';
-  ctx.beginPath(); ctx.arc(W / 2, H * 0.36, 92, Math.PI, 0); ctx.fill();
-  ctx.fillStyle = '#f0e6cf';
-  ctx.fillRect(W * 0.2, H * 0.36 + 10, W * 0.6, 6);
-  const grot = 'Futura, "Avenir Next", "Helvetica Neue", sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `700 118px ${grot}`;
-  const wide = ctx.measureText(card.title).width;
-  if (wide > W * 0.84) ctx.font = `700 ${Math.floor(118 * W * 0.84 / wide)}px ${grot}`;
-  ctx.fillText(card.title, W / 2, H * 0.62);
-  ctx.font = `500 40px ${grot}`;
-  ctx.fillStyle = '#e2b25a';
-  ctx.fillText(card.line, W / 2, H * 0.82);
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-}
-
 // The card a projector shows while it warms up: colour bars, a grid, and a circle with the
-// site's name in it. The room's own drawing, the same size as the title card.
+// site's name in it. The room's own drawing.
 function paintTestCard(ctx) {
   const W = 1024, H = 576;
   ctx.fillStyle = '#10151c'; ctx.fillRect(0, 0, W, H);
@@ -2079,7 +2054,6 @@ function paintPhoto(ctx, kind, x, y, w, h, seed) {
 // it. `words` is the room's content, for the drawings that carry text.
 const DRAWINGS = {
   folds: { w: 2048, h: 1152, paint: (ctx) => paintWallpaper(ctx, 2048, 1152) },
-  titleCard: { w: 1024, h: 576, paint: (ctx, seed, words) => paintTitleCard(ctx, words.projector) },
 };
 for (const kind of ['cutouts', 'sunset', 'weave', 'lino', 'blocks', 'dunes', 'bridge', 'pool', 'doorway']) {
   DRAWINGS[kind] = { w: 480, h: 600, paint: (ctx, seed) => paintArt(ctx, kind, seed) };
@@ -4916,25 +4890,23 @@ function buildDvds(kit, M, ao, wall, top) {
   }
 }
 
-// The picture the projector throws on the wall: a film title card. It is drawn as light
+// What the projector throws on the wall. It is drawn as light
 // (it does not take the room's light), so it shows by day and glows in the evening.
 // site: the projector is always on. Its picture is drawn by a small shader of its own, so that
 // it can also play the projector's start-up: the lamp warming (a dim warm white), a test card
-// out of focus, the focus pulled sharp, then the film card. `start` holds where that has got to
-// (gain: how bright; white: how much of the picture is plain lamp light; mix: 0 the film card,
-// 1 the test card; blur: how far out of focus) and refresh() writes it, with the light's own
+// out of focus, the focus pulled sharp, then its bare light. `start` holds where that has got to
+// (gain: how bright; white: how much of it is plain lamp light and not the test card; blur: how far out of focus) and refresh() writes it, with the light's own
 // numbers, to everything the projector lights: the picture, its day twin, the beam, the lens.
 // At rest (Vishesh, 25 Dec 2026) it shows no picture, only light: sun through leaves, as it falls
 // on a wall. `rest` is how much of that there is (1 at rest, 0 while a film starts), and sway(seconds)
 // moves the leaves. Its colours come with the light: a late, warm sun by day, embers in the evening.
-function buildProjection(parent, picture, projector) {
+function buildProjection(parent, projector) {
   const { z0, z1, y0, y1 } = PROJECTOR.picture;
-  const map = picture('projection', z1 - z0, y1 - y0, { over: paintLensEdge, anisotropy: 16, size: 2048 });
   const testCanvas = makeCanvas(1024, 576), testCtx = testCanvas.getContext('2d');
   paintTestCard(testCtx);
   paintLensEdge(testCtx, 1024, 576);
   const test = toTexture(testCanvas, { anisotropy: 4 });
-  const shared = { map: { value: map }, uTest: { value: test }, uGain: { value: 1 }, uWhite: { value: 0 }, uMix: { value: 0 }, uBlur: { value: 0 }, uRest: { value: 1 }, uTime: { value: 40 }, uSun: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uCast: { value: 0 } };
+  const shared = { uTest: { value: test }, uGain: { value: 1 }, uWhite: { value: 0 }, uBlur: { value: 0 }, uRest: { value: 1 }, uTime: { value: 40 }, uSun: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uCast: { value: 0 } };
   const make = (name, rest, extra) => {
     const material = new THREE.ShaderMaterial(Object.assign({
       name,
@@ -4946,13 +4918,11 @@ function buildProjection(parent, picture, projector) {
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D map;
         uniform sampler2D uTest;
         uniform vec3 uColor;
         uniform float uOpacity;
         uniform float uGain;
         uniform float uWhite;
-        uniform float uMix;
         uniform float uBlur;
         uniform float uRest;
         uniform float uTime;
@@ -4974,7 +4944,7 @@ function buildProjection(parent, picture, projector) {
           vec2 side = abs(vUv - 0.5) * vec2(1.7778, 1.0) - vec2(0.8889, 0.5) + 0.075;
           float past = length(max(side, 0.0)) + min(max(side.x, side.y), 0.0);
           float frame = mix(1.0, 1.0 - smoothstep(0.075 - 0.02 - 0.014 * uBlur, 0.07, past), min(1.0, max(uBlur, uWhite)));
-          vec4 shown = mix(soft(map, vUv), soft(uTest, vUv), uMix);
+          vec4 shown = soft(uTest, vUv);
           vec3 lamp = vec3(1.0, 0.9, 0.74) * 0.6;
           vec4 film = vec4(mix(shown.rgb, lamp, uWhite) * uColor, mix(shown.a, 1.0, min(1.0, max(uBlur, uWhite))) * frame * uOpacity * uGain);
           if (uRest > 0.0) {
@@ -4992,7 +4962,6 @@ function buildProjection(parent, picture, projector) {
       transparent: true, depthWrite: false,
     }, extra));
     material.fragmentShader = material.fragmentShader.replace('REST', rest);
-    material.map = map; // the card's picture, where the page and the tests look for it
     return material;
   };
   // The first sheet lays the shade between the patches on the wall, the second adds the light.
@@ -5044,13 +5013,13 @@ function buildProjection(parent, picture, projector) {
   parent.add(beamMesh);
 
   const lit = { color: new THREE.Color(1, 1, 1), opacity: 1, wash: new THREE.Color(0, 0, 0), beam: 0, lens: 1 };
-  const start = { gain: 1, white: 0, mix: 0, blur: 0, rest: 1 };
+  const start = { gain: 1, white: 1, blur: 0, rest: 1 };
   const warm = new THREE.Color(1.0, 0.9, 0.74);
   function refresh() {
     material.uniforms.uColor.value.copy(lit.color);
     material.uniforms.uOpacity.value = lit.opacity;
     wash.uniforms.uColor.value.copy(lit.wash);
-    shared.uGain.value = start.gain; shared.uWhite.value = start.white; shared.uMix.value = start.mix; shared.uBlur.value = start.blur; shared.uRest.value = start.rest;
+    shared.uGain.value = start.gain; shared.uWhite.value = start.white; shared.uBlur.value = start.blur; shared.uRest.value = start.rest;
     beam.color.copy(warm).multiplyScalar(lit.beam * start.gain);
     beamMesh.visible = lit.beam * start.gain > 0.0005;
     projector.lamp.emissiveIntensity = lit.lens * (0.35 + 0.65 * Math.min(1, start.gain * 1.6));
@@ -5662,7 +5631,6 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     listHeading: content.listHeading || '',
     substack: content.substack || '',
     screen: Object.assign({}, EMPTY_CONTENT.screen, content.screen),
-    projector: Object.assign({}, EMPTY_CONTENT.projector, content.projector),
     books: content.books || EMPTY_CONTENT.books,
     fonts: Object.assign({}, EMPTY_CONTENT.fonts, content.fonts),
     pictures: Object.assign({}, EMPTY_CONTENT.pictures, content.pictures),
@@ -5731,7 +5699,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   const projectorBox = buildProjector(kits.projector, M, ao, ROOM.right - 0.17, PROJECTOR.top, pictureZ);
   buildSuper8(kits.projector, M, ao, PROJECTOR.x0 + 0.2, PROJECTOR.top, PROJECTOR.z0 + 0.88, -0.9);
   buildDvds(kits.projector, M, ao, wallFrame(PROJECTOR.z0), PROJECTOR.top);
-  const projection = buildProjection(scene, picture, projectorBox);
+  const projection = buildProjection(scene, projectorBox);
   const dust = buildDust(scene);
 
   books.finish(scene);
@@ -5949,17 +5917,17 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   }
 
   // site: the projector's start-up, played on the wall: the lamp warms, a test card shows out
-  // of focus, the focus is pulled, the film card takes over and comes up to full brightness.
+  // of focus, the focus is pulled, and its bare light fills the frame, for the page to open in.
   const STARTUP = 2.6, SHUTDOWN = 2.3;
   const startup = { t: STARTUP, playing: false, on: false, off: false }; // on: a film is showing, or about to; off: it is being switched off
   const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-  // Switched off: the film slips out of focus, the bare lamp flares for a moment and dies down, and
-  // on the dark wall the leaves come back.
+  // Switched off: the page gives way to the bare lamp, which flares for a moment and dies down, and on
+  // the dark wall the leaves come back.
   function showShutdown() {
     const t = startup.t - 0.35, s = projection.start; // it waits until the page over it has faded
-    const lamp = ease((t - 0.25) / 0.25), dying = ease((t - 0.6) / 0.6);
-    s.mix = 0; s.blur = 5 * ease(t / 0.3); s.white = lamp;
-    s.gain = (1 - 0.35 * ease(t / 0.3) + 0.25 * lamp) * (1 - dying) * (1 + 0.14 * dying * Math.sin(t * 63));
+    const flare = ease((t - 0.25) / 0.25), dying = ease((t - 0.6) / 0.6);
+    s.white = 1; s.blur = 5 * ease(t / 0.3);
+    s.gain = (1 - 0.35 * ease(t / 0.3) + 0.25 * flare) * (1 - dying) * (1 + 0.14 * dying * Math.sin(t * 63));
     s.rest = ease((t - 1.15) / 0.8);
     projection.refresh();
   }
@@ -5968,18 +5936,17 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     const t = startup.t, s = projection.start;
     // The leaves give way to the lamp in the first moments, and are back once the film is over.
     s.rest = !startup.on ? 1 : 1 - ease(t / 0.6);
-    if (t >= STARTUP) { s.gain = 1; s.white = 0; s.mix = 0; s.blur = 0; }
+    if (t >= STARTUP) { s.gain = 1; s.white = 1; s.blur = 0; }
     else if (t < 0.7) {         // the lamp warms: plain warm light, coming up with a slight flicker
-      s.white = 1; s.mix = 1; s.blur = 5;
+      s.white = 1; s.blur = 5;
       s.gain = 0.5 * ease(t / 0.7) * (1 + 0.1 * Math.sin(t * 51) + 0.06 * Math.sin(t * 117));
     } else if (t < 1.5) {       // the test card, out of focus
-      s.white = 1 - ease((t - 0.7) / 0.25); s.mix = 1; s.blur = 5; s.gain = 0.5 + 0.3 * ease((t - 0.7) / 0.8);
-    } else if (t < 2.2) {       // the focus is pulled sharp, then the film card cuts in
-      s.white = 0; s.gain = 0.8;
+      s.white = 1 - ease((t - 0.7) / 0.25); s.blur = 5; s.gain = 0.5 + 0.3 * ease((t - 0.7) / 0.8);
+    } else if (t < 2.2) {       // the focus is pulled sharp, then it gives way to bare light
+      s.white = ease((t - 2.05) / 0.15); s.gain = 0.8;
       s.blur = 5 * (1 - ease((t - 1.5) / 0.5));
-      s.mix = t < 2.05 ? 1 : 0;
     } else {                    // full brightness
-      s.white = 0; s.mix = 0; s.blur = 0; s.gain = 0.8 + 0.2 * ease((t - 2.2) / 0.4);
+      s.white = 1; s.blur = 0; s.gain = 0.8 + 0.2 * ease((t - 2.2) / 0.4);
     }
     projection.refresh();
   }
