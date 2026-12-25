@@ -1,5 +1,0 @@
-/* The test page's own switch between the three designs. Not part of any of them. */
-.switcher { position: fixed; z-index: 50; right: 14px; bottom: 14px; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #000; font: 600 14px/1 system-ui, sans-serif; }
-.switcher a { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; text-decoration: none; }
-.switcher a[aria-current] { background: #fff; color: #000; }
-.switcher a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
