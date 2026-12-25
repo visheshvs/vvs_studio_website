@@ -102,7 +102,7 @@ html.roomPage body { background: #15120f; }
 .root .card :focus-visible { outline-color: var(--brass-dark); }
 
 .hint, .message { position: fixed; z-index: 5; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 14px; }
-.hint { padding: 9px 18px; white-space: nowrap; opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
+.hint { white-space: nowrap; color: var(--cream); text-shadow: 0 1px 6px rgba(10, 6, 3, 0.8); letter-spacing: 0.02em; opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
 .hint[data-on='true'] { opacity: 1; }
 /* On the home page the site's name is at the foot of the wide view, exactly where the 2D room
    has it (.title in components/studio-room.module.css), and the hint sits above it. */

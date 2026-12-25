@@ -398,7 +398,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
       {live3d && (
         <>
           {DEV && <button type="button" className={styles.save} title="Development only: saves the wide view as pictures, day and evening" onClick={() => handle.current?.saveWideView()}>Save wide view</button>}
-          <div className={`${styles.hint} ${styles.plaque}`} data-home={!!home} data-on={room.ready && room.top}>Scroll to move through the room</div>
+          <div className={styles.hint} data-home={!!home} data-on={room.ready && room.top}>Scroll to move through the room</div>
           <div ref={readout} className={styles.readout} />
         </>
       )}
