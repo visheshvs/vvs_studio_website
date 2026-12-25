@@ -1400,14 +1400,16 @@ function drawRug() {
     // The edges between blocks wander a little, as woven blocks do.
     const wob = (noise(x * 0.05, y * 0.05, 256, 256) - 0.5) * 0.012;
     let base = block(u + wob, v - wob);
-    // Heather: flecks of navy in the warm blocks and of sand in the navy.
-    const fleck = noise(x * 0.3, y * 0.3, 256, 256);
-    if (fleck > 0.66 && base !== deep) base = base === navy ? sand : navy;
+    // Heather: navy yarn twisted into the warm blocks and sand into the navy, in soft short
+    // streaks along the threads, so it reads as wool and not as blots or squares.
+    const fleck = noise(x * 0.06, y * 0.24, 256, 256) * 0.55 + noise(x * 0.17 + 40, y * 0.5 + 90, 256, 256) * 0.45;
+    const twist = Math.min(1, Math.max(0, (fleck - 0.44) * 3)) * 0.34;
+    if (base !== deep) base = base === navy ? sand : navy;
     const t = thread(x, y);
     const k = 0.76 + 0.24 * t + (noise(x * 0.24, y * 0.24, 256, 256) - 0.5) * 0.14;
-    const m = fleck > 0.66 ? 0.55 : 1; // flecks are only half as strong as the block colour
+    const m = base === deep ? 1 : 1 - (base === sand ? twist * 0.6 : twist); // how much of the block's own colour is left
     const b = block(u + wob, v - wob);
-    return [(b[0] + (base[0] - b[0]) * m) * k, (b[1] + (base[1] - b[1]) * m) * k, (b[2] + (base[2] - b[2]) * m) * k];
+    return [(base[0] + (b[0] - base[0]) * m) * k, (base[1] + (b[1] - base[1]) * m) * k, (base[2] + (b[2] - base[2]) * m) * k];
   });
   paintPixels(relief, (u, v, x, y) => [thread(x, y) * 255, 240, 0]);
   return { map: toTexture(color), relief: toTexture(relief, { srgb: false }) };
@@ -2314,10 +2316,10 @@ function drawMonsteraLeaf() {
       const at2 = (d, off) => [X(dx * d + px * off), Y(y0 + dy * d + py * off)];
       a.fillStyle = '#000';
       a.beginPath();
-      a.moveTo(...at2(inner, -0.013)); a.lineTo(...at2(len * 1.2, -0.034));
-      a.lineTo(...at2(len * 1.2, 0.034)); a.lineTo(...at2(inner, 0.013));
+      a.moveTo(...at2(inner, -0.006)); a.quadraticCurveTo(...at2(len * 0.75, -0.012), ...at2(len * 1.2, -0.044));
+      a.lineTo(...at2(len * 1.2, 0.044)); a.quadraticCurveTo(...at2(len * 0.75, 0.012), ...at2(inner, 0.006));
       a.closePath(); a.fill();
-      a.beginPath(); a.arc(...at2(inner, 0), 0.013 * unit, 0, Math.PI * 2); a.fill();
+      a.beginPath(); a.arc(...at2(inner, 0), 0.006 * unit, 0, Math.PI * 2); a.fill();
       if (i < veins.length - 2 && (i + (side > 0 ? 1 : 0)) % 2 === 0) {
         const [hx, hy] = at2(len * 0.15 + 0.03, 0);
         a.beginPath();

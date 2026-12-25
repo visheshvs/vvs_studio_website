@@ -301,7 +301,7 @@ export async function run(api: DevApi) {
   const plain = document.getElementById('room-plain')!;
   plain.click(); await wait(100);
   const card = document.getElementById('room-plain-card');
-  say(!!card && card.contains(document.activeElement) && card.querySelector('a')!.getAttribute('href') === '/', 'the plain-site button opens its card, with a real link home');
+  say(!!card && card.contains(document.activeElement) && card.querySelector('a')!.getAttribute('href') === '/?view=plain', 'the plain-site button opens its card, with a real link to the plain site');
   document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(300);
   say(!document.getElementById('room-plain-card') && document.activeElement === plain && api.state().stop === 2, 'Esc closes the card only');
 
