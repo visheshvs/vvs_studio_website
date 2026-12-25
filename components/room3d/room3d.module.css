@@ -1,0 +1,182 @@
+/* The 3D room's page: the picture pinned to the window, and everything that lies over it.
+   The look of the dock and the notes is copied from the 2D room (components/studio-room.module.css),
+   not shared with it, so a change here cannot change the home page. */
+
+/* While this page is mounted, RoomShell puts this class on <html>. No other page has it. */
+html.roomPage { background: #15120f; scrollbar-width: none; }
+html.roomPage::-webkit-scrollbar { display: none; }
+html.roomPage body { background: #15120f; }
+
+.root {
+  --cream: #f4ecd8; --navy: #1d2440; --rust: #9c2f28; --glass: rgba(24, 20, 16, 0.62); --line: rgba(244, 236, 216, 0.14);
+  font: 500 13px/1.2 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--cream);
+}
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* The page is tall only so that it can be scrolled; the picture itself never leaves the window.
+   The page code sets the height in pixels once the 3D room runs. Without 3D the page does not scroll. */
+.track { width: 1px; height: 0; pointer-events: none; }
+
+/* The picture is as tall as the window at its tallest (lvh), so a phone's address bar sliding
+   away does not resize it. */
+.stage, .poster, .fader { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; }
+.stage { background: #15120f; }
+.stage canvas { display: block; width: 100%; height: 100%; outline: none; }
+.poster, .fader { pointer-events: none; }
+.fader { opacity: 0; }
+
+/* The opening picture. It shows before any script has run, and stays when the 3D room cannot.
+   It is the wide view taken through a wider lens (1.2 times as wide as tall), placed so that
+   it shows exactly what the 3D camera shows in any window between 0.8 and 2.4 times as wide as
+   tall. So nothing jumps when the 3D room fades in over it. */
+.poster { display: block; overflow: hidden; transition: opacity 0.5s ease, visibility 0s linear 0.5s; background: #15120f; }
+.poster img { position: absolute; left: 50%; top: 50%; width: min(150vw, 240vh); width: min(150vw, 240lvh); max-width: none; aspect-ratio: 1.2; height: auto; transform: translate(-50%, -50%); }
+/* Outside those window shapes the picture simply fills the window. An upright window gets its
+   own upright picture (see RoomShell), so a phone sees the room and not a strip of its middle. */
+@media (max-aspect-ratio: 4/5), (min-aspect-ratio: 12/5) {
+  .poster img { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; transform: none; object-fit: cover; }
+}
+
+.glass {
+  color: var(--cream); background: var(--glass); border: 1px solid var(--line); border-radius: 999px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); user-select: none; -webkit-user-select: none;
+}
+.glass button, .glass a {
+  display: block; white-space: nowrap; font: inherit; color: inherit; background: transparent; border: 0; border-radius: 999px;
+  padding: 8px 12px; cursor: pointer; text-decoration: none;
+}
+.glass button:hover, .glass a:hover { background: rgba(244, 236, 216, 0.1); }
+.glass a[aria-current='true'], .glass button[aria-pressed='true'] { background: var(--cream); color: var(--navy); }
+.root button:focus-visible, .root a:focus-visible { outline: 2px solid #d9bd85; outline-offset: 1px; }
+
+.dock {
+  position: fixed; z-index: 6; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 2px; padding: 5px 6px; max-width: calc(100% - 20px); overflow-x: auto;
+  scrollbar-width: none; box-sizing: border-box;
+}
+.dock::-webkit-scrollbar { display: none; }
+.dock kbd { font: inherit; opacity: 0.5; margin-right: 6px; }
+.lights { position: fixed; z-index: 6; right: 14px; top: max(14px, env(safe-area-inset-top)); display: flex; gap: 2px; padding: 4px 5px; }
+.lights button { padding: 6px 10px; }
+.lights[hidden] { display: none; }
+.back { position: fixed; z-index: 6; left: 14px; top: max(14px, env(safe-area-inset-top)); padding: 4px 5px; opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
+.back[data-on='true'] { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+.back button { padding: 6px 12px 6px 9px; }
+.hint {
+  position: fixed; z-index: 5; left: 50%; bottom: 76px; transform: translateX(-50%); padding: 7px 13px; white-space: nowrap;
+  opacity: 0; transition: opacity 0.4s ease; pointer-events: none;
+}
+.hint[data-on='true'] { opacity: 0.92; }
+.message { position: fixed; z-index: 5; left: 50%; bottom: 76px; transform: translateX(-50%); margin: 0; padding: 8px 14px; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; line-height: 1.35; text-align: center; border-radius: 14px; }
+.readout { position: fixed; z-index: 6; right: 16px; bottom: 8px; font-size: 10px; opacity: 0.45; font-variant-numeric: tabular-nums; pointer-events: none; display: none; }
+.root[data-debug='true'] .readout { display: block; }
+@media (max-width: 640px) {
+  .dock kbd { display: none; }
+  /* Room for "Back to the room" beside the light buttons. */
+  .save { display: none !important; }
+  .lights button { padding: 6px 8px; }
+  .back button { padding: 6px 9px 6px 7px; }
+  .dock a { padding: 9px 10px; }
+  /* Thumb-sized: the way back out of the window must be easy to hit. */
+  .win header button, .journal .close { min-height: 42px; min-width: 44px; padding-top: 0.5em; padding-bottom: 0.5em; }
+}
+@media (max-width: 430px) { .dock { font-size: 11px; gap: 0; padding: 4px; } .dock a { padding: 10px 5px; } }
+
+/* One per stop: a link on the object, and its note. The page code holds it on the object and
+   shows it only while the object can be seen. Hidden, it can be neither clicked nor focused. */
+.spot { position: fixed; z-index: 3; left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity 0.3s ease, visibility 0s linear 0.3s; will-change: transform, opacity; }
+.spot[data-seen='true'] { visibility: visible; opacity: 1; transition: opacity 0.3s ease; }
+.spot[data-on='true'] { z-index: 4; }
+.dot { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; }
+.dot::before { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #fffaf0; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.25), 0 0 14px 4px rgba(255, 236, 200, 0.6); }
+.dot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px; border: 1.5px solid #fffaf0; border-radius: 50%; animation: pulse 2.4s ease-out infinite; }
+@keyframes pulse { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+
+/* The note: a slip of paper saying what the object is and what is newest there. */
+.note {
+  position: absolute; left: 0; top: 0; display: flex; gap: 18px; width: max-content; max-width: min(30rem, calc(100vw - 20px)); padding: 12px 16px 11px; border-radius: 3px;
+  background: #f4efe4 radial-gradient(rgba(28, 25, 23, 0.07) 0.7px, transparent 1px) 0 0 / 4px 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 12px 32px rgba(0, 0, 0, 0.4);
+  color: #57493a; font-family: var(--font-lora), Georgia, serif; font-size: 0.82rem; font-weight: 400; line-height: 1.35; text-align: left;
+  opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+}
+.spot[data-on='true'] .note { opacity: 1; visibility: visible; transition: opacity 0.35s ease; }
+.noteSection { display: flex; flex-direction: column; max-width: 15rem; }
+/* The computer's note names two sections side by side; the object is named once. */
+.noteSection + .noteSection small { visibility: hidden; }
+.note small { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: #8a7a66; }
+.note strong { margin-top: 3px; font-size: 1.3rem; font-weight: 500; line-height: 1.2; color: #1c1917; }
+.note ul { margin: 8px 0 0; padding: 7px 0 0; list-style: none; border-top: 1px solid rgba(87, 73, 58, 0.22); }
+.note li { padding: 1px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note li::before { content: '\00b7\00a0'; color: #a8977f; }
+.stepIn { align-self: flex-start; margin-top: 9px; padding: 3px 0; font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; color: #9c2f28; text-decoration: none; border-bottom: 1px solid rgba(156, 47, 40, 0.4); }
+.stepIn:hover { border-bottom-color: #9c2f28; }
+
+/* The window on the monitor. The page code lays it exactly over the screen in the picture. */
+.win {
+  position: fixed; z-index: 5; left: 0; top: 0; transform-origin: 0 0; box-sizing: border-box; overflow: hidden;
+  display: flex; flex-direction: column; border-radius: 0.55em;
+  background: #f7f1e3; color: var(--navy); box-shadow: 0 0.2em 1.4em rgba(8, 10, 20, 0.45);
+  font: 400 16px/1.45 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+.win[hidden], .journal[hidden] { display: none; }
+.win header {
+  display: flex; align-items: center; gap: 0.3em; padding: 0.42em 0.5em 0.42em 0.6em;
+  background: #e7dcc2; border-bottom: 1px solid rgba(29, 36, 64, 0.14); flex: none;
+}
+.win header button { font: inherit; font-size: 0.82em; font-weight: 600; color: inherit; border: 0; cursor: pointer; }
+.tab { background: transparent; border-radius: 0.4em; padding: 0.34em 0.75em; opacity: 0.6; }
+.tab[aria-pressed='true'] { background: #f7f1e3; opacity: 1; }
+.tab:hover { opacity: 1; }
+.minimize {
+  margin-left: auto; display: flex; align-items: center; gap: 0.5em; background: rgba(29, 36, 64, 0.08);
+  border-radius: 999px; padding: 0.34em 0.85em 0.34em 0.7em;
+}
+.minimize:hover { background: rgba(29, 36, 64, 0.16); }
+.minimize i { display: block; width: 0.8em; height: 0.16em; border-radius: 1px; background: currentColor; margin-top: 0.42em; }
+.page { flex: 1; overflow-y: auto; padding: 1.1em 1.5em 1.2em; overscroll-behavior: contain; }
+.kicker { font-size: 0.72em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rust); margin: 0 0 0.35em; }
+.win h2 { font: 700 1.75em/1.1 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; margin: 0 0 0.5em; letter-spacing: -0.01em; color: inherit; }
+.win p { margin: 0 0 0.6em; max-width: 40em; }
+.win ul { margin: 0 0 0.8em; padding: 0 0 0 1.1em; list-style: disc; }
+.full { display: inline-block; margin-top: 0.35em; font-weight: 600; color: var(--navy); text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* The journal on the notebook. The page code lays it exactly over the open pages: the entry on
+   the left page, the newer entries on the right. Real text: it can be selected, and its links work. */
+.journal {
+  position: fixed; z-index: 5; left: 0; top: 0; transform-origin: 0 0; box-sizing: border-box; overflow: hidden; display: flex;
+  background: #f3ecd9 radial-gradient(rgba(29, 36, 64, 0.16) 0.6px, transparent 1px) 0 0 / 1.05em 1.05em;
+  color: var(--navy); border-radius: 0.2em; box-shadow: 0 0.3em 1.6em rgba(8, 6, 4, 0.45);
+  font: 400 16px/1.55 var(--font-lora), Georgia, serif;
+}
+.journalPage { flex: 1 1 50%; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.5em 1.7em 1.4em; box-sizing: border-box; }
+.journalPage + .journalPage { border-left: 1px solid rgba(29, 36, 64, 0.16); box-shadow: inset 0.9em 0 0.9em -0.9em rgba(29, 36, 64, 0.22); }
+.journal time, .journal .date { display: block; font: 600 0.7em/1.2 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--rust); }
+.journal h2 { margin: 0.25em 0 0.7em; font: 500 1.7em/1.15 var(--font-lora), Georgia, serif; color: var(--navy); outline: none; }
+.journal h3 { margin: 1.2em 0 0.4em; font: 600 1.08em/1.25 var(--font-lora), Georgia, serif; color: var(--navy); }
+.prose p { margin: 0 0 0.75em; }
+.prose h1, .prose h2, .prose h3 { margin: 1.2em 0 0.4em; font: 600 1.08em/1.25 var(--font-lora), Georgia, serif; }
+.prose ul, .prose ol { margin: 0 0 0.75em; padding-left: 1.3em; list-style: disc; }
+.prose a, .journal .asPage { color: var(--rust); text-decoration: underline; text-underline-offset: 0.18em; }
+.journal .asPage { display: inline-block; margin-top: 0.6em; font: 600 0.82em/1.3 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+.journal .close { float: right; margin: -0.5em -0.6em 0 0.6em; padding: 0.34em 0.85em; font: 600 0.78em/1.2 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--navy); background: rgba(29, 36, 64, 0.08); border: 0; border-radius: 999px; cursor: pointer; }
+.journal .close:hover { background: rgba(29, 36, 64, 0.16); }
+.lately { margin: 0.4em 0 0; padding: 0; list-style: none; }
+.lately li { padding: 0.42em 0; border-bottom: 1px dashed rgba(29, 36, 64, 0.2); }
+.lately a { color: var(--navy); text-decoration: none; }
+.lately a:hover { text-decoration: underline; text-underline-offset: 0.18em; }
+.lately small { display: block; font: 600 0.66em/1.3 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rust); }
+@media (max-aspect-ratio: 4/5) {
+  .journal { flex-direction: column; overflow-y: auto; }
+  .journalPage { flex: none; overflow: visible; }
+  .journalPage + .journalPage { border-left: 0; border-top: 1px solid rgba(29, 36, 64, 0.16); box-shadow: none; }
+}
+
+/* still=1 draws one moment for a picture: the controls are left out, unless ui=1 asks for them. */
+.root[data-still='true']:not([data-ui='true']) :is(.dock, .lights, .back, .hint, .spot, .save, .message) { display: none; }
+.root[data-still='true'] .readout { display: none; }
+.root[data-still='true'] *, .root[data-calm='true'] :is(.spot, .note, .poster) { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .spot, .note, .poster, .back, .hint { transition: none; }
+  .dot::after { animation: none; }
+}
