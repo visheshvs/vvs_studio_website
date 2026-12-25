@@ -30,14 +30,15 @@ test('a push halts at the first top it would pass, either way, and leaves the on
   assert.equal(stopBetween(900, 1020, tops), null);
   assert.equal(stopBetween(1000, 100, tops), 900);
   assert.equal(stopBetween(900, 780, tops), null);
-  assert.equal(nearStop(750, 1, tops, 900), 900);
+  assert.equal(nearStop(820, 1, tops, 900), 900);
   assert.equal(nearStop(100, 1, tops, 900), null); // a small push down is not pulled back up
 });
 
-test('the end of a flick is held at the stop, a new push is not', () => {
-  assert.ok(stillHeld({ gap: 16, held: 100, size: 300, before: 200 }));
-  assert.ok(stillHeld({ gap: 16, held: 900, size: 40, before: 42 }));
-  assert.ok(!stillHeld({ gap: 200, held: 250, size: 5, before: 5 }));
-  assert.ok(!stillHeld({ gap: 16, held: 600, size: 30, before: 12 }));
-  assert.ok(!stillHeld({ gap: 60, held: 600, size: 120, before: 120 })); // a mouse wheel turned on and on
+test('only the dying end of a flick is held at the stop', () => {
+  assert.ok(stillHeld({ gap: 16, held: 50, size: 300, earlier: 200, least: 200 }));
+  assert.ok(stillHeld({ gap: 16, held: 500, size: 40, earlier: 60, least: 42 }));
+  assert.ok(!stillHeld({ gap: 90, held: 150, size: 5, earlier: 20, least: 5 }));
+  assert.ok(!stillHeld({ gap: 16, held: 300, size: 30, earlier: 60, least: 12 })); // pushed again
+  assert.ok(!stillHeld({ gap: 16, held: 150, size: 14, earlier: 14, least: 13 })); // fingers still moving
+  assert.ok(!stillHeld({ gap: 50, held: 120, size: 120, earlier: 120, least: 120 })); // a mouse wheel turned on and on
 });

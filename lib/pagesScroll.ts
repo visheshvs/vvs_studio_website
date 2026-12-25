@@ -25,14 +25,15 @@ export function stopBetween(from: number, to: number, tops: number[]): number | 
 }
 
 // A push that ends a little short of a top, in the direction it was going, is carried on to it.
-export const STOP = { near: 0.22, gap: 140, least: 350 }; // share of the window; ms without a push; ms it holds at least
+export const STOP = { near: 0.12, gap: 60, least: 110 }; // share of the window; ms without a push; ms it holds at least
 export const nearStop = (y: number, way: number, tops: number[], tall: number) => stopBetween(y, y + way * tall * STOP.near, tops);
 
 // Is this push still the one that arrived at the stop? A trackpad goes on sending ever smaller
-// pushes for a second after the fingers have left it. A pause, a push that grows again, or a
-// mouse wheel that is simply turned on (every notch the same) is a new one.
-export function stillHeld({ gap, held, size, before }: { gap: number; held: number; size: number; before: number }): boolean {
+// pushes for a second after the fingers have left it, and only those are held. A pause, a push that
+// grows again, fingers that simply keep moving or a mouse wheel turned on are let through at once.
+// `earlier` is the size of the push about a tenth of a second ago, `least` the smallest since it arrived.
+export function stillHeld({ gap, held, size, earlier, least }: { gap: number; held: number; size: number; earlier: number; least: number }): boolean {
   if (gap > STOP.gap) return false;
   if (held < STOP.least) return true;
-  return !(size > before * 1.25 + 1 || (size >= 80 && size >= before));
+  return size < earlier * 0.93 && size <= least * 1.15 + 1;
 }

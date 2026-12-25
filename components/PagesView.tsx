@@ -44,18 +44,22 @@ export default function PagesView({ active, notes, sections, onRoom }: Props) {
     document.documentElement.dataset.stops = '';
     const tops = () => [0, ...[...(root.current?.querySelectorAll<HTMLElement>('[data-place]') ?? [])].slice(1).map((p) => p.offsetTop)];
     const glide = (top: number) => window.scrollTo({ top, behavior: calm() ? 'instant' : 'smooth' });
-    let goal = 0, last = -1e9, before = 0, arrived: number | null = null, timer = 0;
+    let goal = 0, last = -1e9, arrived: number | null = null, timer = 0;
+    let least = 0, sizes: [number, number][] = []; // the pushes of the last moments, for telling a flick's end from a new push
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       const by = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1);
       const now = performance.now(), gap = now - last, size = Math.abs(by);
       window.clearTimeout(timer);
-      if (arrived !== null && !stillHeld({ gap, held: now - arrived, size, before })) { arrived = null; goal = Math.abs(goal - window.scrollY) < 2 ? goal : window.scrollY; }
-      else if (arrived === null && gap > STOP.gap * 2) goal = window.scrollY;
-      last = now; before = size;
+      sizes = sizes.filter(([at]) => now - at < 140);
+      const earlier = sizes.length ? sizes[0][1] : size;
+      sizes.push([now, size]);
+      if (arrived !== null && !stillHeld({ gap, held: now - arrived, size, earlier, least })) { arrived = null; goal = Math.abs(goal - window.scrollY) < 2 ? goal : window.scrollY; }
+      else if (arrived === null && gap > 280) goal = window.scrollY;
+      last = now; least = Math.min(least, size);
       if (arrived !== null) return e.preventDefault();
       const stop = stopBetween(goal, goal + by, tops());
-      if (stop !== null) { e.preventDefault(); goal = stop; arrived = now; return glide(stop); }
+      if (stop !== null) { e.preventDefault(); goal = stop; arrived = now; least = size; return glide(stop); }
       goal = Math.min(document.documentElement.scrollHeight - window.innerHeight, Math.max(0, goal + by));
       timer = window.setTimeout(() => { const near = nearStop(window.scrollY, Math.sign(by), tops(), window.innerHeight); if (near !== null && !calm()) glide(near); }, 220);
     };
