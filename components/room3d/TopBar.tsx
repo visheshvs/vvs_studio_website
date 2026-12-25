@@ -23,10 +23,11 @@ type Props = {
   onBack: () => void;
   onLeave: (e: MouseEvent, href: string) => void;
   covered: boolean;                 // something open fills the window: the bar is out of reach
+  other?: { label: string; onChoose: () => void }; // home page: the other room, 3D or still
   children?: ReactNode;             // more round buttons, between the moon and the plain site
 };
 
-export default function TopBar({ nav, sections, isHere, onName, onNameFocus, live, ready, light, onLight, away, onBack, onLeave, covered, children }: Props) {
+export default function TopBar({ nav, sections, isHere, onName, onNameFocus, live, ready, light, onLight, away, onBack, onLeave, covered, other, children }: Props) {
   const [asking, setAsking] = useState(false);
   if (asking && covered) setAsking(false); // or its Esc would be taken from what is in front
   const card = useRef<HTMLDivElement>(null);
@@ -78,11 +79,12 @@ export default function TopBar({ nav, sections, isHere, onName, onNameFocus, liv
         {asking && (
           <div ref={card} id="room-plain-card" className={styles.card} role="dialog" aria-labelledby="room-plain-title">
             <h2 id="room-plain-title">Switch to the plain site?</h2>
-            <p>The same pages without the 3D room.</p>
+            <p>The same pages without the room.</p>
             <div>
               <button ref={stay} type="button" className={styles.lozenge} onClick={() => { setAsking(false); button.current?.focus({ preventScroll: true }); }}>Stay</button>
               <a className={`${styles.lozenge} ${styles.go}`} href={PLAIN_SITE} onClick={(e) => onLeave(e, PLAIN_SITE)}>Go to the plain site</a>
             </div>
+            {other && <button type="button" className={styles.other} onClick={() => { setAsking(false); other.onChoose(); }}>{other.label}</button>}
           </div>
         )}
       </div>

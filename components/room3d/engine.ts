@@ -1366,6 +1366,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // swap waits a moment while a link has the keyboard, so nothing changes under a visitor
   // mid-step; but never once the camera has been asked to leave the wide view, and never for long.
   let posterGone = !poster, firstPictureAt = 0;
+  const posterAtStop = poster?.dataset.stop !== undefined; // the home page put the asked stop's close-up there
   function hidePoster(atOnce: boolean) {
     if (!poster || posterGone) return;
     posterGone = true;
@@ -1495,7 +1496,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       const active = document.activeElement;
       const busyWithLink = active instanceof HTMLElement && root.contains(active) && active.matches('a:focus-visible');
       const left = pShown !== 0 || pGoal !== 0 || opened !== null || tween !== null;
-      if (left) hidePoster(true);
+      if (posterAtStop) hidePoster(calm());
+      else if (left) hidePoster(true);
       else if (!busyWithLink || now - firstPictureAt > 1500) hidePoster(calm());
     }
     if (fadeIn > 0 && --fadeIn === 0) { fader.style.transition = 'opacity 0.35s ease'; fader.style.opacity = '0'; }
@@ -1547,7 +1549,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     placeCamera();
     layoutOverlays();
     // The opening picture is the wide view. Anywhere else, and in the tools, it is in the way.
-    if (still || testing || checking || pShown !== 0 || camera.aspect < 0.8 || camera.aspect > 2.4) hidePoster(true);
+    if (still || testing || checking || (pShown !== 0 && !posterAtStop) || camera.aspect < 0.8 || camera.aspect > 2.4) hidePoster(true);
     if (!still && !testing && !checking) {
       try {
         await finish.compile(room.scene, camera);

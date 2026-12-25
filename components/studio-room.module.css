@@ -1,82 +1,84 @@
-/* Home page studio room */
-.room { position: relative; width: 100%; overflow: hidden; background: #14110e; }
-.scroller { position: absolute; inset: 0; overflow: auto hidden; scrollbar-width: none; }
-/* the stage keeps the photo's shape and always covers the screen, so dots stay on their objects */
-.stage { position: relative; width: max(100vw, calc(100dvh * var(--ratio))); height: max(100dvh, calc(100vw / var(--ratio))); margin-top: min(0px, calc((100dvh - 100vw / var(--ratio)) / 2)); transition: transform 0.65s cubic-bezier(0.55, 0, 0.2, 1); }
-.photo { display: block; width: 100%; height: 100%; transition: filter 0.5s; }
-/* registering the lamp position lets it glide between objects instead of jumping */
-@property --x { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
-@property --y { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
-.shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.9s ease, --x 0.9s ease, --y 0.9s ease; }
+/* The home page: the 2D room (StudioRoom.tsx), and the wrapper of both views (StudioHome.tsx). */
 
-.spot { position: absolute; transform: translate(-50%, -50%); text-decoration: none; border-radius: 12px; outline: none; }
-.spot:focus-visible { box-shadow: 0 0 0 2px #fff; }
-.spot[data-active='true'] { z-index: 4; }
-.dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #fffaf0; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.25), 0 0 14px 4px rgba(255, 236, 200, 0.7); transition: opacity 0.25s; }
-.dot::after { content: ''; position: absolute; inset: -6px; border: 1.5px solid #fffaf0; border-radius: 50%; animation: pulse 2.4s ease-out infinite; }
-@keyframes pulse { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(1.8); opacity: 0; } }
+/* While the plain site is on its way in for a visitor who chose it, the room is not shown. */
+.home[data-waiting] { min-height: 100vh; background: var(--surface); }
+.home[data-waiting] > main { visibility: hidden; }
 
-/* the note beside an object: a slip of paper saying what it is and what is newest there */
-.note { position: absolute; z-index: 5; left: calc(50% + 22px); top: calc(50% - 20px); display: flex; flex-direction: column; width: max-content; max-width: min(17rem, 72vw); padding: 12px 16px 11px; border-radius: 3px; background: #f4efe4 radial-gradient(rgba(28, 25, 23, 0.07) 0.7px, transparent 1px) 0 0 / 4px 4px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 12px 32px rgba(0, 0, 0, 0.4); color: #57493a; font-family: var(--font-lora), Georgia, serif; font-size: 0.82rem; line-height: 1.35; text-align: left; opacity: 0; pointer-events: none; rotate: -1.2deg; translate: -8px 0; transition: opacity 0.35s ease, translate 0.35s ease; }
-.spot[data-left='true'] .note { left: auto; right: calc(50% + 22px); rotate: 1.2deg; translate: 8px 0; }
-.spot[data-up='true'] .note { top: auto; bottom: calc(50% - 20px); }
-.spot[data-active='true'] .note { opacity: 1; translate: 0 0; pointer-events: auto; }
-.object { font: 600 0.6rem/1.2 var(--font-inter), system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #6f5f4c; }
-.note strong { margin-top: 3px; font-size: 1.3rem; font-weight: 500; line-height: 1.2; color: #1c1917; }
-.items { display: flex; flex-direction: column; gap: 2px; margin-top: 9px; padding-top: 8px; border-top: 1px dashed rgba(28, 25, 23, 0.22); color: #2a241e; }
-.items span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.items span::before { content: '\00b7\00a0'; color: #9a8873; }
-.stepIn { margin-top: 10px; font: 600 0.62rem/1.2 var(--font-inter), system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #8a4b1c; }
+.room { position: relative; width: 100%; overflow: hidden; background: #15120f; }
 
-.arrow { position: absolute; z-index: 20; top: 50%; width: 44px; height: 44px; margin-top: -22px; display: flex; align-items: center; justify-content: center; padding-bottom: 4px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(20, 17, 14, 0.5); color: #f5ead8; font: 300 28px/1 Georgia, serif; cursor: pointer; backdrop-filter: blur(8px); transition: background 0.2s, opacity 0.25s; }
-.arrow:hover { background: rgba(20, 17, 14, 0.8); }
-.arrowLeft { left: 12px; }
-.arrowRight { right: 12px; }
+/* The stage keeps the picture's shape and always covers the window, so the links stay on their
+   objects. The wide picture has a wider lens than the 3D room's camera; at this size the window
+   shows what the 3D room shows (the same sum as .poster in room3d/room3d.module.css). */
+.stage {
+  --width: max(100vw, min(150vw, 240vh)); --width: max(100vw, min(150vw, 240dvh)); --height: calc(var(--width) / 1.2);
+  position: absolute; left: calc(50% - var(--width) / 2); top: calc(50% - var(--height) / 2); width: var(--width); height: var(--height);
+  transition: transform 0.8s cubic-bezier(0.5, 0, 0.3, 1);
+}
+.picture { display: block; width: 100%; height: 100%; }
 
-.title { position: absolute; left: 0; right: 0; bottom: 4.9rem; text-align: center; color: #fff; pointer-events: none; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); font-family: var(--font-lora), Georgia, serif; transition: opacity 0.25s; }
-.title h1 { font-size: 1.25rem; margin: 0; }
-.title p { font-size: 0.9rem; margin: 0; }
-/* an open note may reach down to the title, so the title steps aside */
-.title[data-hidden='true'] { opacity: 0; }
+/* One link on every object. */
+.spot { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); color: var(--cream); text-decoration: none; outline: none; }
+/* small objects still take a thumb */
+.spot::before { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
+.spot[data-section='about']::before { left: auto; right: 0; translate: 0 -50%; }
+.spot[data-section='projects']::before { left: 0; translate: 0 -50%; }
+.spot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; filter: blur(2.5px) drop-shadow(0 0 7px #ffc868) drop-shadow(0 0 20px #ffb545); }
+.spot polygon { fill: none; stroke: #ffd993; stroke-width: 6px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.spot .tall { display: none; }
 
-/* the dock: every place in the room by name, on every screen, so nothing depends on hovering */
-.dock { position: absolute; z-index: 20; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); translate: -50% 0; display: flex; gap: 2px; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; padding: 5px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(20, 17, 14, 0.6); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); backdrop-filter: blur(14px) saturate(1.2); transition: opacity 0.25s; }
-.dock a { flex: none; display: flex; align-items: baseline; gap: 7px; padding: 8px 14px; border-radius: 999px; color: #f5ead8; font: 500 0.85rem/1.2 var(--font-inter), system-ui, sans-serif; text-decoration: none; white-space: nowrap; outline: none; transition: background 0.2s, color 0.2s; }
-.dock a[data-active='true'], .dock a:focus-visible { background: #f5ead8; color: #1c1917; }
-.dock kbd { font: 0.65rem/1 ui-monospace, 'SF Mono', Menlo, monospace; opacity: 0.8; }
+/* Its name, on a small walnut plaque like the bar's. */
+.label {
+  position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 12px); translate: -50% 4px; width: max-content; padding: 8px 16px 9px; text-align: center;
+  color: var(--cream); border: 1.5px solid var(--brass); border-radius: 16px; background: var(--grain); box-shadow: var(--bevel);
+  font: 500 15px/1.2 var(--font-lora), Georgia, serif; letter-spacing: 0.02em; opacity: 0; pointer-events: none; transition: opacity 0.25s ease, translate 0.25s ease;
+}
+.label small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; letter-spacing: 0; color: #e4d8bf; }
 
-.placer { position: absolute; z-index: 50; left: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 10px; background: #fff; color: #000; font: 13px system-ui; }
-.placer p { font-size: 13px; margin: 0 0 4px; }
+.spot:is(:hover, :focus-visible, [data-active='true']) { z-index: 2; }
+.spot:is(:hover, :focus-visible, [data-active='true']) svg { opacity: 1; }
+.spot:is(:hover, :focus-visible, [data-active='true']) .label { opacity: 1; translate: -50% 0; }
+/* The keyboard's outline goes round the name, which is always in front of the picture. */
+.spot:focus-visible .label { outline: 2.5px solid var(--focus); outline-offset: 2px; }
 
-/* leaving for a page: the camera pushes in on the chosen object and everything laid over the photo clears */
-.room[data-going='true'] .stage { transform: scale(1.5); }
-.room[data-going='true'] :is(.dot, .note, .title, .dock, .arrow) { opacity: 0; pointer-events: none; }
+/* The object close up, over the pushed-in picture. */
+.closeUp { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.closeUp[data-on='true'] { opacity: 1; transition: opacity 0.4s ease 0.35s; }
+.closeUp img { width: 100%; height: 100%; object-fit: cover; object-position: var(--focus-x) 50%; }
 
-@media (max-width: 47.9rem), (hover: none) {
-  /* the number keys need a keyboard */
-  .dock kbd { display: none; }
-  /* the note sits under its object, or over it when the object is low in the room, so it stays clear of the dock */
-  .note, .spot[data-left='true'] .note { left: 50%; right: auto; top: calc(50% + 20px); rotate: none; translate: -50% 8px; }
-  .spot:is([data-up='true'], [data-low='true']) .note { top: auto; bottom: calc(50% + 20px); translate: -50% -8px; }
-  .spot[data-active='true'] .note { translate: -50% 0; }
+.title { position: absolute; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; color: var(--cream); pointer-events: none; text-shadow: 0 1px 6px rgba(10, 6, 3, 0.75); font-family: var(--font-lora), Georgia, serif; }
+.title h1 { margin: 0; font-size: 1.5rem; font-weight: 500; line-height: 1.2; letter-spacing: 0.01em; }
+.title p { margin: 2px 0 0; font-size: 0.95rem; line-height: 1.3; }
+
+.title, .bar { transition: opacity 0.3s ease; }
+.room[data-going='true'] :is(.title, .bar, .label) { opacity: 0; pointer-events: none; }
+.room[data-going='true'] .spot svg { opacity: 0; }
+
+/* An upright window has its own picture, and the links' places in it. */
+@media (max-aspect-ratio: 4/5) {
+  .stage { --width: max(100vw, 46.154vh); --width: max(100vw, 46.154dvh); --height: calc(var(--width) * 2340 / 1080); }
+  .spot { left: var(--tall-x); top: var(--tall-y); width: var(--tall-w); height: var(--tall-h); }
+  .spot .wide { display: none; }
+  .spot .tall { display: block; }
+  .title { bottom: 17%; }
+  .title h1 { font-size: 2.1rem; }
+  .title p { font-size: 1.05rem; }
 }
 
-/* evening lamplight: the room dims and a lamp lights the chosen object */
-@media (prefers-color-scheme: dark) {
-  .photo { filter: brightness(0.65) sepia(0.3) saturate(1.15); }
-  .dot { background: #ffd99a; box-shadow: 0 0 18px 7px rgba(255, 190, 100, 0.55); }
-  .dot::after { border-color: #ffd99a; }
-  .shade { background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(255, 214, 150, 0.14) 0, rgba(255, 214, 150, 0.04) 8%, rgba(8, 6, 4, 0.62) 26%); }
-  .shade[data-on='true'] { opacity: 1; }
-  .note { background: rgba(42, 36, 30, 0.9) radial-gradient(rgba(245, 234, 216, 0.06) 0.7px, transparent 1px) 0 0 / 4px 4px; box-shadow: inset 0 0 0 1px rgba(245, 234, 216, 0.16), 0 12px 32px rgba(0, 0, 0, 0.55); color: #a89a85; backdrop-filter: blur(14px); }
-  .object { color: #a89a85; }
-  .note strong { color: #f5ead8; }
-  .items { border-top-color: rgba(245, 234, 216, 0.22); color: #d9cfc0; }
-  .items span::before { color: #a89a85; }
-  .stepIn { color: #ffd99a; }
+/* Touch screens and small windows: the names are always there, so people know what to press. */
+@media (hover: none), (max-aspect-ratio: 4/5) {
+  .label, .spot:is(:hover, :focus-visible, [data-active='true']) .label { opacity: 1; translate: -50% 0; }
+  .label { bottom: calc(100% + 5px); padding: 4px 9px 5px; border-width: 1px; border-radius: 999px; font-size: 12px; letter-spacing: 0; pointer-events: auto; }
+  .label small { display: none; }
+  /* the names of near neighbours step apart */
+  .spot[data-section='about'] .label { left: auto; right: 2px; translate: 0 0; }
+  .spot[data-section='projects'] .label { left: 2px; translate: 0 0; }
+  .spot[data-section='journal'] .label { bottom: auto; top: calc(100% + 8px); }
+  .spot[data-section='moving'] .label { left: auto; right: -2px; translate: 0 0; bottom: auto; top: calc(100% + 8px); }
 }
+
+/* A phone on its side: the bar has all the names and would cover these. */
+@media (hover: none) and (min-aspect-ratio: 4/5) and (max-height: 500px) { .spot .label { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .note, .shade, .stage, .dot, .title, .dock, .arrow { transition: none; }
-  .dot::after { animation: none; opacity: 0; }
+  .stage, .spot svg, .label, .closeUp, .title, .bar { transition: none !important; }
 }

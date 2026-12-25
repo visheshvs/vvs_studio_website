@@ -1,0 +1,56 @@
+/* The printed programme. Flat ink on paper: no shadows, no rounded cards. */
+.page { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-height: 100vh; min-height: 100dvh; background: var(--surface); color: var(--text); font-family: var(--font-jost), Futura, 'Century Gothic', sans-serif; --ink: #241a14; }
+
+/* The cover stays while the list scrolls on a low window. */
+.cover { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: clamp(24px, 3vw, 48px) 0 0 clamp(20px, 3vw, 48px); box-sizing: border-box; overflow: hidden; }
+.cover h1 { margin: 0 0 0 -0.05em; font-size: clamp(4rem, 9.6vw, 10.5rem); font-weight: 500; line-height: 0.84; letter-spacing: -0.045em; max-width: 5em; }
+.cover p { margin: 1.1rem 0 clamp(20px, 3vh, 36px); font-size: clamp(1.1rem, 1.5vw, 1.5rem); line-height: 1.3; }
+.art { flex: 0 1 auto; min-height: 0; margin-top: auto; aspect-ratio: 640 / 620; width: calc(100% + clamp(20px, 3vw, 48px)); margin-left: calc(-1 * clamp(20px, 3vw, 48px)); }
+.peach, .lantern { fill: #f3a571; } .slate { fill: #6f86ab; } .brick { fill: #c8492f; } .navy { fill: #2c3e78; } .mustard { fill: #e6b23c; } .sofa { fill: #3551a3; } .ink { fill: var(--ink); } .paper { fill: var(--cream); }
+
+.inside { display: flex; flex-direction: column; padding: clamp(20px, 2.4vw, 36px) clamp(20px, 3.4vw, 56px); box-sizing: border-box; }
+.inside nav { flex: 1; display: flex; }
+.list { flex: 1; display: grid; grid-auto-rows: 1fr; margin: 0; padding: 0; list-style: none; }
+.list li { display: flex; border-top: 2px solid var(--text); }
+.list li:last-child { border-bottom: 2px solid var(--text); }
+.piece { position: relative; flex: 1; display: grid; grid-template-columns: 4.5rem minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 20px; align-items: center; padding: 14px 0; color: var(--text); text-decoration: none; }
+.number { font-size: 3.6rem; font-weight: 400; line-height: 1; letter-spacing: -0.04em; }
+.name strong { display: block; font-size: clamp(2rem, 3.1vw, 3.1rem); font-weight: 500; line-height: 1; letter-spacing: -0.03em; }
+.name em { display: block; margin-top: 7px; font: italic 400 1.05rem/1.3 var(--font-lora), Georgia, serif; }
+.items { display: flex; flex-direction: column; gap: 3px; font: 400 0.95rem/1.35 var(--font-lora), Georgia, serif; }
+.items span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Chosen, a row is printed solid, in its section's ink. */
+.piece { --solid: var(--brick); --on-solid: var(--cream); }
+.piece[data-section='projects'] { --solid: var(--sofa); } .piece[data-section='journal'] { --solid: var(--rust); } .piece[data-section='photobooks'] { --solid: var(--forest); } .piece[data-section='moving'] { --solid: #46536f; }
+.piece[data-section='music'] { --solid: var(--mustard); --on-solid: var(--walnut-dark); }
+.piece::before { content: ''; position: absolute; inset: 0 calc(-1 * clamp(20px, 3.4vw, 56px)) 0 -20px; background: var(--solid); scale: 0 1; transform-origin: left; transition: scale 0.28s cubic-bezier(0.3, 0, 0.1, 1); }
+.piece > * { position: relative; transition: color 0.18s ease; }
+.piece:is(:hover, :focus-visible)::before { scale: 1 1; }
+.piece:is(:hover, :focus-visible) > * { color: var(--on-solid); }
+.piece:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; z-index: 1; }
+
+.room { align-self: flex-start; display: flex; align-items: center; min-height: 48px; margin-top: 18px; padding: 0 24px; background: var(--text); color: var(--surface); font-size: 1.1rem; font-weight: 500; text-decoration: none; }
+.room:hover { background: var(--brick); color: var(--cream); }
+.room:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+
+@media (prefers-color-scheme: dark) {
+  .page { --ink: #120c08; }
+  .peach { fill: #e89a62; } .lantern { fill: #f0d79c; } .slate { fill: #164a78; } .brick { fill: #9d3a27; } .navy { fill: #1d2a58; } .mustard { fill: #c08d28; } .sofa { fill: #2b438c; }
+}
+
+@media (max-width: 1080px) { .piece { grid-template-columns: 3.4rem minmax(0, 1fr); } .number { font-size: 2.9rem; } .items { grid-column: 2; margin-top: 9px; } }
+/* A phone: the cover on top, the list under it. */
+@media (max-width: 700px) {
+  .page { display: block; }
+  .cover { position: relative; height: auto; padding: 22px 0 0 20px; }
+  .cover h1 { font-size: clamp(4.4rem, 23.5vw, 11rem); }
+  .cover p { margin: 0.9rem 0 1.1rem; font-size: 1.2rem; }
+  .art { flex: none; width: calc(100% + 20px); margin-left: -20px; height: 84vw; }
+  .inside { padding: 0 20px 28px; }
+  .list { grid-auto-rows: auto; }
+  .list li:first-child { border-top: 0; }
+  .piece { padding: 16px 0; min-height: 76px; box-sizing: border-box; }
+  .piece::before { inset: 0 -20px; }
+}
+@media (prefers-reduced-motion: reduce) { .piece::before, .piece > * { transition: none; } }

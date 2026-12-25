@@ -35,3 +35,27 @@ export function canRun3D(facts: RoomFacts): boolean {
   if (facts.forced) return true;
   return facts.finePointer && facts.width >= MIN_WIDTH;
 }
+
+// The facts themselves, asked in the browser. The graphics card is asked with a throwaway canvas,
+// which is let go of at once so it does not count toward the browser's limit.
+export function deviceFacts(forced = false, switchedOff = false): RoomFacts {
+  let webgl2 = false, renderer = '';
+  try {
+    const probe = document.createElement('canvas');
+    const gl = probe.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    if (gl) {
+      webgl2 = true;
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+  } catch { /* no WebGL2 */ }
+  return {
+    finePointer: window.matchMedia('(pointer: fine)').matches,
+    width: window.innerWidth,
+    webgl2,
+    softwareRenderer: isSoftwareRenderer(renderer),
+    switchedOff,
+    forced,
+  };
+}

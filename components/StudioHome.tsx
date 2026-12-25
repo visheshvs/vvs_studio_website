@@ -2,29 +2,19 @@
 
 import StudioRoom from '@/components/StudioRoom';
 import MenuView from '@/components/MenuView';
-import ViewSwitcher from '@/components/ViewSwitcher';
-import { useViewMode } from '@/lib/useViewMode';
+import { hideRoomForPlainSite, useViewMode } from '@/lib/useViewMode';
 import type { StudioNotes } from '@/lib/studioNotes';
+import styles from './studio-room.module.css';
 
 export default function StudioHome({ notes }: { notes: StudioNotes }) {
-  const { viewMode, toggleViewMode, isInitialized } = useViewMode();
-
-  // Prevent flash of wrong content during hydration
-  if (!isInitialized) {
-    return null;
-  }
+  const { viewMode, setViewMode } = useViewMode();
 
   return (
-    <>
-      {/* View Switcher - Always visible on homepage */}
-      <ViewSwitcher viewMode={viewMode} onToggle={toggleViewMode} />
-
-      {/* Conditionally render based on view mode */}
-      {viewMode === 'studio' ? (
-        <StudioRoom notes={notes} />
-      ) : (
-        <MenuView />
-      )}
-    </>
+    // The script marks this element before React arrives, which React is told to expect.
+    <div className={styles.home} suppressHydrationWarning ref={(el) => { if (el) delete el.dataset.waiting; }}>
+      {/* It runs only as part of a freshly loaded page (the types keep React from warning about that). */}
+      <script type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: hideRoomForPlainSite }} />
+      {viewMode === 'studio' ? <StudioRoom onPlain={() => setViewMode('menu')} /> : <MenuView notes={notes} onRoom={() => setViewMode('studio')} />}
+    </div>
   );
 }

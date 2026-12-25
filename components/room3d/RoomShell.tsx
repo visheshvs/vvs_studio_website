@@ -7,15 +7,16 @@
 // This file must not import three.js.
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { LEAVE_ROOM } from '@/components/RoomVeil';
 import { ROUTE, sectionForKey, sectionsAtStop, stopIndex } from '@/lib/roomRoute';
-import { openInfo, type DeskWindow, type OpenId } from '@/lib/roomOpen';
+import { openInfo, parseHash, type DeskWindow, type OpenId } from '@/lib/roomOpen';
 import { soundChoice, SOUND_KEY } from '@/lib/roomSound';
 import type { RoomContent } from '@/lib/roomContent';
 import { DESKTOP } from '@/lib/roomDesktop';
-import { canRun3D, isSoftwareRenderer } from '@/lib/roomSupport';
-import { hotspots, stops, wideView, type Hotspot } from '@/lib/studioHotspots';
+import { HomeRoom } from '@/lib/homeRoom';
+import { canRun3D, deviceFacts } from '@/lib/roomSupport';
+import { closeUp, hotspots, PLAIN_SITE, stops, wideView, type Hotspot } from '@/lib/studioHotspots';
 import type { RoomElements, RoomHandle, RoomState } from './engine';
 import type { RoomBook, TargetId } from './scene/room.js';
 import Desk, { type DeskHandle } from './Desk';
@@ -86,37 +87,18 @@ function madeUpBooks(count: number): RoomBook[] {
 const modified = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(window.location.search).get('calm') === '1';
 
-// The facts lib/roomSupport.ts decides on. The graphics card is asked with a throwaway canvas,
-// which is let go of at once so it does not count toward the browser's limit.
-function facts(forced: boolean) {
-  let webgl2 = false, renderer = '';
-  try {
-    const probe = document.createElement('canvas');
-    const gl = probe.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-    if (gl) {
-      webgl2 = true;
-      const info = gl.getExtension('WEBGL_debug_renderer_info');
-      renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-    }
-  } catch { /* no WebGL2 */ }
-  return {
-    finePointer: window.matchMedia('(pointer: fine)').matches,
-    width: window.innerWidth,
-    webgl2,
-    softwareRenderer: isSoftwareRenderer(renderer),
-    switchedOff: false, // the switch itself comes with the home page
-    forced,
-  };
-}
-
 export default function RoomShell({ entries, films, books, about, projects, movingImages, overlays, bookPages, entryPages }: Props) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>('deciding');
+  const home = useContext(HomeRoom); // null on the test page
+  const [mode, setMode] = useState<Mode>(home ? 'on' : 'deciding'); // the home page has already decided
   const [room, setRoom] = useState<RoomState>({ stop: 0, lap: 0, open: null, depth: 0, window: null, near: null, onScreen: false, light: 'day', away: false, top: true, hover: null, ready: false });
   const [askedLight, setAskedLight] = useState<'day' | 'evening' | null>(null);
   const [live, setLive] = useState('');
   const [sound, setSound] = useState(true);
+  // On the home page the room can start at a stop (an address like /#music, or Back from a page).
+  // That stop's close-up then covers the wait instead of the wide view. (On the home page this
+  // component is only ever made in the browser.)
+  const [startStop] = useState(() => (home ? stops[parseHash(window.location.hash).stop - 1]?.id : undefined));
   const handle = useRef<RoomHandle | null>(null);
   const state = useRef(room);
 
@@ -156,8 +138,8 @@ export default function RoomShell({ entries, films, books, about, projects, movi
     const params = new URLSearchParams(window.location.search);
     const light = params.get('light');
     if (light === 'day' || light === 'evening') setAskedLight(light);
-    setMode(canRun3D(facts(params.get('force') === '1')) ? 'on' : 'off');
-  }, []);
+    if (!home) setMode(canRun3D(deviceFacts(params.get('force') === '1')) ? 'on' : 'off');
+  }, [home]);
 
   // The dark page behind the picture, and no scroll bar, for this page only.
   useEffect(() => {
@@ -174,6 +156,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
     // let the browser open a new tab or window when asked to
     if (modified(e)) return;
     e.preventDefault();
+    if (home && href === PLAIN_SITE) return home.onPlain();
     leave(href);
   };
 
@@ -211,8 +194,9 @@ export default function RoomShell({ entries, films, books, about, projects, movi
   const onFail = useCallback((reason: string, error?: unknown) => {
     if (error) console.error('the 3D room stopped (' + reason + ')', error);
     else console.warn('the 3D room stopped (' + reason + '): showing the picture');
-    setMode('failed');
-  }, []);
+    if (home) home.onFail(); // the 2D room takes over
+    else setMode('failed');
+  }, [home]);
   // Something in the room was chosen: clicked at its own stop, or its button pressed.
   const onTarget = useCallback((id: TargetId, detail?: { book?: string }) => {
     const room3d = handle.current;
@@ -324,7 +308,9 @@ export default function RoomShell({ entries, films, books, about, projects, movi
 
   return (
     <div ref={root} className={styles.root} data-mode={mode}>
-      <h1 className={styles.srOnly}>The studio</h1>
+      {home ? (
+        <div className={styles.title} data-on={room.top && !room.open && (room.ready || !startStop)}><h1>Studia Medio</h1><p>Between ideas and form</p></div>
+      ) : <h1 className={styles.srOnly}>The studio</h1>}
       <div ref={track} className={styles.track} aria-hidden="true" />
       {live3d ? (
         <RoomCanvas
@@ -335,7 +321,9 @@ export default function RoomShell({ entries, films, books, about, projects, movi
       ) : <div className={styles.stage} aria-hidden="true" />}
 
       {/* The opening picture: in the page before any script runs, light or dark by the system. */}
-      <picture ref={poster} className={styles.poster}>
+      <picture ref={poster} className={styles.poster} data-stop={startStop}>
+        {startStop && <source media="(prefers-color-scheme: dark)" srcSet={closeUp(startStop, 'evening')} />}
+        {startStop && <source srcSet={closeUp(startStop, 'day')} />}
         {!light && <source media={`${TALL} and (prefers-color-scheme: dark)`} srcSet={STILL_TALL.evening} />}
         <source media={TALL} srcSet={light === 'evening' ? STILL_TALL.evening : STILL_TALL.day} />
         {!light && <source media="(prefers-color-scheme: dark)" srcSet={STILL.evening} />}
@@ -349,6 +337,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
         nav={dock} sections={hotspots} onName={dockClick} onNameFocus={focusGoes} live={live3d} ready={room.ready}
         isHere={(s) => live3d && room.stop === stopIndex(s.stop) && (!room.window || room.window === s.id)}
         covered={behind} light={room.light} onLight={(light) => handle.current?.setLight(light)} away={room.away} onBack={() => handle.current?.goToStop(0)} onLeave={follow}
+        other={home ? { label: 'Show the still picture instead', onChoose: home.onStill } : undefined}
       >
         {live3d && room.ready && <button id="room-sound" type="button" className={styles.round} aria-label="Computer sounds" title={sound ? 'Computer sounds: on' : 'Computer sounds: off'} aria-pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /></button>}
       </TopBar>
@@ -409,7 +398,7 @@ export default function RoomShell({ entries, films, books, about, projects, movi
       {live3d && (
         <>
           {DEV && <button type="button" className={styles.save} title="Development only: saves the wide view as pictures, day and evening" onClick={() => handle.current?.saveWideView()}>Save wide view</button>}
-          <div className={`${styles.hint} ${styles.plaque}`} data-on={room.ready && room.top}>Scroll to move through the room</div>
+          <div className={`${styles.hint} ${styles.plaque}`} data-home={!!home} data-on={room.ready && room.top}>Scroll to move through the room</div>
           <div ref={readout} className={styles.readout} />
         </>
       )}

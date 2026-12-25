@@ -7,8 +7,6 @@ html.roomPage::-webkit-scrollbar { display: none; }
 html.roomPage body { background: #15120f; }
 
 .root {
-  --cream: #f4ecd8; --navy: #1d2440; --rust: #9c2f28; 
-  --walnut: #3a2617; --walnut-dark: #2c1c11; --brass: #c39a52; --brass-dark: #8a6a35; --paper: #f4ecd8;
   font: 500 13px/1.2 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--cream);
 }
 .srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -31,6 +29,7 @@ html.roomPage body { background: #15120f; }
    tall. So nothing jumps when the 3D room fades in over it. */
 .poster { display: block; overflow: hidden; transition: opacity 0.5s ease, visibility 0s linear 0.5s; background: #15120f; }
 .poster img { position: absolute; left: 50%; top: 50%; width: min(150vw, 240vh); width: min(150vw, 240lvh); max-width: none; aspect-ratio: 1.2; height: auto; transform: translate(-50%, -50%); }
+.poster[data-stop] img { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; transform: none; object-fit: cover; }
 /* Outside those window shapes the picture simply fills the window. An upright window gets its
    own upright picture (see RoomShell), so a phone sees the room and not a strip of its middle. */
 @media (max-aspect-ratio: 4/5), (min-aspect-ratio: 12/5) {
@@ -38,14 +37,9 @@ html.roomPage body { background: #15120f; }
 }
 
 /* A walnut plaque with a brass line: the bar, the way back, and the few words at the foot of the
-   window. The grain is faint straight streaks. The bar is one plaque where it is one row, and two
+   window. Its colours and its grain are in app/tokens.css, for the site's pages too. The bar is one plaque where it is one row, and two
    where it is two (under 900 px). */
-.root { --grain:
-    repeating-linear-gradient(91deg, rgba(255, 214, 160, 0.035) 0 2px, transparent 2px 9px),
-    repeating-linear-gradient(89.4deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 13px),
-    linear-gradient(180deg, #3a2617f2, #2c1c11f2);
-  --bevel: inset 0 0 0 2px rgba(20, 11, 5, 0.55), inset 0 0 0 3px rgba(195, 154, 82, 0.28), 0 4px 14px rgba(20, 11, 5, 0.3); }
-.plaque, .bar, .back button {
+.plaque, .bar, .back :is(button, a) {
   color: var(--cream); border: 1.5px solid var(--brass); border-radius: 999px; background: var(--grain); box-shadow: var(--bevel);
   font-family: var(--font-lora), Georgia, serif; user-select: none; -webkit-user-select: none;
 }
@@ -63,10 +57,10 @@ html.roomPage body { background: #15120f; }
   color: inherit; text-decoration: none; font-size: 15px; font-weight: 500; letter-spacing: 0.02em; transition: background-color 0.2s ease;
 }
 .names a:hover { background-color: rgba(244, 236, 216, 0.12); }
-.names a[aria-current='true'] { background-color: var(--paper); color: var(--walnut-dark); }
+.names a[aria-current] { background-color: var(--paper); color: var(--walnut-dark); }
 /* The outline is drawn inside the names' own strip, which cuts off what sticks out of it. */
 .root .names a:focus-visible { outline-offset: -2px; }
-.root .names a[aria-current='true']:focus-visible { outline-color: var(--brass-dark); }
+.root .names a[aria-current]:focus-visible { outline-color: var(--brass-dark); }
 .buttons { display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 4px; }
 .lights { display: flex; gap: 8px; }
 .lights[hidden] { display: none; }
@@ -80,8 +74,15 @@ html.roomPage body { background: #15120f; }
 /* The way back to the wide view: a round button with its words beside it, top left. */
 .back { position: fixed; z-index: 6; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
 .back[data-on='true'] { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
-.back button { display: flex; align-items: center; justify-content: center; gap: 9px; width: auto; height: 50px; padding: 0 20px 0 16px; font-size: 15px; font-weight: 500; letter-spacing: 0.02em; }
-.back button:hover { filter: brightness(1.18); }
+.back :is(button, a) { display: flex; align-items: center; justify-content: center; gap: 9px; width: auto; height: 50px; padding: 0 20px 0 16px; font-size: 15px; font-weight: 500; letter-spacing: 0.02em; }
+.back :is(button, a):hover { filter: brightness(1.18); }
+
+/* The same bar on the site's own pages (components/SectionPage.tsx). It lies on a strip in the
+   page's colour and has a place of its own at the top, so it never covers anything. */
+.siteBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: var(--accent); }
+.siteBar :is(.back, .bar) { position: static; opacity: 1; visibility: visible; min-width: 0; max-width: 100%; }
+.siteBar a:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
+.siteBar .names a[aria-current]:focus-visible { outline-color: var(--brass-dark); }
 
 /* The question behind the plain-site button: a card of cream paper under the bar. */
 .card {
@@ -97,11 +98,19 @@ html.roomPage body { background: #15120f; }
 .lozenge:hover { background: rgba(195, 154, 82, 0.22); }
 .go { color: var(--paper); background: var(--walnut); border-color: var(--walnut); }
 .go:hover { background: #55391f; }
+.other { display: block; margin: 14px 0 0 auto; padding: 8px 2px; font: 500 14px/1.2 var(--font-lora), Georgia, serif; color: var(--walnut); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .root .card :focus-visible { outline-color: var(--brass-dark); }
 
 .hint, .message { position: fixed; z-index: 5; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 14px; }
 .hint { padding: 9px 18px; white-space: nowrap; opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
 .hint[data-on='true'] { opacity: 1; }
+/* On the home page the site's name is at the foot of the wide view, exactly where the 2D room
+   has it (.title in components/studio-room.module.css), and the hint sits above it. */
+.hint[data-home='true'] { bottom: 92px; }
+.title { position: fixed; z-index: 5; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; color: var(--cream); pointer-events: none; text-shadow: 0 1px 6px rgba(10, 6, 3, 0.75); font-family: var(--font-lora), Georgia, serif; opacity: 0; transition: opacity 0.4s ease; }
+.title[data-on='true'] { opacity: 1; }
+.title h1 { margin: 0; font-size: 1.5rem; font-weight: 500; line-height: 1.2; letter-spacing: 0.01em; }
+.title p { margin: 2px 0 0; font-size: 0.95rem; line-height: 1.3; }
 .message { margin: 0; padding: 11px 18px; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; line-height: 1.4; text-align: center; border-radius: 16px; }
 .readout { position: fixed; z-index: 6; right: 16px; bottom: 8px; font-size: 10px; opacity: 0.45; font-variant-numeric: tabular-nums; pointer-events: none; display: none; }
 .save { position: fixed; z-index: 6; right: 16px; bottom: 26px; display: none; font: inherit; font-size: 11px; padding: 4px 8px; }
@@ -117,7 +126,7 @@ html.roomPage body { background: #15120f; }
   .back { left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); }
 }
 @media (max-width: 640px) {
-  .back button { width: 50px; padding: 0; border-radius: 50%; }
+  .back :is(button, a) { width: 50px; padding: 0; border-radius: 50%; }
   .back button span { display: none; }
   .names { gap: 0; padding: 2px 4px; }
   .names a { min-height: 40px; padding: 0 9px; font-size: 13px; letter-spacing: 0; }
@@ -127,6 +136,11 @@ html.roomPage body { background: #15120f; }
   /* The mark on the current name is lower than the thumb-sized area, so a short name stays a lozenge. */
   .names a { padding: 0 4px; font-size: 12px; border: solid transparent; border-width: 6px 0; background-clip: padding-box; }
 }
+.siteBar .back a { width: auto; height: 44px; padding: 0 18px 0 14px; border-radius: 999px; text-decoration: none; }
+@media (max-width: 480px) { .siteBar { padding: 10px 10px 12px; } }
+/* Too narrow for one row of names: two rows, so none is out of sight. */
+@media (max-width: 385px) { .siteBar .names { flex-wrap: wrap; justify-content: center; border-radius: 24px; } .siteBar .names a { padding: 0 10px; font-size: 13px; } }
+@media (min-width: 900px) { .siteBar { position: sticky; top: 0; z-index: 20; } }
 
 /* One on every object that can be clicked. The page code lays it over the object and shows it
    only while the object can be seen: hidden, it cannot take the keyboard. It has no look of its
@@ -141,6 +155,8 @@ html.roomPage body { background: #15120f; }
    much of them shows as the camera comes close. */
 .full { position: fixed; z-index: 10; inset: 0; overflow: hidden; }
 .films { background: linear-gradient(180deg, #06294c, #041a36 70%, #03132a); }
+/* The films' page is the projector's own picture here: no sheet, and evening colours in any light. */
+.films [data-sheet] { --accent: transparent; --surface: transparent; --raised: #0d2f52; --text: #f1e6d0; --text-soft: #c0c6cc; }
 .full[hidden], .journal[hidden], .shelf[hidden] { display: none; }
 
 /* The open notebook. The page code lays it exactly over the pages in the picture (Journal.tsx
@@ -160,8 +176,9 @@ html.roomPage body { background: #15120f; }
 .over[data-look='page'] .overPage { background: rgba(8, 6, 4, 0.5); }
 .over[data-look='book'] .overPage { overflow: hidden; background: #1c1917; }
 .overContent { min-height: 100%; box-sizing: border-box; display: flex; justify-content: center; align-items: safe center; padding: 96px 16px 56px; }
-.overContent > :global(.journal-spread) { width: 100%; }
+.overContent > [data-sheet] { max-width: 68rem; box-shadow: 0 0 0 1.5px var(--brass), 0 20px 60px rgba(8, 6, 4, 0.5); }
 .over[data-look='films'] .overContent { align-items: flex-start; }
+.over[data-look='films'] .overContent > [data-sheet] { box-shadow: none; }
 .over[data-look='book'] .overContent { display: block; padding: 0; }
 .overBar { position: absolute; z-index: 1; left: 0; right: 14px; top: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: max(16px, env(safe-area-inset-top)) 2px 0 16px; pointer-events: none; }
 .overBar > * { pointer-events: auto; }
@@ -182,5 +199,5 @@ html.roomPage body { background: #15120f; }
 .root[data-still='true'] *, .root[data-calm='true'] :is(.poster, .back, .hint, .names a, .round) { transition: none !important; animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .over { animation: none; }
-  .poster, .back, .hint, .names a, .round { transition: none; }
+  .poster, .back, .hint, .title, .names a, .round { transition: none; }
 }
