@@ -1,6 +1,6 @@
 import SectionPage from '@/components/SectionPage';
-import AboutContent from '@/components/pages/AboutContent';
+import AboutContent, { aboutLine } from '@/components/pages/AboutContent';
 
 export default function AboutPage() {
-  return <SectionPage tint="about"><AboutContent /></SectionPage>;
+  return <SectionPage tint="about" title="About" line={aboutLine}><AboutContent page /></SectionPage>;
 }

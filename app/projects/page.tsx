@@ -1,6 +1,6 @@
 import SectionPage from '@/components/SectionPage';
-import ProjectsContent from '@/components/pages/ProjectsContent';
+import ProjectsContent, { projectsLine } from '@/components/pages/ProjectsContent';
 
 export default function Projects() {
-  return <SectionPage tint="projects"><ProjectsContent /></SectionPage>;
+  return <SectionPage tint="projects" title="Projects" line={projectsLine}><ProjectsContent page /></SectionPage>;
 }

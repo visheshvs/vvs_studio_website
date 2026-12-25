@@ -26,7 +26,8 @@ Studio is not a portfolio or a feed. It is a room, drawn in code after a real st
 - The home page is published as the **2D room**: a still picture with a link on every object. On any device with a graphics card, phones included, the **3D room** then takes its place. A device that draws it slowly goes back to the 2D room by itself. On an upright phone the wide view stands closer, so it shows the desk, the sofa and the round table and not the whole room.
 - `lib/studioHotspots.ts` is the one list of sections, stops and pictures. `lib/roomRoute.ts` holds the scroll route and its feel (`SCROLL`).
 - `components/room3d/` is the 3D room: `scene/room.js` builds the room, `engine.ts` moves the camera, `RoomShell.tsx` is the page around it.
-- `components/StudioRoom.tsx` is the 2D room, `components/lofi/Programme.tsx` the plain site.
+- `components/StudioRoom.tsx` is the 2D room, `components/MenuView.tsx` the plain site.
+- Every page of the site has a **room panel** at its side (`components/pages/RoomPanel.tsx`): a picture of the room at that section's stop. On a computer that runs the 3D room, a live view with the same framing fades in over it (`components/room3d/PanelRoom.tsx`). Phones and the plain site keep the picture.
 - Colours for the room's bar and all pages are in `app/tokens.css`.
 - Only in `npm run dev`: `/room` is the 3D room on its own (`?debug=1` adds "Save wide view" and a readout, `?test=1` runs a self-test, `?check=1` checks the camera's path), and `/lofi?style=1` to `3` shows three plain-site designs.
 - After changing how the room looks, take the pictures in `public/images/room/` again, or the 2D room shows the old one.
@@ -217,8 +218,8 @@ The content layer (`lib/journal.ts`) automatically discovers and parses all MDX 
 ### Typography
 
 Fonts are configured in `app/layout.tsx`:
-- Serif (Lora): Journal content, headings
-- Sans-serif (Inter): UI elements
+- Schibsted Grotesk: the pages, the room's rail and the plain site
+- Lora, Inter and Mansalva: things inside the room (the notebook, the computer's desktop)
 
 ### Colors
 

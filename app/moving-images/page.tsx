@@ -1,6 +1,8 @@
 import SectionPage from '@/components/SectionPage';
 import MovingImagesContent from '@/components/pages/MovingImagesContent';
+import { hotspots } from '@/lib/studioHotspots';
 
 export default function MovingImages() {
-  return <SectionPage tint="moving"><MovingImagesContent /></SectionPage>;
+  const line = hotspots.find((s) => s.id === 'moving')?.line;
+  return <SectionPage tint="moving" title="Moving Images" line={line}><MovingImagesContent page /></SectionPage>;
 }

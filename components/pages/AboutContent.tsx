@@ -1,9 +1,9 @@
-// The About page without its top bar: app/about/page.tsx wraps it,
-// and the 3D room shows it in a window on its computer. One source for both.
+// What the About page says: app/about/page.tsx sets it beside the room panel (`page`), and the
+// 3D room shows it in a window on its computer. One source for both.
 import { execSync } from 'node:child_process';
 import { format, parseISO } from 'date-fns';
 import { MAIL } from '@/lib/contact';
-import { Motif } from '@/components/Motif';
+import Sheet from './Sheet';
 import sheet from './pages.module.css';
 import styles from '@/app/about/about.module.css';
 
@@ -23,31 +23,22 @@ const links = [
 // file, its frame and styles in app/about).
 const updated = execSync('git log -1 --format=%cs -- app/about components/pages/AboutContent.tsx', { encoding: 'utf8' }).trim();
 
-export default function AboutContent() {
+export const aboutLine = 'Hi, I\u2019m Vishesh Vikram Singh.';
+export default function AboutContent({ page }: { page?: boolean }) {
   return (
-    <article className={sheet.sheet} data-sheet data-tint="about">
-      <header className={sheet.band}>
-        <div className={sheet.bandIn}>
-          <div className={sheet.words}>
-            <p className={sheet.over}>About</p>
-            <h1 data-long>Hi, I&apos;m Vishesh Vikram Singh.</h1>
-          </div>
-          <Motif of="about" className={sheet.object} />
-        </div>
-      </header>
-      <div className={`${sheet.body} ${styles.grid}`}>
-        <figure className={styles.photo}>
-          <img src="https://media.visheshvs.com/about/headshot.webp" alt="Vishesh Vikram Singh" width={1200} height={900} />
-          <figcaption>me, New York</figcaption>
-        </figure>
-
-        <div className={`${styles.entry} ${styles.first}`}>
+    <Sheet tint="about" title="About" line={aboutLine} page={page} article>
+      <div className={styles.grid}>
+        <div className={`${sheet.text} ${styles.first}`}>
           <p>I grew up in India and have been settled in the East Bay of the San Francisco Bay Area for the last few years. Living in different places and cultures has shaped how I see the world and the kind of work I&apos;m drawn to.</p>
           <p>I work at the intersection of construction, engineering, technology, creativity, and business. Most of what I do involves building products, exploring ideas through research, and experimenting with art and design.</p>
           <p>Outside of work, I like taking photos, curating music, consuming art of all kinds, and working on small side projects that keep me curious.</p>
           <p>This (Studia Medio) is a space for things I have created, thinking about, building, or still figuring out.</p>
         </div>
-
+        <div className={styles.side}>
+        <figure className={styles.photo}>
+          <img src="https://media.visheshvs.com/about/headshot.webp" alt="Vishesh Vikram Singh" width={1200} height={900} />
+          <figcaption>me, New York</figcaption>
+        </figure>
         <aside className={styles.note}>
           <p>
             <strong>Studia Medio</strong> <em>noun</em>
@@ -59,32 +50,29 @@ export default function AboutContent() {
             <li>A reminder that work doesn&apos;t have to live in silos: technical and creative can coexist.</li>
           </ol>
         </aside>
-
-        <div className={styles.rest}>
-        <div className={styles.entry}>
-          <p>For me, it simply means having a place to explore different forms of expression with intention and curiosity.</p>
-          <p>This site is a mix of finished thoughts and works in progress.</p>
         </div>
-
-        <h2 style={{ marginTop: '2.5rem' }}>Find me</h2>
-        <ul className={styles.links}>
-          {links.map((l) => (
-            <li key={l.label}>
-              <a href={l.href} {...(l.href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}>
-                {l.label}
-              </a>
-              <span className={styles.leader} />
-              <span className={styles.why}>{l.why}</span>
-            </li>
-          ))}
-        </ul>
-
-        <p className={styles.sign}>— Vishesh</p>
-        <p className={styles.updated}>
-          Last updated <time dateTime={updated}>{format(parseISO(updated), 'MMMM d, yyyy')}</time>
-        </p>
+        <div className={styles.rest}>
+          <div className={sheet.text}>
+            <p>For me, it simply means having a place to explore different forms of expression with intention and curiosity.</p>
+            <p>This site is a mix of finished thoughts and works in progress.</p>
+            <h2>Find me</h2>
+          </div>
+          <ul className={`${sheet.links} ${styles.links}`}>
+            {links.map((l) => (
+              <li key={l.label}>
+                <a href={l.href} {...(l.href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}>
+                  {l.label}
+                </a>
+                <span className={styles.why}>{l.why}</span>
+              </li>
+            ))}
+          </ul>
+          <p className={styles.sign}>Vishesh</p>
+          <p className={styles.updated}>
+            Last updated <time dateTime={updated}>{format(parseISO(updated), 'MMMM d, yyyy')}</time>
+          </p>
         </div>
       </div>
-    </article>
+    </Sheet>
   );
 }

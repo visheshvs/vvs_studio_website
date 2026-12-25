@@ -1,0 +1,20 @@
+/* The room panel (RoomPanel.tsx). Always dark, by day and by evening: a picture under a shade,
+   with light words on it. */
+.panel { position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; box-sizing: border-box; min-height: max(42vh, 17.5rem); padding: 1.25rem 1.25rem 1.75rem; overflow: hidden; color: #f4f4f1; background: #15171c; font-family: var(--grotesk); }
+.picture { position: absolute; inset: 0; z-index: -2; }
+.picture picture { display: contents; }
+.picture img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.shade { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(#15171cb8, #15171c00 30%, #15171c00 50%, #15171ce6); }
+.name { align-self: flex-start; font-weight: 600; font-size: 0.9375rem; line-height: 1.5; color: inherit; text-decoration: none; }
+.name:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.name:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.words { min-width: 0; }
+.panel h1 { margin: 0 0 0 -0.04em; font-weight: 500; font-size: clamp(2.75rem, 18cqi, 4.75rem); line-height: 0.94; letter-spacing: -0.04em; text-wrap: balance; overflow-wrap: break-word; }
+.panel h1[data-size='medium'] { font-size: clamp(2.25rem, 13.5cqi, 3.5rem); line-height: 0.98; }
+.panel h1[data-size='small'] { font-size: clamp(1.875rem, 10cqi, 2.625rem); line-height: 1.04; letter-spacing: -0.03em; }
+.panel p { margin: 1.125rem 0 0; max-width: 19em; font-size: 1.0625rem; line-height: 1.45; }
+.panel .meta { margin-top: 0.75rem; font-size: 0.9375rem; opacity: 0.8; }
+
+@media (min-width: 900px) {
+  .panel { position: sticky; top: 0; height: 100vh; height: 100dvh; min-height: 0; padding: 1.75rem 2.25rem 2.5rem; }
+}

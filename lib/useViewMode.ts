@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 // 'studio' is the 2D room, 'menu' the plain site.
 export type ViewMode = 'studio' | 'menu';
 
-const STORAGE_KEY = 'studio-view-mode';
+export const STORAGE_KEY = 'studio-view-mode';
 
 // The published page is the room. For a visitor who last chose the plain site, or whose address
 // asks for it, this runs before the first paint and hides the room until the page's own code has

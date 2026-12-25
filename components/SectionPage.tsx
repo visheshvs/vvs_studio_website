@@ -1,35 +1,32 @@
-// The frame of every section page: the top bar, then the page. The bar has the room's own look
-// (room3d.module.css) and the one list of sections, so the two cannot come apart. `tint` is the
-// section: it gives the page its colours (app/tokens.css) and marks its name in the bar.
-import Link from 'next/link';
+// The frame of every page: the room panel with the page's title, then the names of the six
+// sections over a rule, then the page. One list of sections (lib/studioHotspots.ts) names them
+// here, in the 3D room's bar and on the plain site, so they cannot come apart.
 import type { ReactNode } from 'react';
-import { hotspots } from '@/lib/studioHotspots';
-import { HouseIcon } from './room3d/Icons';
-import bar from './room3d/room3d.module.css';
+import { hotspots, type StopId } from '@/lib/studioHotspots';
+import RoomPanel from './pages/RoomPanel';
+import SectionNames from './pages/SectionNames';
+import LivePanel from './pages/LivePanel';
 import styles from './pages/pages.module.css';
 
 type Props = {
-  tint: string;         // a section's id in lib/studioHotspots.ts
+  tint?: string;        // a section's id in lib/studioHotspots.ts; none for a page outside the six
   inside?: boolean;     // a page inside the section (an entry), not the section's own
+  title: string;        // the page's one h1, set on the room panel
+  line?: string;        // a line under it
+  meta?: string;        // a smaller line under that
+  stop?: StopId;        // the panel's picture, when it is not the section's own stop
   children: ReactNode;
 };
 
-export default function SectionPage({ tint, inside, children }: Props) {
+export default function SectionPage({ tint, inside, title, line, meta, stop, children }: Props) {
+  const at = stop ?? hotspots.find((s) => s.id === tint)?.stop;
   return (
-    <div className={styles.page} data-tint={tint}>
-      <header className={bar.siteBar}>
-        <div className={bar.back}>
-          <Link href="/"><HouseIcon />Back to the room</Link>
-        </div>
-        <div className={bar.bar}>
-          <nav className={bar.names} aria-label="Sections">
-            {hotspots.map((s) => (
-              <Link key={s.id} href={s.href} title={s.line} aria-current={s.id !== tint ? undefined : inside ? 'true' : 'page'}>{s.label}</Link>
-            ))}
-          </nav>
-        </div>
-      </header>
-      <main>{children}</main>
+    <div className={styles.page}>
+      <RoomPanel stop={at} title={title} line={line} meta={meta} live={<LivePanel stop={at} />} />
+      <div className={styles.main}>
+        <SectionNames tint={tint} inside={inside} />
+        <main>{children}</main>
+      </div>
     </div>
   );
 }

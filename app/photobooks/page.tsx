@@ -15,8 +15,8 @@ export default async function Photobooks() {
   ];
 
   return (
-    <SectionPage tint="photobooks">
-      {items.length > 0 ? <div className={bookFonts}><Shelf items={items} /></div> : <PhotobooksEmpty />}
+    <SectionPage tint="photobooks" title="Photobooks" line={items.length > 0 ? 'Visual stories, bound and preserved.' : 'Coming Soon'}>
+      {items.length > 0 ? <div className={bookFonts}><Shelf items={items} /></div> : <PhotobooksEmpty page />}
     </SectionPage>
   );
 }

@@ -178,7 +178,16 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
 
   // ---- the address ----------------------------------------------------------------------------
 
-  const still = params.get('still') === '1';
+  // panel=1: one fixed view in a box on one of the site's pages (components/room3d/PanelRoom.tsx).
+  // The camera stays where the address puts it and the room takes no keys, wheel, touch or
+  // address, exactly as with still=1; but it is alive: things move and the view leans to the mouse.
+  const boxed = params.get('panel') === '1';
+  const still = boxed || params.get('still') === '1';
+  const frozen = still && !boxed; // nothing moves at all
+  // The box shows the part of the view its still picture shows, so the one can fade into the other:
+  // the picture's shape (`ratio`), and which part of its width is kept (`keep`, 0 to 1, as CSS's
+  // object-position has it).
+  const cropRatio = Number(params.get('ratio')) || 1.6, cropKeep = clamp01(Number(params.get('keep') ?? 0.5));
   const testing = dev && params.get('test') === '1';
   const checking = dev && params.get('check') === '1';
   const master = still && params.get('master') === '1';
@@ -232,7 +241,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   let wanted = 3; // frames still to draw; the page only draws when something changed
   const views: View[] = [options.wideView, ...options.stops];
   const room = buildRoom({
-    light, still, quality, content: words, views,
+    light, still: frozen, quality, content: words, views,
     onChange: () => { wanted = Math.max(wanted, 3); },
     onPictureError: (name, src) => console.warn('picture "' + name + '" could not be loaded from ' + src + '; its drawing is shown instead'),
   });
@@ -741,6 +750,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     }
   }
   window.addEventListener('popstate', () => {
+    if (boxed) return;
     lastHash = null;
     const typed = !history.state;
     if (typed && routerState.__NA) { try { history.replaceState({ ...routerState }, ''); } catch { /* the address is a nicety */ } }
@@ -1046,6 +1056,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
   window.addEventListener('pointerdown', () => { byMouse = true; }, { capture: true, signal });
   window.addEventListener('keydown', (event) => {
+    if (boxed) return;
     if (event.key !== 'Escape') { byMouse = false; showOutline(); }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target instanceof Element ? event.target : null;
@@ -1141,6 +1152,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (moved) { setGoal(next.p); leaveTarget(); }
   }, { passive: false, signal });
   window.addEventListener('touchstart', (event) => {
+    if (boxed) return;
     fingers = event.touches.length;
     touchY = event.touches.length === 1 ? event.touches[0].clientY : null;
     if (!opened && tween) { wheel = wheelAt(pGoal, performance.now(), Math.sign(tween.to - tween.from)); tween = null; tweenPush = null; }
@@ -1221,7 +1233,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     say();
   }
   canvas.addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'mouse' || still) return;
+    if (event.pointerType !== 'mouse' || frozen) return;
     const point = toNdc(event);
     mouse.x = point.x; mouse.y = point.y; mouse.over = true;
     pickAsked = true;
@@ -1243,7 +1255,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   function woke() { lastTouch = performance.now(); }
   for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(type, woke, { passive: true, signal });
   document.addEventListener('visibilitychange', woke, { signal });
-  const lively = (now: number) => !still && !calm() && !document.hidden && now - lastTouch < REST_AFTER;
+  const lively = (now: number) => !frozen && !calm() && !document.hidden && now - lastTouch < REST_AFTER;
 
   // ---- size -----------------------------------------------------------------------------------
 
@@ -1270,6 +1282,11 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     finish.setSize();
     if (sameShape) { wanted = Math.max(wanted, 2); return; } // only the sharpness: the camera and the page stay as they are
     camera.aspect = w / Math.max(1, h);
+    if (boxed && camera.aspect < cropRatio) {
+      camera.aspect = cropRatio;
+      const full = h * cropRatio;
+      camera.setViewOffset(full, h, (full - w) * cropKeep, 0, w, h);
+    } else if (boxed) camera.clearViewOffset();
     // Upright views are for windows clearly taller than wide; a nearly square one keeps the wide ones.
     const nowTall = camera.aspect < 0.8;
     if (nowTall !== tall || !curves.length) { tall = nowTall; buildCurves(); }
@@ -1319,7 +1336,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     requestAnimationFrame(next);
   }
 
-  const governor = { frames: 0, time: 0, steps: [1.5, 1.25, 1], dropped: false, on: !still && !testing && !checking };
+  const governor = { frames: 0, time: 0, steps: [1.5, 1.25, 1], dropped: false, on: !frozen && !testing && !checking };
   function watchSpeed(dt: number, drewLastFrame: boolean) {
     if (!governor.on || !drewLastFrame || document.hidden) return;
     governor.frames++;
@@ -1451,12 +1468,14 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     tick++;
 
     let changing = false, ambient = false;
-    if (!still) {
-      followScroll(now);
-      settle(now);
-      recentre(Math.abs(pGoal) > Math.floor(ROUTE.laps / 2) - 2);
-      changing = stepTween(now) || changing;
-      changing = stepScroll(dt, now) || changing;
+    if (!frozen) {
+      if (!boxed) {
+        followScroll(now);
+        settle(now);
+        recentre(Math.abs(pGoal) > Math.floor(ROUTE.laps / 2) - 2);
+        changing = stepTween(now) || changing;
+        changing = stepScroll(dt, now) || changing;
+      }
       changing = stepZoom(dt) || changing;
       changing = stepPeek(dt, now) || changing;
       changing = stepLean(dt) || changing;
@@ -1476,7 +1495,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     drewLast = wanted > 0;
     if (wanted > 0) {
       wanted--;
-      if ((changing || ambient) && !still) grainSeed = Math.floor(now / 1000 * 24) % 97;
+      if ((changing || ambient) && !frozen) grainSeed = Math.floor(now / 1000 * 24) % 97;
       finish.render(room.scene, camera, room.look, grainSeed);
       pictures++;
       frames++;
@@ -1550,7 +1569,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     layoutOverlays();
     // The opening picture is the wide view. Anywhere else, and in the tools, it is in the way.
     if (still || testing || checking || (pShown !== 0 && !posterAtStop) || camera.aspect < 0.8 || camera.aspect > 2.4) hidePoster(true);
-    if (!still && !testing && !checking) {
+    if (!frozen && !testing && !checking) {
       try {
         await finish.compile(room.scene, camera);
         if (disposed) return;

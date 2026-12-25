@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
 import { getJournalEntry, getAllJournalSlugs } from '@/lib/journal';
-import { formatJournalDate, getJournalYear } from '@/lib/journalDate';
+import { formatJournalDate } from '@/lib/journalDate';
 import Link from 'next/link';
 import JournalText from '@/components/JournalText';
 import SectionPage from '@/components/SectionPage';
-import styles from '@/components/room3d/journal.module.css';
+import Sheet from '@/components/pages/Sheet';
+import styles from '@/components/pages/pages.module.css';
 
 interface JournalEntryPageProps {
   params: Promise<{ slug: string }>;
@@ -24,20 +25,11 @@ export default async function JournalEntryPage({ params }: JournalEntryPageProps
   }
 
   return (
-    <SectionPage tint="journal" inside>
-      <div className={styles.table}>
-        <div className={`${styles.notebook} ${styles.ink}`} data-single>
-          <article className={`${styles.sheetPage} ${styles.dots}`}>
-            <Link href="/journal" className={styles.backLink}><span aria-hidden="true">&larr;</span> Back to Journal</Link>
-            <header>
-              <time dateTime={entry.date}>{formatJournalDate(entry.date)}</time>
-              {entry.title && <h1>{entry.title}</h1>}
-            </header>
-            <div className={styles.prose}><JournalText source={entry.content} /></div>
-            <footer><span>{entry.title}</span><span>{getJournalYear(entry.date)}</span></footer>
-          </article>
-        </div>
-      </div>
+    <SectionPage tint="journal" inside title={entry.title ?? 'Journal'} line={entry.excerpt} meta={`Journal, ${formatJournalDate(entry.date)}`}>
+      <Sheet tint="journal" page article>
+        <Link href="/journal" className={`${styles.link} ${styles.back}`}>Back to Journal</Link>
+        <div className={styles.rule}><div className={styles.text}><JournalText source={entry.content} /></div></div>
+      </Sheet>
     </SectionPage>
   );
 }

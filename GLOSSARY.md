@@ -70,12 +70,16 @@ _Avoid_: Station, waypoint
 The one fixed path the camera travels through the 3D room, from the wide view past every stop. Scrolling moves along it; the visitor never steers.
 _Avoid_: Path, tour, track
 
-**Top bar**:
-The walnut bar of section names at the top right of the studio room and of the site's pages. In the 3D room, choosing a name goes to that section's stop.
-_Avoid_: Dock (that is the row of icons on the computer's desktop), nav bar, menu
+**Index rail**:
+The list of section names on frosted glass down the left side of the 3D room, with a line that slides to the section in view. Choosing a name goes to that section's stop. On a phone it is a strip along the foot of the screen.
+_Avoid_: Top bar (its old name), dock (that is the row of icons on the computer's desktop), nav bar, menu
+
+**Room panel**:
+The picture of the room at the side of every page, at that section's stop, with the page's title over it. On a computer that runs the 3D room it is a live view.
+_Avoid_: Sidebar, hero
 
 **Plain site**:
-The home page without the room: a printed programme of the six sections. A visitor can choose it, and the choice is remembered.
+The home page without the room: an index of the six sections beside a room panel. A visitor can choose it, and the choice is remembered.
 _Avoid_: Menu, lo-fi, text mode
 
 **Step in**:

@@ -23,9 +23,9 @@ export default async function MusicPostPage({ params }: MusicPostPageProps) {
   }
 
   return (
-    <SectionPage tint="music" inside>
-      <div className={styles.backRow}><Link href="/music"><span aria-hidden="true">&larr;</span> Back to Music</Link></div>
-      <MusicPostContent post={post} />
+    <SectionPage tint="music" inside title={post.title ?? 'Music'} line={post.excerpt} meta="Music">
+      <Link href="/music" className={`${styles.link} ${styles.back}`}>Back to Music</Link>
+      <MusicPostContent post={post} page />
     </SectionPage>
   );
 }

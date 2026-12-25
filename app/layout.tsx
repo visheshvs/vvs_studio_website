@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Lora, Inter, Mansalva } from 'next/font/google';
+import { Lora, Inter, Mansalva, Schibsted_Grotesk } from 'next/font/google';
 import { Analytics } from '@/components/Analytics';
 import RoomVeil from '@/components/RoomVeil';
 import "./globals.css";
@@ -24,6 +24,14 @@ const mansalva = Mansalva({
   display: 'swap',
 });
 
+// The pages' one typeface. (Lora, Inter and the handwriting stay for the 3D room and the photobooks.)
+const grotesk = Schibsted_Grotesk({
+  weight: ['400', '500', '600'],
+  subsets: ['latin'],
+  variable: '--font-grotesk',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: "Studia Medio",
   description: "Between ideas and form",
@@ -38,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${lora.variable} ${inter.variable} ${mansalva.variable}`}>
+    <html lang="en" className={`${lora.variable} ${inter.variable} ${mansalva.variable} ${grotesk.variable}`}>
       <body className="antialiased">
         {children}
         <RoomVeil />

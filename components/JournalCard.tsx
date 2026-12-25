@@ -1,8 +1,8 @@
-// One entry in the journal's list, written on the notebook's page.
+// One entry in the journal's list: a ruled row with its date, its title and its first words.
 import Link from 'next/link';
 import { JournalMetadata } from '@/types/journal';
 import { formatJournalDate } from '@/lib/journalDate';
-import styles from './room3d/journal.module.css';
+import styles from './pages/pages.module.css';
 
 export default function JournalCard({ entry }: { entry: JournalMetadata }) {
   const isExternal = !!entry.externalLink;
@@ -15,8 +15,10 @@ export default function JournalCard({ entry }: { entry: JournalMetadata }) {
     >
       <time dateTime={entry.date}>{formatJournalDate(entry.date)}</time>
       {entry.title && <h2>{entry.title}</h2>}
-      {entry.excerpt && <p>{entry.excerpt}</p>}
-      {isExternal && <small>Read on Substack ↗</small>}
+      <div>
+        {entry.excerpt && <p>{entry.excerpt}</p>}
+        {isExternal && <small>Read on Substack</small>}
+      </div>
     </Link>
   );
 }
