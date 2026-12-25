@@ -1053,23 +1053,22 @@ function drawNotebookSpread(content, page, pagePx) {
     ly += rowPitch;
   }
 
-  // The foot of the list: a small boxed line, drawn by hand.
+  // The foot of the list: a line gone over with a highlighter, and an arrow out.
   let foot = null;
   if (content.substack) {
     ctx.font = `bold ${px(9.4)}px ${HAND}`;
-    const wide = Math.min(right - left, ctx.measureText(content.substack).width + 20 * mm);
-    const bx = left, by = footTop, bh = 16 * mm;
-    ctx.strokeStyle = red; ctx.lineWidth = 0.8 * mm;
-    handLine(ctx, bx, by, bx + wide, by - 1, 2.5, rand);
-    handLine(ctx, bx + wide, by - 1, bx + wide + 1, by + bh, 2.5, rand);
-    handLine(ctx, bx + wide + 1, by + bh, bx - 1, by + bh + 1, 2.5, rand);
-    handLine(ctx, bx - 1, by + bh + 1, bx, by, 2.5, rand);
-    ctx.fillStyle = red;
-    fit(content.substack, 'bold', 9.4, HAND, wide - 21 * mm);
-    ctx.fillText(content.substack, bx + 6 * mm, by + bh * 0.68);
-    const tw = ctx.measureText(content.substack).width;
-    ctx.lineWidth = 0.75 * mm;
-    const ax = bx + 6 * mm + tw + 3.5 * mm, ay = by + bh * 0.66, a = 4.2 * mm;
+    const bx = left, by = footTop, bh = 13 * mm, a = 4.2 * mm;
+    const wide = Math.min(right - left, ctx.measureText(content.substack).width + 13 * mm);
+    ctx.fillStyle = 'rgba(247, 206, 70, 0.62)';
+    ctx.beginPath();
+    ctx.moveTo(bx - 1 * mm, by + 2.6 * mm); ctx.lineTo(bx + wide * 0.5, by + 2 * mm); ctx.lineTo(bx + wide, by + 2.4 * mm);
+    ctx.lineTo(bx + wide - 1.2 * mm, by + bh); ctx.lineTo(bx + wide * 0.4, by + bh + 0.5 * mm); ctx.lineTo(bx - 0.2 * mm, by + bh);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = ink;
+    fit(content.substack, 'bold', 9.4, HAND, wide - 12 * mm);
+    ctx.fillText(content.substack, bx + 1.6 * mm, by + 10.6 * mm);
+    const ax = bx + 1.6 * mm + ctx.measureText(content.substack).width + 2.6 * mm, ay = by + 10.2 * mm;
+    ctx.strokeStyle = ink; ctx.lineWidth = 0.75 * mm;
     ctx.beginPath();
     ctx.moveTo(ax, ay); ctx.lineTo(ax + a, ay - a);
     ctx.moveTo(ax + a * 0.28, ay - a * 1.04); ctx.lineTo(ax + a, ay - a); ctx.lineTo(ax + a * 0.96, ay - a * 0.28);
@@ -4470,7 +4469,13 @@ function buildShelfContents(kit, kits, M, ao, books, parent, picture, words, opt
   const photobooks = buildPhotobooks(parent, M, words, Object.assign({ x: xL, y: b1, width: xR - xL }, options));
   for (const b of photobooks.books) ao.flat(b.group.position.x, b1, b.z0 - 0.012, b.w, 0.04, { r: 0.004, soft: 0.022, o: 0.42 });
   const rowEnd = photobooks.books.length ? photobooks.row.max.x : xL;
-  if (xR - rowEnd > 0.2) addBowl(kit, M, ao, xR - 0.09, b1, zMid + 0.03, 0.055, 0.035, M.brass);
+  // Ordinary books on either side, spines out, set back so that nothing stands before a photobook.
+  // They are only company: just the photobooks glow and open. A full row leaves no room for them.
+  if (photobooks.books.length) {
+    const gap = 0.07, from = photobooks.row.min.x - gap, spines = { hMin: 0.17, hMax: 0.245, tMin: 0.014, tMax: 0.034, dMin: 0.13, dVar: 0.03, front: 0.2 };
+    if (from - xL > 0.08) books.run(frame, xL + 0.004, from, b1, { palette: 'warm', ...spines });
+    if (xR - rowEnd - gap > 0.08) books.run(frame, rowEnd + gap, xR - 0.004, b1, { palette: 'cool', ...spines });
+  }
   if (!photobooks.books.length) books.pile(frame, xL + 0.2, b1, 2, { palette: 'cool', len: 0.24 });
 
   // The tall bay: a large print leaning on the wall, a smaller one in front of it, a vase.
