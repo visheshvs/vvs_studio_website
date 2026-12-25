@@ -5,8 +5,14 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # three.js changes its API between releases, so it never rides inside the grouped update.
+      # three and @types/three must stay on the same version, so they arrive together in one
+      # pull request of their own, to be read and tried by hand before merging.
+      three:
+        patterns: ['three', '@types/three']
       minor-and-patch:
         update-types: [minor, patch]
+        exclude-patterns: ['three', '@types/three']
 
   - package-ecosystem: github-actions
     directory: /
