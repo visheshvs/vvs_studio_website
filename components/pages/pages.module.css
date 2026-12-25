@@ -10,6 +10,8 @@ html:has(.page) { scrollbar-gutter: stable; }
 .main { min-width: 0; padding: 0 1.25rem 3.5rem; box-sizing: border-box; }
 .main > main { padding-top: 2.5rem; }
 .names { position: sticky; z-index: 5; top: 0; display: flex; overflow-x: auto; scrollbar-width: none; gap: 0 1.25rem; padding: 0.5rem 0 0.25rem; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.5; }
+/* On a narrow window it reaches both edges, so nothing shows past its ends while it is pinned. */
+@media (max-width: 899px) { .names { margin: 0 -1.25rem; padding-inline: 1.25rem; scroll-padding-inline: 1.25rem; } }
 .names a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; text-decoration: none; white-space: nowrap; }
 .names a:hover { text-decoration: underline; text-underline-offset: 0.3em; }
 .names a[aria-current] { color: var(--mark); }
@@ -104,7 +106,7 @@ html:has(.page) { scrollbar-gutter: stable; }
 .sheet .sub { font-weight: 600; font-size: 1.375rem; line-height: 1.3; letter-spacing: -0.01em; }
 @container (min-width: 44rem) { .sheet .films { grid-template-columns: 1fr 1fr; } }
 
-/* ---- the plain view's home (components/PlainView.tsx): the six sections, numbered ---- */
+/* ---- the Pages view's home (components/PagesView.tsx): the six sections, numbered ---- */
 .index { container-type: inline-size; }
 .index ol { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
 .index li a { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0.125rem 1rem; align-items: baseline; padding: 0.9375rem 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; transition: none; }
@@ -120,3 +122,10 @@ html:has(.page) { scrollbar-gutter: stable; }
 
 /* ---- the page that is not there ---- */
 .stand { max-width: 20em; font-weight: 500; font-size: 1.875rem; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 1.5rem; }
+
+/* ---- the studio's own recordings (Tracks.tsx) ---- */
+.tracks { list-style: none; margin: 0 0 2rem; padding: 0; }
+.tracks li { padding: 0.875rem 0 1rem; border-top: 1px solid var(--line); }
+.tracks h3 { margin: 0; font: 500 1.125rem/1.3 var(--grotesk); }
+.tracks p { margin: 0.125rem 0 0; color: var(--text-soft); }
+.tracks audio { display: block; width: 100%; margin-top: 0.625rem; }

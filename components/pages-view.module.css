@@ -1,5 +1,10 @@
-/* The plain view (PlainView.tsx): one long page beside a room panel that changes with the scroll. */
-.section { outline: none; }
+/* The Pages view (PagesView.tsx): one long page beside a room panel that changes with the scroll. */
+/* A stop at the top of every section, for a finger: a flick does not run past it, and a scroll that
+   ends near it settles there. (The wheel and the trackpad: PagesView.tsx.) */
+@media (pointer: coarse) { html[data-stops]:has(.view) { scroll-snap-type: y proximity; } }
+.section { outline: none; scroll-snap-align: start; scroll-snap-stop: always; }
+/* The very top of the page is a stop as well, above the first picture of a narrow window. */
+.view { scroll-snap-align: start; }
 .view .section > :global([data-sheet]) { background: none; }
 .layer { position: absolute; inset: 0; will-change: transform, opacity; }
 .layer + .layer { opacity: 0; }
@@ -21,6 +26,7 @@
   .layer, .words > div { opacity: 1 !important; visibility: visible !important; transform: none !important; }
   .section + .section { padding-top: 4rem; }
   .section { padding-bottom: 0.5rem; }
+  .section:first-child { scroll-snap-align: none; }
   .banner { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: max(38vh, 15rem); margin: 0 -1.25rem 2.25rem; padding: 1.25rem 1.25rem 1.5rem; box-sizing: border-box; overflow: hidden; color: #f4f4f1; background: #15171c; }
   .banner > div { position: absolute; inset: -6% 0; z-index: -1; }
   .banner > div picture { display: contents; }

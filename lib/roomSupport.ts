@@ -28,7 +28,7 @@ export function framesTooSlow(averageMs: number, displayMs: number): boolean {
 
 // All must hold. Phones and tablets get the 3D room too (Vishesh, 25 Dec 2026): what decides is
 // the graphics card, not the pointer or the window's width. A device that then draws slowly
-// falls back to the plain view by itself (framesTooSlow).
+// falls back to the Pages view by itself (framesTooSlow).
 export function canRun3D(facts: RoomFacts): boolean {
   return facts.webgl2 && !facts.softwareRenderer;
 }

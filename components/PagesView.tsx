@@ -1,27 +1,28 @@
 'use client';
-// The plain view: the home page without the room, for people who chose it (lib/useViewMode.ts) and
+// The Pages view: the home page without the room, for people who chose it (lib/useViewMode.ts) and
 // for devices that cannot run the 3D room. One long page: the index of the six sections, then the
 // sections themselves. Beside it, on a wide window, the room panel stays in place and changes with
 // the scroll: each section's picture fades in over the last one while it drifts slowly, and the
 // titles pass one another. On a narrow window each section opens with its own picture instead.
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import Logo from '@/components/Logo';
 import PanelPicture from '@/components/pages/PanelPicture';
 import PanelSettings from '@/components/pages/PanelSettings';
 import SectionNames from '@/components/pages/SectionNames';
 import { keep } from '@/components/pages/panelCrop';
 import pages from '@/components/pages/pages.module.css';
 import panel from '@/components/pages/room-panel.module.css';
-import { arrival, sectionAt } from '@/lib/plainScroll';
+import { arrival, sectionAt, nearStop, STOP, stillHeld, stopBetween } from '@/lib/pagesScroll';
 import { closeUp, hotspots, stills, type StopId } from '@/lib/studioHotspots';
 import type { StudioNotes } from '@/lib/studioNotes';
-import styles from './plain-view.module.css';
+import styles from './pages-view.module.css';
 
 // `place` is the section's name in the address: /#journal here, and the same in the room.
-export type PlainSection = { id: string; place: string; stop: StopId; title: string; line?: string; node: ReactNode };
+export type PagesSection = { id: string; place: string; stop: StopId; title: string; line?: string; node: ReactNode };
 type Props = {
   active: boolean;          // it is what the visitor sees, not only a part of the published page
   notes: StudioNotes;
-  sections: PlainSection[];
+  sections: PagesSection[];
   onRoom?: () => void;      // none on a device that cannot run the room
 };
 
@@ -31,10 +32,36 @@ const Picture = ({ stop }: { stop?: StopId }) => (
   <PanelPicture lazy day={stop ? closeUp(stop, 'day') : stills.wide.day} evening={stop ? closeUp(stop, 'evening') : stills.wide.evening} at={`${keep[stop ?? 'wide']}% 50%`} />
 );
 
-export default function PlainView({ active, notes, sections, onRoom }: Props) {
+export default function PagesView({ active, notes, sections, onRoom }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [here, setHere] = useState(-1); // the section being read, -1 at the index
   const place = (i: number) => root.current?.querySelectorAll<HTMLElement>('[data-place]')[i + 1];
+
+  // The stops at the top of every section (lib/pagesScroll.ts). A finger's scroll cannot be held
+  // from here: for that the stops are in pages-view.module.css.
+  useEffect(() => {
+    if (!active) return;
+    document.documentElement.dataset.stops = '';
+    const tops = () => [0, ...[...(root.current?.querySelectorAll<HTMLElement>('[data-place]') ?? [])].slice(1).map((p) => p.offsetTop)];
+    const glide = (top: number) => window.scrollTo({ top, behavior: calm() ? 'instant' : 'smooth' });
+    let goal = 0, last = -1e9, before = 0, arrived: number | null = null, timer = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const by = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1);
+      const now = performance.now(), gap = now - last, size = Math.abs(by);
+      window.clearTimeout(timer);
+      if (arrived !== null && !stillHeld({ gap, held: now - arrived, size, before })) { arrived = null; goal = Math.abs(goal - window.scrollY) < 2 ? goal : window.scrollY; }
+      else if (arrived === null && gap > STOP.gap * 2) goal = window.scrollY;
+      last = now; before = size;
+      if (arrived !== null) return e.preventDefault();
+      const stop = stopBetween(goal, goal + by, tops());
+      if (stop !== null) { e.preventDefault(); goal = stop; arrived = now; return glide(stop); }
+      goal = Math.min(document.documentElement.scrollHeight - window.innerHeight, Math.max(0, goal + by));
+      timer = window.setTimeout(() => { const near = nearStop(window.scrollY, Math.sign(by), tops(), window.innerHeight); if (near !== null && !calm()) glide(near); }, 220);
+    };
+    window.addEventListener('wheel', onWheel, { passive: false });
+    return () => { window.clearTimeout(timer); window.removeEventListener('wheel', onWheel); delete document.documentElement.dataset.stops; };
+  }, [active]);
 
   // An address like /#journal starts at that section, before anything is painted.
   useLayoutEffect(() => {
@@ -118,8 +145,8 @@ export default function PlainView({ active, notes, sections, onRoom }: Props) {
         </div>
         <div className={panel.shade} aria-hidden="true" />
         <div className={panel.top}>
-          <a href="/" className={panel.name} onClick={(e) => go(e, -1)}>Studia Medio</a>
-          <PanelSettings hash={here < 0 ? '' : '#' + sections[here].place} onRoom={onRoom} plainOnly={!onRoom} />
+          <a href="/" className={panel.name} onClick={(e) => go(e, -1)}><Logo />Studia Medio</a>
+          <PanelSettings hash={here < 0 ? '' : '#' + sections[here].place} onRoom={onRoom} pagesOnly={!onRoom} />
         </div>
         <div className={`${panel.words} ${styles.words}`}>
           <div data-words><h1>{HOME.title}</h1><p>{HOME.line}</p></div>

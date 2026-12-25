@@ -2,19 +2,19 @@
 import Link from 'next/link';
 import { useEffect, useRef, useSyncExternalStore, type MouseEvent } from 'react';
 import { hotspots } from '@/lib/studioHotspots';
-import { onViewChange, plainKept } from '@/lib/useViewMode';
+import { onViewChange, pagesKept } from '@/lib/useViewMode';
 import styles from './pages.module.css';
 
 type Props = {
   tint?: string; inside?: boolean;
-  onGo?: (e: MouseEvent, id: string) => void; // in the plain view: scroll there
+  onGo?: (e: MouseEvent, id: string) => void; // in the Pages view: scroll there
 };
 
 // The names of the sections, the one you are in marked. They stay at the top of the window once the
-// page has been scrolled up to them. For a visitor of the plain view they lead to its sections.
+// page has been scrolled up to them. For a visitor of the Pages view they lead to its sections.
 export default function SectionNames({ tint, inside, onGo }: Props) {
   const nav = useRef<HTMLElement>(null);
-  const plain = useSyncExternalStore(onViewChange, plainKept, () => false);
+  const plain = useSyncExternalStore(onViewChange, pagesKept, () => false);
   // Too narrow for all six: the row scrolls sideways, and the marked name is kept in sight.
   useEffect(() => {
     const row = nav.current, marked = row?.querySelector<HTMLElement>('[aria-current]');

@@ -6,6 +6,7 @@
 // 3D canvas can be mounted in that wrapper, over the picture and under the shade and the words.
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import Logo from '@/components/Logo';
 import { closeUp, stills, type StopId } from '@/lib/studioHotspots';
 import { keep } from './panelCrop';
 import PanelPicture from './PanelPicture';
@@ -29,7 +30,7 @@ export default function RoomPanel({ stop, title, line, meta, hash, live }: Props
       </div>
       <div className={styles.shade} aria-hidden="true" />
       <div className={styles.top}>
-        <Link href="/" className={styles.name}>Studia Medio</Link>
+        <Link href="/" className={styles.name}><Logo />Studia Medio</Link>
         <PanelSettings hash={hash} />
       </div>
       <div className={styles.words}>

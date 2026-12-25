@@ -1,12 +1,12 @@
 // The frame of every page: the room panel with the page's title, then the names of the six
 // sections over a rule, then the page. One list of sections (lib/studioHotspots.ts) names them
-// here, in the 3D room's bar and on the plain view, so they cannot come apart.
+// here, in the 3D room's bar and on the Pages view, so they cannot come apart.
 import type { ReactNode } from 'react';
 import { hotspots, type StopId } from '@/lib/studioHotspots';
 import RoomPanel from './pages/RoomPanel';
 import SectionNames from './pages/SectionNames';
 import LivePanel from './pages/LivePanel';
-import ToPlain from './pages/ToPlain';
+import ToPages from './pages/ToPages';
 import styles from './pages/pages.module.css';
 
 type Props = {
@@ -26,7 +26,7 @@ export default function SectionPage({ tint, inside, title, line, meta, stop, chi
   return (
     <div className={styles.page}>
       <RoomPanel stop={at} title={title} line={line} meta={meta} hash={hash} live={<LivePanel stop={at} hash={hash} />} />
-      {section && !inside && <ToPlain place={section.href.slice(1)} />}
+      {section && !inside && <ToPages place={section.href.slice(1)} />}
       <div className={styles.main}>
         <SectionNames tint={tint} inside={inside} />
         <main>{children}</main>

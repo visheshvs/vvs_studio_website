@@ -1,9 +1,9 @@
 import Room3D from '@/components/room3d/Room3D';
-import { plainSections } from '@/components/PlainSections';
+import { pagesSections } from '@/components/PagesSections';
 import StudioHome from '@/components/StudioHome';
 import { getStudioNotes } from '@/lib/studioNotes';
 
-// The newest entries are read here, when the site is built, and handed to the plain view for its lists.
+// The newest entries are read here, when the site is built, and handed to the Pages view for its lists.
 export default async function StudioHomepage() {
-  return <StudioHome notes={await getStudioNotes()} sections={await plainSections()} room3d={<Room3D />} />;
+  return <StudioHome notes={await getStudioNotes()} sections={await pagesSections()} room3d={<Room3D />} />;
 }

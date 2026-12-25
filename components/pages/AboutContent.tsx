@@ -2,22 +2,10 @@
 // 3D room shows it in a window on its computer. One source for both.
 import { execSync } from 'node:child_process';
 import { format, parseISO } from 'date-fns';
-import { MAIL } from '@/lib/contact';
+import { socials } from '@/lib/contact';
 import Sheet from './Sheet';
 import sheet from './pages.module.css';
 import styles from '@/app/about/about.module.css';
-
-const links = [
-  { label: 'Email', href: MAIL, why: 'I will try to respond quickly' },
-  { label: 'Instagram', href: 'https://www.instagram.com/vvsishere/', why: 'photography and some wanna-be videography' },
-  { label: 'Spotify', href: 'https://open.spotify.com/user/visheshvikramsingh?si=250e58cb75f64454', why: 'listening and making playlists' },
-  { label: 'GitHub', href: 'https://github.com/visheshvs', why: 'side projects I never finish' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/visheshvikram/', why: 'mostly a yearly update' },
-  { label: 'Active Estimating', href: 'https://activeestimating.com/', why: 'current career focus' },
-  { label: 'Work Portfolio', href: 'https://visheshvsingh.notion.site/', why: 'passions that also pay my bills' },
-  { label: 'Google Scholar', href: 'https://scholar.google.com/citations?user=NvQJp9IAAAAJ&hl=en&oi=ao', why: 'research' },
-  { label: 'ResearchGate', href: 'https://www.researchgate.net/profile/Vishesh-Singh-3', why: 'more research' },
-];
 
 // Read at build time: the date of the last commit that changed this page (its words are in this
 // file, its frame and styles in app/about).
@@ -58,7 +46,7 @@ export default function AboutContent({ page }: { page?: boolean }) {
             <h2>Find me</h2>
           </div>
           <ul className={`${sheet.links} ${styles.links}`}>
-            {links.map((l) => (
+            {socials.map((l) => (
               <li key={l.label}>
                 <a href={l.href} {...(l.href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}>
                   {l.label}

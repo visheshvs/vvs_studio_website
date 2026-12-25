@@ -8,7 +8,7 @@ test('a computer with a graphics card gets the 3D room', () => {
   assert.equal(canRun3D(good), true);
 });
 
-test('each "no" alone gives the plain view', () => {
+test('each "no" alone gives the Pages view', () => {
   assert.equal(canRun3D({ ...good, webgl2: false }), false);
   assert.equal(canRun3D({ ...good, softwareRenderer: true }), false);
 });
