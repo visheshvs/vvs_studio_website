@@ -169,6 +169,10 @@
   .place { flex: none; }
   .appName { display: none; }
   .app:is(:hover, :focus-visible) .appPicture { transform: none; }
+  /* The dock scrolls sideways here. iPhones leave a picture with a filter on it undrawn when it is
+     scrolled into view, until something repaints it (a tap did), so the pictures carry no filter. */
+  .appPicture, .app:active .appPicture { filter: none; transition: none; }
+  .app:active .appPicture { opacity: 0.75; }
   .files button { width: 104px; }
   .lights { gap: 16px; }
   .lights button { width: 18px; height: 18px; }
