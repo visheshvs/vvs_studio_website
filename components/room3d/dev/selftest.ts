@@ -58,9 +58,11 @@ export async function run(api: DevApi) {
   say(!document.querySelector('[data-dot], [data-note], [data-stop]'), 'no pulsing dots and no notes');
   const all = [...document.querySelectorAll<HTMLElement>('[data-target]')];
   say(all.length === 8 && all.every((b) => b.tagName === 'BUTTON' && !!b.getAttribute('aria-label')), 'eight things to click, each a real button with a name: ' + all.map((b) => b.getAttribute('aria-label')).join(' / '));
-  const bar = document.getElementById('room-bar')!.getBoundingClientRect(), round = [...document.querySelectorAll<HTMLElement>('#room-bar button')].filter((b) => b.getClientRects().length > 0);
+  const bar = document.getElementById('room-bar')!.getBoundingClientRect(), round = [...document.querySelectorAll<HTMLElement>('#room-bar button')].filter((b) => b.getClientRects().length > 0 && !b.closest('[data-player]'));
+  const lying = [...document.querySelectorAll<HTMLElement>('#room-bar [data-player] button')].map((b) => b.textContent);
+  say(lying.length === 0 || (lying[0] === 'Play' && !!lying[1]), lying.length ? 'a record lies on the player, not playing: ' + lying[1] : 'no music yet: no player in the bar');
   say(bar.top >= 0 && bar.right <= innerWidth && bar.left >= 0 && dock.scrollWidth <= dock.clientWidth, 'the bar is inside the window (' + Math.round(bar.left) + ' to ' + Math.round(bar.right) + ' of ' + innerWidth + ') and no name is cut off');
-  say(round.map((b) => b.getAttribute('aria-label') ?? '').join() === 'Studia Medio: the whole room,' + (narrow ? 'The place before,,The next place,Evening light' : 'Day,Evening') + ',Computer sounds,Pages view' && round.every((b) => b.getBoundingClientRect().width >= 24 && b.getBoundingClientRect().height >= 24), 'the bar\'s buttons have names: ' + round.map((b) => b.getAttribute('aria-label')).join(', '));
+  say(round.map((b) => b.getAttribute('aria-label') ?? '').join() === 'Studia Medio: the whole room,' + (narrow ? 'The place before,,The next place,Evening light' : 'Day,Evening') + ',Sound,Pages view' && round.every((b) => b.getBoundingClientRect().width >= 24 && b.getBoundingClientRect().height >= 24), 'the bar\'s buttons have names: ' + round.map((b) => b.getAttribute('aria-label')).join(', '));
 
   if (narrow) {
     places.click(); await wait(400);

@@ -15,7 +15,7 @@ import { soundChoice, SOUND_KEY } from '@/lib/roomSound';
 import type { WinId } from '@/lib/roomWindows';
 import type { Album, RoomContent } from '@/lib/roomContent';
 import { eveningMedia, lightChoice } from '@/lib/light';
-import { pause, play, useNowPlaying } from '@/lib/nowPlaying';
+import { pause, play, useNowPlaying, load, mute } from '@/lib/nowPlaying';
 import { DESKTOP } from '@/lib/roomDesktop';
 import { HomeRoom } from '@/lib/homeRoom';
 import { canRun3D, deviceFacts } from '@/lib/roomSupport';
@@ -52,7 +52,7 @@ const TARGETS: { id: TargetId; stop: number; label: string }[] = [
   { id: 'screen', stop: stopIndex('computer'), label: 'About and Projects: the computer' },
   { id: 'notebook', stop: stopIndex('notebook'), label: 'Journal: the notebook' },
   { id: 'photobooks', stop: stopIndex('shelf'), label: 'Photobooks: the shelf' },
-  { id: 'turntable', stop: stopIndex('turntable'), label: 'Digging: the record player' },
+  { id: 'turntable', stop: stopIndex('turntable'), label: 'Now Playing: the record player' },
   { id: 'deck', stop: stopIndex('turntable'), label: 'DJ Sets: the deck' },
   { id: 'records', stop: stopIndex('turntable'), label: 'Music: the records' },
   { id: 'musicBooks', stop: stopIndex('turntable'), label: 'Music: the books' },
@@ -227,12 +227,15 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
     };
   }, []);
 
-  // ---- the computer's sounds: clicks with the mouse on its screen, soft taps for the keys ----
+  // ---- sound: the music, and the computer's clicks with the mouse and soft taps for the keys ----
   const muted = useRef(false);
   useEffect(() => {
     try { setSound(soundChoice(localStorage.getItem(SOUND_KEY))); } catch { /* no storage: on */ }
   }, []);
-  useEffect(() => { muted.current = !sound; }, [sound]);
+  // (Leaving the room gives the music its sound back: the switch is only here.)
+  useEffect(() => { muted.current = !sound; mute(!sound); return () => mute(false); }, [sound]);
+  // The first record lies on the turntable from the start, not playing.
+  useEffect(() => { if (tracks[0]) load(tracks[0], tracks); }, [tracks]);
   const toggleSound = useCallback(() => setSound((was) => {
     try { localStorage.setItem(SOUND_KEY, was ? 'off' : 'on'); } catch { /* it is only not remembered */ }
     return !was;
@@ -355,13 +358,13 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
         isHere={(s) => live3d && room.stop === stopIndex(s.stop) && (!room.window || room.window === s.id)}
         covered={behind} slim={!!room.open?.startsWith('journal')} light={room.light} onLight={(light) => handle.current?.setLight(light)} away={room.away} onBack={() => handle.current?.goToStop(0)} onLeave={follow}
         playing={live3d && onPlayer && (
-          <div className={styles.playing} data-open={!!room.open || undefined}>
+          <div className={styles.playing} data-player data-open={!!room.open || undefined}>
             <button type="button" onClick={() => (playing ? pause() : play(onPlayer, tracks))}>{playing ? 'Pause' : 'Play'}</button>
             <button type="button" className={styles.playingName} title="Now Playing" onClick={() => handle.current?.open('music/now-playing')}>{onPlayer.title}{onPlayer.artist && `, ${onPlayer.artist}`}</button>
           </div>
         )}
       >
-        {live3d && room.ready && <button id="room-sound" type="button" className={styles.round} aria-label="Computer sounds" title={sound ? 'Computer sounds: on' : 'Computer sounds: off'} aria-pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /><span className={styles.say} aria-hidden="true">{sound ? 'Sound on' : 'Sound off'}</span></button>}
+        {live3d && room.ready && <button id="room-sound" type="button" className={styles.round} aria-label="Sound" title={sound ? 'Sound: on' : 'Sound: off'} aria-pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /><span className={styles.say} aria-hidden="true">{sound ? 'Sound on' : 'Sound off'}</span></button>}
       </TopBar>
       </div>
 
