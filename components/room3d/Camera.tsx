@@ -2,14 +2,15 @@
 // The Camera on the studio computer. It shows what the monitor's own camera would see: the room,
 // from the monitor's side (a picture taken there, day and evening). A visitor can turn on their own
 // camera in its place and take a photo of themselves. The photo is made in this browser and goes
-// nowhere: it can be saved to the device, and is gone when the window is closed.
+// nowhere: the website keeps nothing. It can be downloaded to the device (`onSaved` lets the desktop
+// say so), and is gone when the window is closed.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from './apps.module.css';
 
 const ROOM = { day: '/images/room/from-monitor-day.jpg', evening: '/images/room/from-monitor-evening.jpg' };
 
 // `on`: the computer is open and this window is not put away. Otherwise the camera is let go of.
-export default function Camera({ light, on }: { light: 'day' | 'evening'; on: boolean }) {
+export default function Camera({ light, on, onSaved }: { light: 'day' | 'evening'; on: boolean; onSaved?: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const [live, setLive] = useState(false);
@@ -74,7 +75,7 @@ export default function Camera({ light, on }: { light: 'day' | 'evening'; on: bo
       <div className={styles.shutter}>
         {photo ? (
           <>
-            <a className={styles.pill} href={photo} download="studia-medio-photo.jpg">Save photo</a>
+            <a className={styles.pill} href={photo} download="studia-medio-photo.jpg" onClick={onSaved}>Save photo</a>
             <button type="button" className={styles.pill} onClick={() => setPhoto(null)}>Take another</button>
           </>
         ) : live ? (
@@ -84,7 +85,7 @@ export default function Camera({ light, on }: { light: 'day' | 'evening'; on: bo
           </>
         ) : able ? <button type="button" className={styles.pill} disabled={asking} onClick={start}>{asking ? 'Waiting for the camera' : 'Use my camera'}</button>
           : <p>This browser has no camera to offer.</p>}
-        <p className={styles.fine} role="status">{trouble ?? (live || photo ? 'Your photo stays on this device. Nothing is sent anywhere.' : able ? 'Take a photo of yourself. It stays on this device.' : '')}</p>
+        <p className={styles.fine} role="status">{trouble ?? (photo ? 'This website saves nothing. Save photo downloads it to your device.' : able ? 'This website saves nothing: your photo is made on your device, and you can download it there.' : '')}</p>
       </div>
     </div>
   );

@@ -146,11 +146,13 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
     else if (section === 'journal' && Object.hasOwn(pages.entries, name)) { e.preventDefault(); setNote(name); show('journal'); }
     else onFollow(e, to);
   };
-  // The mail in the dock copies the address, and the desktop says so for a few seconds.
-  const [notice, setNotice] = useState<string | null>(null);
+  // The mail in the dock copies the address, and the Camera's photo is downloaded: the desktop says
+  // so for a few seconds, beside the small picture of whichever it was.
+  const [notice, setNoticeOf] = useState<{ text: string; kind: 'mail' | 'camera' } | null>(null);
+  const setNotice = (text: string, kind: 'mail' | 'camera' = 'mail') => setNoticeOf({ text, kind });
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 4000);
+    const timer = setTimeout(() => setNoticeOf(null), notice.kind === 'camera' ? 6000 : 4000);
     return () => clearTimeout(timer);
   }, [notice]);
   const copyMail = () => {
@@ -169,7 +171,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
   const body = (id: WinId) => {
     if (id === 'bin') return <Bin />;
     if (id === 'terminal') return <Terminal places={TERMINAL_PLACES} projects={PROJECTS} onOpen={launch} onLight={onLight} onLeave={onLeave} />;
-    if (id === 'camera') return <Camera light={light} on={open && wins.some((w) => w.id === 'camera' && w.state !== 'minimized')} />;
+    if (id === 'camera') return <Camera light={light} on={open && wins.some((w) => w.id === 'camera' && w.state !== 'minimized')} onSaved={() => setNotice('Photo downloaded. Look in your browser\u2019s downloads.', 'camera')} />;
     if (id === 'journal') return <Notes items={entries} pages={pages.entries} open={note} onOpen={setNote} />;
     if (id === 'photobooks') return <Photos albums={albums} onFollow={onFollow} />;
     if (id === 'now-playing') return <><div className={styles.pageBody}>{pages.music['music/now-playing'].node}</div><p className={styles.pageFoot}><button type="button" onClick={() => launch('music')}>All music</button></p></>;
@@ -207,7 +209,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
 
   return (
     <div ref={root} className={styles.desktop} data-small={small} onClickCapture={onLink}>
-      <p className={styles.notice} role="status" data-shown={!!notice || undefined}>{notice && <><AppIcon kind="mail" /><span>{notice}</span></>}</p>
+      <p className={styles.notice} role="status" data-shown={!!notice || undefined}>{notice && <><AppIcon kind={notice.kind} /><span>{notice.text}</span></>}</p>
       <canvas ref={paper} className={styles.wallpaper} aria-hidden="true" onPointerDown={() => setPicked(null)} />
 
       <Menus
