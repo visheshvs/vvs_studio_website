@@ -21,6 +21,8 @@ import DeskWindowFrame from './DeskWindow';
 import Bin from './Bin';
 import Notes from './Notes';
 import Photos from './Photos';
+import Terminal from './Terminal';
+import Camera from './Camera';
 import { AppIcon, MoonIcon, SoundIcon, SunIcon } from './Icons';
 import Screensaver from './Screensaver';
 import styles from './desk.module.css';
@@ -65,6 +67,7 @@ const areaNow = (): Area => (typeof window === 'undefined' ? { w: 1440, h: 900, 
 const IN_ROOM: Partial<Record<WinId, string>> = { journal: 'journal', photobooks: 'photobooks', music: 'music', 'now-playing': 'music', 'moving-images': 'moving-images' };
 const PROJECTS = hotspots.find((h) => h.id === 'projects')!.items;
 const PLACES = ['', ...hotspots.map((h) => h.id)];
+const TERMINAL_PLACES = hotspots.map((h) => ({ id: h.id, label: h.label }));
 
 // Windows are kept in the order they were first opened, so that bringing one to the front moves no
 // element in the page (which would restart its pictures); `zIndex` says which lies on top.
@@ -165,6 +168,8 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
 
   const body = (id: WinId) => {
     if (id === 'bin') return <Bin />;
+    if (id === 'terminal') return <Terminal places={TERMINAL_PLACES} projects={PROJECTS} onOpen={launch} onLight={onLight} onLeave={onLeave} />;
+    if (id === 'camera') return <Camera light={light} on={open && wins.some((w) => w.id === 'camera' && w.state !== 'minimized')} />;
     if (id === 'journal') return <Notes items={entries} pages={pages.entries} open={note} onOpen={setNote} />;
     if (id === 'photobooks') return <Photos albums={albums} onFollow={onFollow} />;
     if (id === 'now-playing') return <><div className={styles.pageBody}>{pages.music['music/now-playing'].node}</div><p className={styles.pageFoot}><button type="button" onClick={() => launch('music')}>All music</button></p></>;
@@ -209,7 +214,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
         open={open}
         onLogo={() => onPlace('')}
         menus={[
-          { name: 'Studio', bold: true, items: [{ label: 'About', run: () => show('about') }, { label: 'Projects', run: () => show('projects') }, null, { label: 'Back to the room', hint: 'Esc', run: onLeave }] },
+          { name: 'Studio', bold: true, items: [{ label: 'About', run: () => show('about') }, { label: 'Projects', run: () => show('projects') }, null, { label: 'Terminal', run: () => show('terminal') }, { label: 'Camera', run: () => show('camera') }, null, { label: 'Back to the room', hint: 'Esc', run: onLeave }] },
           { name: 'Go', items: PLACES.map((id) => ({ label: id ? hotspots.find((h) => h.id === id)!.label : 'The whole room', run: () => (id === 'about' || id === 'projects' ? show(id) : onPlace(id)) })) },
           { name: 'Window', items: [
             // Everything the computer can show, open or not.

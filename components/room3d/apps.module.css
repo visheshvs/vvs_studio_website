@@ -56,3 +56,28 @@
   .library { padding: 14px 12px 24px; }
   .library ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* The Terminal (Terminal.tsx): a dark sheet of fixed-width type, whatever the light in the room. */
+.terminal { height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 18px; background: #14161c; color: #e6e8ee; font: 400 14px/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; cursor: text; user-select: text; -webkit-user-select: text; }
+.terminal p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal p > span, .line > span { color: #8fb4ff; }
+.terminal .said { color: #b9bfcc; }
+.line { display: flex; gap: 0.6ch; align-items: baseline; font: inherit; color: inherit; }
+.line input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; caret-color: #8fb4ff; }
+@media (pointer: coarse) { .terminal { font-size: 16px; } } /* or a phone zooms in on the line */
+
+/* The Camera (Camera.tsx): the picture fills the window, the release sits under it. */
+.camera { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; background: #101114; color: #f1f2f4; font: 400 14px/1.4 var(--grotesk); }
+.finder { position: relative; min-height: 0; }
+.finder :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.finder video { transform: scaleX(-1); }
+.caption { position: absolute; left: 12px; bottom: 10px; margin: 0; padding: 3px 9px; border-radius: 999px; background: rgb(0 0 0 / 0.5); font-size: 12.5px; }
+.shutter { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; padding: 12px 16px 14px; }
+.shutter p { margin: 0; }
+.fine { flex-basis: 100%; min-height: 1.4em; text-align: center; font-size: 12.5px; opacity: 0.72; }
+.camera .pill { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border: 1px solid rgb(255 255 255 / 0.45); border-radius: 999px; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+.camera .pill:hover { background: rgb(255 255 255 / 0.12); }
+.camera .pill:disabled { opacity: 0.6; cursor: default; }
+.camera .release { width: 52px; height: 52px; padding: 0; border: 3px solid #fff; border-radius: 50%; background: #e5484d; box-shadow: inset 0 0 0 3px #101114; cursor: pointer; }
+.camera .release:active { transform: scale(0.94); }
+.camera :is(button, a):focus-visible { outline: 2px solid #8fb4ff; outline-offset: 2px; }

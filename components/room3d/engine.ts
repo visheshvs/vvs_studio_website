@@ -194,6 +194,9 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   const testing = dev && params.get('test') === '1';
   const checking = dev && params.get('check') === '1';
   const master = still && params.get('master') === '1';
+  // Development only: the camera stood somewhere of its own, as from=x,y,z,lookX,lookY,lookZ,fov.
+  // The Camera app's picture of the room, seen from the monitor, was taken this way.
+  const spy = dev && params.has('from') ? (params.get('from') || '').split(',').map(Number) : null;
   const keep = params.get('keep') === '1';
   const bare = params.get('bare') === '1';
   const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -1491,6 +1494,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (wanted > 0) {
       wanted--;
       if ((changing || ambient) && !frozen) grainSeed = Math.floor(now / 1000 * 24) % 97;
+      if (spy && spy.length === 7) { camera.position.set(spy[0], spy[1], spy[2]); camera.fov = spy[6]; camera.updateProjectionMatrix(); camera.lookAt(spy[3], spy[4], spy[5]); }
       finish.render(room.scene, camera, room.look, grainSeed);
       pictures++;
       frames++;
