@@ -165,6 +165,28 @@ A     @     185.199.110.153
 A     @     185.199.111.153
 ```
 
+## What the site counts
+
+The live site tells Google Analytics about page views and about what visitors do in the room. The measurement ID is the GitHub secret `GA_MEASUREMENT_ID`; without it (on your own computer, for one) nothing is sent, and in development the events are kept in `window.__events` so they can be looked at in the browser's console.
+
+All events go through one file, `lib/analytics.ts`. Another tool later means changing that file and `components/Analytics.tsx`.
+
+| Event | Sent when | With |
+| --- | --- | --- |
+| `stop_reached` | the room's camera has rested at a place for a second | `stop` |
+| `opened` | something opens in the room: a window on the computer, a journal entry, a photobook, the films | `what` |
+| `view_changed` | Room view or Pages view | `view`, and `why`: `chosen`, `no_3d`, `room_stopped` |
+| `light_changed` | Day or Evening is chosen | `light` |
+| `music_started` | a track begins | `title` |
+| `card` | Save contact is pressed on the contact card | `action` |
+| `email_copied` | the email address is copied | nothing |
+| `left_site` | a link to another site is followed | `site` (the host name) |
+| `room_reading` | once a visit to the 3D room: on leaving it, when it gives up, or after a minute | `quality`, `sharpness`, `lowered`, `build_ms`, `first_picture_ms`, `frame_ms`, `stayed_3d`, `gave_up`, `window`, `touch` |
+
+Never sent: anything from the Camera, what is typed in the Terminal, or the email address itself.
+
+For the details to show in Google Analytics reports, each name in the last column has to be registered once under Admin, Custom definitions (the words as custom dimensions, the numbers as custom metrics).
+
 ## Project Structure
 
 ```
