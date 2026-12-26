@@ -17,6 +17,7 @@ import type { Album, RoomContent } from '@/lib/roomContent';
 import { eveningMedia, lightChoice } from '@/lib/light';
 import { pause, play, useNowPlaying, load, mute } from '@/lib/nowPlaying';
 import { DESKTOP } from '@/lib/roomDesktop';
+import { openedName, track as count } from '@/lib/analytics';
 import { HomeRoom } from '@/lib/homeRoom';
 import Mark from './Mark';
 import { canRun3D, deviceFacts } from '@/lib/roomSupport';
@@ -201,6 +202,30 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
       setLive(next.stop === 0 ? 'The whole studio' : here.length > 1 ? here.map((h) => h.label).join(' and ') + ': ' + stops[next.stop - 1].object : here[0].label + ': ' + here[0].line);
     }
   }, []);
+  // ---- what the visitor did, for the count (lib/analytics.ts) ----
+  // A place counts once the camera has rested there for a second; the places it only passes do
+  // not. Where the visit began is not counted: that is the page view itself.
+  const began = useRef(true);
+  useEffect(() => {
+    if (!room.ready || room.stop < 0) return;
+    if (began.current) { began.current = false; return; }
+    const timer = window.setTimeout(() => count('stop_reached', { stop: room.stop === 0 ? 'whole room' : stops[room.stop - 1].id }), 1000);
+    return () => window.clearTimeout(timer);
+  }, [room.ready, room.stop]);
+  // What was opened: a window on the computer, a journal entry, a photobook, the films. Each once.
+  // What is already open as the room starts (an address that leads straight to it, or coming
+  // back from a page) is not counted either.
+  const lastOpened = useRef(''), counting = useRef(false);
+  useEffect(() => {
+    const what = room.open ? openedName(room.open, room.open === 'desk' ? room.window : null) : '';
+    const before = lastOpened.current;
+    lastOpened.current = what;
+    if (!room.ready) return;
+    if (!counting.current) { counting.current = true; return; }
+    if (what === 'computer' && before.startsWith('computer/')) return; // a window closed: nothing opened
+    if (what && what !== before) count('opened', { what });
+  }, [room.ready, room.open, room.window]);
+
   const onFail = useCallback((reason: string, error?: unknown) => {
     if (error) console.error('the 3D room stopped (' + reason + ')', error);
     else console.warn('the 3D room stopped (' + reason + '): showing the picture');

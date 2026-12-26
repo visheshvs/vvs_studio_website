@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { track } from './analytics.ts';
 
 // 'studio' is the room, 'menu' the Pages view.
 export type ViewMode = 'studio' | 'menu';
@@ -19,6 +20,7 @@ export const showPagesFirst = `{
 const VIEW_CHANGED = 'studio-view';
 export const pagesKept = () => { try { return localStorage.getItem(STORAGE_KEY) === 'menu'; } catch { return false; } };
 export function keepView(mode: ViewMode) {
+  if (mode !== (pagesKept() ? 'menu' : 'studio')) track('view_changed', { view: mode === 'menu' ? 'pages' : 'room', why: 'chosen' });
   try { localStorage.setItem(STORAGE_KEY, mode); } catch { /* it is only not remembered */ }
   window.dispatchEvent(new Event(VIEW_CHANGED));
 }

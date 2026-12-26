@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import Logo from '@/components/Logo';
+import { track } from '@/lib/analytics';
 import PanelPicture from '@/components/pages/PanelPicture';
 import { stills } from '@/lib/studioHotspots';
 import styles from './card.module.css';
@@ -95,7 +96,7 @@ export default function CardContent() {
           <div>
             <h2>Scan to save my contact</h2>
             <p>Or keep it as a file for your address book.</p>
-            <a className={styles.button} href={vcfUrl} title="Downloads a .vcf contact file" onClick={(e) => { if (vcfContent) { e.preventDefault(); downloadVcf(vcfContent); } }}>Save contact</a>
+            <a className={styles.button} href={vcfUrl} title="Downloads a .vcf contact file" onClick={(e) => { track('card', { action: 'save_contact' }, true); if (vcfContent) { e.preventDefault(); downloadVcf(vcfContent); } }}>Save contact</a>
           </div>
         </section>
 

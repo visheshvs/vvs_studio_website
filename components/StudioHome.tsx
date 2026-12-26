@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import PagesView, { type PagesSection } from '@/components/PagesView';
+import { track } from '@/lib/analytics';
 import { HomeRoom } from '@/lib/homeRoom';
 import { eveningMedia } from '@/lib/light';
 import { runsRoom } from '@/lib/roomSupport';
@@ -26,13 +27,18 @@ export default function StudioHome({ notes, sections, room3d }: { notes: StudioN
   const [able, setAble] = useState<boolean | null>(null); // null until this device has been asked
   const cover = useRef<HTMLDivElement>(null);
   const [pictureIn, setPictureIn] = useState(false); // as the page's own script left it
-  useLayoutEffect(() => { setPictureIn(cover.current?.dataset.in === 'true'); setAble(runsRoom()); }, []);
+  useLayoutEffect(() => {
+    const runs = runsRoom();
+    if (!runs) track('view_changed', { view: 'pages', why: 'no_3d' });
+    setPictureIn(cover.current?.dataset.in === 'true');
+    setAble(runs);
+  }, []);
 
   const [stopped, setStopped] = useState(false); // the room gave up; it can be asked for again
 
   const home = useMemo(() => ({
     onPages: () => setViewMode('menu'),
-    onFail: () => setStopped(true),
+    onFail: () => { track('view_changed', { view: 'pages', why: 'room_stopped' }); setStopped(true); },
     pictureIn,
   }), [setViewMode, pictureIn]);
 

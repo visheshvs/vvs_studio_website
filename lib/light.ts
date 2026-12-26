@@ -1,6 +1,8 @@
 // Day or evening, for the whole site: whatever the system is set to. The switch changes it for this
 // visit only (the browser tab), and as soon as the system changes, the system counts again. The
 // choice lies on <html data-light>, which app/tokens.css reads.
+import { track } from './analytics.ts';
+
 export type LightChoice = 'day' | 'evening';
 const KEY = 'studio-light';
 const CHANGED = 'studio-light';
@@ -12,6 +14,7 @@ export function lightChoice(): LightChoice | null {
 }
 export function chooseLight(light: LightChoice) {
   if (lightChoice() === light && document.documentElement.dataset.light === light) return;
+  track('light_changed', { light });
   document.documentElement.dataset.light = light;
   try { sessionStorage.setItem(KEY, light); } catch { /* then for this page only */ }
   window.dispatchEvent(new Event(CHANGED));

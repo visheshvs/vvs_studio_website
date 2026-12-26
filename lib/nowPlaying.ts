@@ -3,6 +3,7 @@
 // so the record goes on turning while the visitor walks through the room. A record can lie on it
 // without playing (`load`); no sound file is fetched until something is played.
 import { useSyncExternalStore } from 'react';
+import { track as count } from './analytics.ts';
 import type { Playable } from './musicTracks';
 
 type State = { track: Playable | null; playing: boolean; at: number; length: number; failed: boolean };
@@ -41,6 +42,7 @@ export function play(track: Playable, all: Playable[]) {
   if (state.track?.file !== track.file || state.failed || !it.getAttribute('src')) {
     it.src = track.src;
     change({ track, at: 0, length: 0, failed: false });
+    count('music_started', { title: track.title });
   }
   document.querySelectorAll('audio').forEach((other) => other.pause());
   // (Refused, or stopped again before it began: the button simply still says Play.)

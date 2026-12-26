@@ -1,3 +1,5 @@
+import { track } from './analytics.ts';
+
 // The studio's email address, as the About page shows it. The 3D room's computer uses it too.
 export const MAIL = 'mailto:visheshvscontact@gmail.com';
 
@@ -6,7 +8,8 @@ export const MAIL = 'mailto:visheshvscontact@gmail.com';
 export function copyMail(): Promise<string> {
   const address = MAIL.replace('mailto:', ''), failed = 'Could not copy. The address is ' + address;
   if (!navigator.clipboard) return Promise.resolve(failed);
-  return navigator.clipboard.writeText(address).then(() => 'Email address copied', () => failed);
+  // (Counted: that it was copied. The address itself is not sent.)
+  return navigator.clipboard.writeText(address).then(() => { track('email_copied'); return 'Email address copied'; }, () => failed);
 }
 
 // Where else to find Vishesh: the About page's list, and the Socials menu on the room's computer.
