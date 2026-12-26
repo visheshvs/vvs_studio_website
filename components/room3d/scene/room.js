@@ -1614,8 +1614,8 @@ function paintLensEdge(ctx, W, H) {
   ctx.restore();
 }
 
-// A record seen from above: black, with a paper label. An artwork can take its place, and either
-// way the grooves, a few shiny bands and the hole are laid over it.
+// A record seen from above: black, with a paper label. An artwork is printed on the label, and
+// either way the grooves, a few shiny bands and the hole are laid over it.
 function paintRecord(ctx) {
   const S = 512;
   ctx.fillStyle = '#121214';
@@ -1628,6 +1628,15 @@ function paintRecord(ctx) {
   ctx.font = `700 22px ${SANS}`; ctx.textAlign = 'center';
   ctx.fillText('SIDE A', S / 2, S / 2 - 34);
   ctx.textAlign = 'left';
+}
+function paintRecordArt(ctx, image, W) {
+  const r = W * 86 / 512;
+  ctx.fillStyle = '#121214';
+  ctx.fillRect(0, 0, W, W);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(W / 2, W / 2, r, 0, Math.PI * 2); ctx.clip();
+  ctx.drawImage(image, ...coverCrop(image.width, image.height, r * 2, r * 2), W / 2 - r, W / 2 - r, r * 2, r * 2);
+  ctx.restore();
 }
 function paintGrooves(ctx, W) {
   const S = 512;
@@ -2071,7 +2080,8 @@ for (const kind of ['tree', 'pier', 'figure']) {
 // Makes the picture for one named surface (see PICTURES). Returns picture(name, w, h, opts):
 // `w` and `h` are the surface's real size, which only matters for a supplied image (it is
 // cropped to fill that shape); `seed` varies a drawing; `over(ctx, W, H)` draws on top of
-// whatever is shown (the desktop's icons, the projector's soft edge). A supplied image
+// whatever is shown (the desktop's icons, the projector's soft edge); `fit(ctx, image, W)` lays a
+// supplied image in its own way instead of filling the surface. A supplied image
 // arrives late: the drawing shows until then, and `changed()` is called when it is in. If it
 // cannot be loaded the drawing stays and `failed(name, src)` is called. `long` caps the longer
 // side of a supplied image's picture (low quality asks for less).
@@ -2079,7 +2089,7 @@ function createPictures(words, changed, failed, long = 1024) {
   let loader = null, gone = false;
   picture.dispose = () => { gone = true; };
   return picture;
-  function picture(name, w, h, { seed = 1, over = null, anisotropy = 8, size = 1024 } = {}) {
+  function picture(name, w, h, { seed = 1, over = null, fit = null, anisotropy = 8, size = 1024 } = {}) {
     const entry = Object.assign({}, PICTURES[name], words.pictures[name]);
     const drawing = DRAWINGS[entry.draw] || DRAWINGS[PICTURES[name].draw];
     const canvas = makeCanvas(drawing.w, drawing.h);
@@ -2087,8 +2097,9 @@ function createPictures(words, changed, failed, long = 1024) {
     let image = null, asked = entry.src || null;
     // The drawing, or the supplied image once it has arrived, and then whatever is laid over.
     const paint = () => {
-      if (image) {
-        const W = canvas.width, H = canvas.height;
+      const W = canvas.width, H = canvas.height;
+      if (image && fit) fit(ctx, image, W);
+      else if (image) {
         ctx.drawImage(image, ...coverCrop(image.width, image.height, W, H, entry.at), 0, 0, W, H);
       } else {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -4637,7 +4648,7 @@ function buildTurntable(kit, M, ao, picture, parent, x, y, z, yaw) {
   for (const dx of [0.13, 0.165]) kit.add(puck(0.01, 0.005, 0.0015, 16), M.darkKeyAlt, inside(base, dx, H + 0.003, 0.13));
   ao.flat(x, y, z, W, D, { turn: yaw, r: 0.014, soft: 0.035, o: 0.55 });
 
-  const map = picture('record', 1, 1, { over: paintGrooves, anisotropy: 16 });
+  const map = picture('record', 1, 1, { over: paintGrooves, fit: paintRecordArt, anisotropy: 16 });
   const record = new THREE.Mesh(
     new THREE.CircleGeometry(0.147, 64).rotateX(-Math.PI / 2),
     M.make('record', { map, roughness: 0.36, metalness: 0.1 }),

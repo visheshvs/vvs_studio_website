@@ -11,12 +11,13 @@ export const pictures: Record<string, PictureChoice> = {
   shelfPrint: { draw: 'dunes' },      // the large print leaning in the middle of the white shelf
   shelfSmall: { draw: 'bridge' },     // the smaller print standing in front of it
   shelfPhoto: { draw: 'pool' },       // the little frame beside the clock
-  gallery1: { draw: 'cutouts' },      // gallery wall, bottom row, nearest the corner
-  gallery2: { draw: 'figure' },       // bottom row, middle
-  gallery3: { draw: 'blocks' },       // bottom row, nearest the projector
-  gallery4: { draw: 'sunset' },       // top row, nearest the corner
-  gallery5: { draw: 'weave' },        // top row, middle
-  gallery6: { draw: 'lino' },         // top row, nearest the projector
+  // The wall art: simplified drawings made by hand after photos of the real pieces.
+  gallery1: { src: '/images/room/wall-1.svg' },      // gallery wall, bottom row, nearest the corner
+  gallery2: { src: '/images/room/wall-2.svg' },      // bottom row, middle
+  gallery3: { src: '/images/room/wall-3.svg' },      // bottom row, nearest the projector
+  gallery4: { src: '/images/room/wall-4.svg' },      // top row, nearest the corner
+  gallery5: { src: '/images/room/wall-5.svg' },      // top row, middle
+  gallery6: { src: '/images/room/wall-6.svg' },      // top row, nearest the projector
 };
 
 // The record on the turntable wears the artwork of what is on it (lib/nowPlaying.ts). Without any it

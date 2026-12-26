@@ -44,8 +44,10 @@ Run `npm run dev`, then open `http://localhost:3000/designer` and choose **Pictu
 
 ### Your own recordings
 
-In the Designer choose **Music for the studio** and drop MP3 or M4A files on it (up to 300 MB each). They can be played on the Now Playing page and at the room's turntable, on this Mac at once; the first on the list is on the turntable when the room opens, and its artwork is on the record. An MP3 brings its own title, artist, album and artwork (`lib/id3.ts`); for an M4A, type them in and add the artwork. Tick **One of my DJ sets** to show a recording on the DJ Sets page too.
+In the Designer choose **Music for the studio** and drop MP3, M4A or WAV files on it (MP3 and M4A up to 300 MB each; a WAV is turned into an M4A on this Mac first, and takes its title from a name like `Artist - Album - 02 Title.wav`). At the end of a track the next one plays, and after the last the first again. They can be played on the Now Playing page and at the room's turntable, on this Mac at once; the first on the list is on the turntable when the room opens, and its artwork is on the record. An MP3 brings its own title, artist, album and artwork (`lib/id3.ts`); for an M4A, type them in and add the artwork. Tick **One of my DJ sets** to show a recording on the DJ Sets page too.
 
+- The studio computer shows the rest of the site as windows too: the Music folder and the record in the dock (Now Playing), the Journal as notes, the Photobooks as a photo library, Moving Images as a browser. Each has "See it in the room", and all are in its Window menu.
+- The six frames on the gallery wall are our own drawings (`public/images/room/wall-1.svg` to `wall-6.svg`), set in `components/room3d/pictures.ts`.
 - Files are kept in `studio-music/`, which git ignores.
 - **Upload to Cloudflare** sends them to the public bucket (`music/`) and writes `content/music-tracks.json`. They go live when that is committed and pushed. It needs the same `R2_` values as the photobooks.
 - Anyone can play and download what is uploaded, so only upload what you may share.
