@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canRun3D, framesTooSlow, isSoftwareRenderer, type RoomFacts } from './roomSupport.ts';
+import { afterSlowReading, canRun3D, framesTooSlow, isSoftwareRenderer, type RoomFacts } from './roomSupport.ts';
 
 const good: RoomFacts = { finePointer: true, width: 1440, webgl2: true, softwareRenderer: false };
 
@@ -46,4 +46,21 @@ test('software graphics drivers are told from real ones', () => {
   assert.equal(isSoftwareRenderer('ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)'), false);
   assert.equal(isSoftwareRenderer(''), false);
   assert.equal(isSoftwareRenderer(null), false);
+});
+
+const STEPS = [1.5, 1.25, 1];
+
+test('a computer goes one step down on a slow reading, and gives up on the next', () => {
+  assert.deepEqual(afterSlowReading(2, STEPS, 0, false), { cap: 1.5, strikes: 1, giveUp: false });
+  assert.deepEqual(afterSlowReading(1.5, STEPS, 1, false), { cap: null, strikes: 1, giveUp: true });
+  // A screen that is already at the lowest sharpness gets one more reading.
+  assert.deepEqual(afterSlowReading(1, STEPS, 0, false), { cap: null, strikes: 1, giveUp: false });
+  assert.deepEqual(afterSlowReading(1, STEPS, 1, false), { cap: null, strikes: 1, giveUp: true });
+});
+
+test('a phone goes down every step before the 3D room gives up', () => {
+  assert.deepEqual(afterSlowReading(1.5, STEPS, 0, true), { cap: 1.25, strikes: 0, giveUp: false });
+  assert.deepEqual(afterSlowReading(1.25, STEPS, 0, true), { cap: 1, strikes: 0, giveUp: false });
+  assert.deepEqual(afterSlowReading(1, STEPS, 0, true), { cap: null, strikes: 1, giveUp: false });
+  assert.deepEqual(afterSlowReading(1, STEPS, 1, true), { cap: null, strikes: 1, giveUp: true });
 });
