@@ -1202,8 +1202,9 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   }
 
   // A click or a tap on something that can be chosen: at its own stop it is chosen, from anywhere
-  // else the camera goes to its stop. On About or Projects on the monitor it opens the computer
-  // with that window, from anywhere.
+  // else the camera goes to its stop. On About, Projects or Music on the monitor it opens the
+  // computer with that window, from anywhere. Not on a phone: there the icons are too small to be
+  // meant by a thumb, so a tap on the monitor opens the desktop with nothing open.
   canvas.addEventListener('click', (event) => {
     if (still) return;
     if (opened === 'shelf' && zoom === 1) {
@@ -1217,12 +1218,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (!hit) return;
     if (hit.target === 'screen') {
       const spot = room.screenAt(ndc, camera);
-      let icon = spot?.icon ?? null;
-      // On a phone the icons are too small for a thumb: at the computer the nearest one counts.
-      if (tall && spot && stopNow() === 1) {
-        const far = (i: { v0: number; v1: number }) => Math.abs((i.v0 + i.v1) / 2 - spot.v);
-        icon = room.handles.screen.icons.reduce((best, i) => far(i) < far(best) ? i : best).name;
-      }
+      const icon = tall ? null : spot?.icon ?? null;
       if (icon === 'about' || icon === 'projects') { chosen = 'screen'; open('desk', icon); return; }
       if (icon === 'music') { chosen = 'screen'; options.onWindow(icon); open('desk'); return; }
     }
