@@ -90,3 +90,9 @@
     --embed-mix: screen;
 }
 :root[data-light='day'] { color-scheme: light; }
+
+/* How far down a narrow window's bar reaches (components/phone-menu.module.css), with the music's strip under it when that is out. */
+@media (max-width: 899px) {
+  :root { --bar: calc(48px + env(safe-area-inset-top)); }
+  :root:has([data-strip]) { --bar: calc(94px + env(safe-area-inset-top)); }
+}
