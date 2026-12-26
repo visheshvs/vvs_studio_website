@@ -18,8 +18,15 @@ export const SunIcon = () => (
 // A crescent, cut from a disc by a second one.
 export const MoonIcon = () => <Icon><path d="M18.9 14.6A7.6 7.6 0 1 1 9.4 5.1a6 6 0 0 0 9.5 9.5z" fill="currentColor" /></Icon>;
 
-// A sheet of paper with a few lines on it.
-export const PageIcon = () => <Icon><rect x="6" y="4" width="12" height="16" rx="1.8" /><path d="M9 8.6h6M9 12h6M9 15.4h3.4" /></Icon>;
+// A page of a site: its picture at the top, its words under it.
+export const PageIcon = () => <Icon><rect x="4" y="3.5" width="16" height="17" rx="2" /><path d="M4 10.5h16M7.5 14h9M7.5 17h5.5" /></Icon>;
+
+// The phone's menu: three lines, each with a knob to slide. Its things are settings, not places.
+export const MenuIcon = () => <Icon><path d="M4 6.5h9.2M17.8 6.5H20M4 12h2.2M10.8 12H20M4 17.5h7.2M15.8 17.5H20" /><circle cx="15.5" cy="6.5" r="2.3" /><circle cx="8.5" cy="12" r="2.3" /><circle cx="13.5" cy="17.5" r="2.3" /></Icon>;
+export const CloseIcon = () => <Icon><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></Icon>;
+export const NoteIcon = () => <Icon><circle cx="7.5" cy="17.5" r="2.6" fill="currentColor" /><circle cx="17" cy="15.5" r="2.6" fill="currentColor" /><path d="M10.1 17.5v-11l9.5-2v11" /></Icon>;
+export const PlayIcon = () => <Icon><path d="M8 5.5v13L18.5 12z" fill="currentColor" /></Icon>;
+export const PauseIcon = () => <Icon><path d="M8.5 6v12M15.5 6v12" strokeWidth="3.2" /></Icon>;
 
 // The room itself: a pitched roof, a door.
 export const HouseIcon = () => <Icon><path d="M4 11.2 12 4.6l8 6.6M6.2 9.6V19h11.6V9.6M10.2 19v-4.6h3.6V19" /></Icon>;
@@ -52,6 +59,16 @@ function drawing(kind: AppKind, id: string, art?: string, turning?: boolean): Re
         <path d="M29 34.5a8 8 0 0 1 0 16a8 8 0 0 1 0-16zM14.2 61.9a15.5 13 0 0 1 29.6 0a19 19 0 0 1-29.6 0z" fill="#b5573a" />
         <rect x="56" y="37" width="32" height="7" rx="3.5" fill="#b5573a" />
         <path d="M58.5 54.5h24M58.5 64.5h16" stroke="#b5573a" strokeOpacity="0.45" strokeWidth="5.5" strokeLinecap="round" />
+      </>
+    );
+    case 'resume': return (
+      <>
+        <path d="M20 5h43l19 19v71H20z" fill="#fbf6e9" />
+        <path d="M63 5l19 19H63z" fill="#d9c9a4" />
+        <circle cx="36" cy="33" r="8" fill="#b5573a" />
+        <path d="M50 30h12M50 38h22M30 52h42M30 61h42M30 70h28" stroke="#1d2440" strokeOpacity="0.45" strokeWidth="4" />
+        <rect x="12" y="76" width="36" height="16" rx="3" fill="#b5573a" />
+        <text x="30" y="88.5" fontSize="12.5" fontWeight="700" fill="#fff" textAnchor="middle" fontFamily="Helvetica, Arial, sans-serif">PDF</text>
       </>
     );
     case 'folder': return (

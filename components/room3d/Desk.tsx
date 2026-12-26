@@ -6,7 +6,7 @@
 // Everything on it is our own drawing, and everything on it does something. It must not import three.js.
 import { useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import Logo from '@/components/Logo';
-import { MAIL, copyMail as copyAddress, socials } from '@/lib/contact';
+import { MAIL, RESUME, RESUME_EMBED, copyMail as copyAddress, deskSocials } from '@/lib/contact';
 import { DESKTOP, type DesktopApp } from '@/lib/roomDesktop';
 import { SUBSTACK_URL, type JournalItem } from '@/lib/roomJournal';
 import type { DeskWindow } from '@/lib/roomOpen';
@@ -15,6 +15,7 @@ import { paintWallpaper } from '@/lib/roomWallpaper';
 import type { Album } from '@/lib/roomContent';
 import { useNowPlaying } from '@/lib/nowPlaying';
 import { closeWin, fitWins, focusWin, frontWin, isWin, minimizeWin, moveWin, openWin, toggleMax, WIN_NAMES as NAMES, WINDOW, type Area, type WinId, type Wins } from '@/lib/roomWindows';
+import { research, tools } from '@/lib/projects';
 import { hotspots } from '@/lib/studioHotspots';
 import type { Light } from './scene/room.js';
 import DeskWindowFrame from './DeskWindow';
@@ -65,7 +66,9 @@ const BAR = 32, DOCK = 96; // the menu bar and the dock, in pixels
 const areaNow = (): Area => (typeof window === 'undefined' ? { w: 1440, h: 900, top: BAR, bottom: DOCK } : { w: window.innerWidth, h: window.innerHeight, top: BAR, bottom: DOCK });
 // The windows that show what also has a place in the room, and that place.
 const IN_ROOM: Partial<Record<WinId, string>> = { journal: 'journal', photobooks: 'photobooks', music: 'music', 'now-playing': 'music', 'moving-images': 'moving-images' };
-const PROJECTS = hotspots.find((h) => h.id === 'projects')!.items;
+const PROJECTS = [...tools, ...research].map((p) => p.title);
+// The Projects folder: a few to start with. All of them are on the page under it.
+const FEATURED = ['Studia Medio', 'ConTech Landscape', 'Nexportify'];
 const PLACES = ['', ...hotspots.map((h) => h.id)];
 const TERMINAL_PLACES = hotspots.map((h) => ({ id: h.id, label: h.label }));
 
@@ -166,6 +169,9 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
 
   const body = (id: WinId) => {
     if (id === 'bin') return <Bin />;
+    // A document: Vishesh's resume, straight from Notion, on a sheet of paper. (Notion's own bar at
+    // its top is slid out of sight: the way to the page itself is in the window's title bar.)
+    if (id === 'resume') return <div className={styles.document}><p>Opening the resume</p><iframe src={RESUME_EMBED} title="Vishesh Vikram Singh, Resume" /></div>;
     if (id === 'terminal') return <Terminal places={TERMINAL_PLACES} projects={PROJECTS} onOpen={launch} onLight={onLight} onLeave={onLeave} />;
     if (id === 'camera') return <Camera light={light} on={open && wins.some((w) => w.id === 'camera' && w.state !== 'minimized')} onSaved={() => setNotice('Photo downloaded. Look in your browser\u2019s downloads.', 'camera')} />;
     if (id === 'journal') return <Notes items={entries} pages={pages.entries} open={note} onOpen={setNote} />;
@@ -187,13 +193,13 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
       <>
         {id === 'projects' && (
           <ul className={styles.files} aria-label="In this folder">
-            {PROJECTS.map((title) => (
+            {[...FEATURED, 'Research'].map((title) => (
               <li key={title}>
                 <button type="button" onClick={(e) => {
                   const page = e.currentTarget.closest('[data-scrolls]');
-                  const card = [...(page?.querySelectorAll('h2') ?? [])].find((h) => h.textContent?.trim() === title);
+                  const card = [...(page?.querySelectorAll<HTMLElement>('[data-project], [data-group]') ?? [])].find((h) => (h.dataset.project ?? h.dataset.group) === title);
                   card?.scrollIntoView({ block: 'start', behavior: root.current?.closest('[data-calm="true"]') ? 'auto' : 'smooth' });
-                }}><FileIcon />{title}</button>
+                }}>{title === 'Research' ? <span className={styles.fileFolder}><AppIcon kind="folder" /></span> : <FileIcon />}{title}</button>
               </li>
             ))}
           </ul>
@@ -212,7 +218,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
         open={open}
         onLogo={() => onPlace('')}
         menus={[
-          { name: 'Studio', bold: true, items: [{ label: 'About', run: () => show('about') }, { label: 'Projects', run: () => show('projects') }, null, { label: 'Terminal', run: () => show('terminal') }, { label: 'Camera', run: () => show('camera') }, null, { label: 'Back to the room', hint: 'Esc', run: onLeave }] },
+          { name: 'Studio', bold: true, items: [{ label: 'About', run: () => show('about') }, { label: 'Resume', run: () => show('resume') }, { label: 'Projects', run: () => show('projects') }, null, { label: 'Terminal', run: () => show('terminal') }, { label: 'Camera', run: () => show('camera') }, null, { label: 'Back to the room', hint: 'Esc', run: onLeave }] },
           { name: 'Go', items: PLACES.map((id) => ({ label: id ? hotspots.find((h) => h.id === id)!.label : 'The whole room', run: () => (id === 'about' || id === 'projects' ? show(id) : onPlace(id)) })) },
           { name: 'Window', items: [
             // Everything the computer can show, open or not.
@@ -222,7 +228,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
             }),
             null, { label: 'Close all', run: wins.length ? () => act({ do: 'clear' }) : null },
           ] },
-          { name: 'Socials', items: socials.map(({ label, href }) => (href === MAIL ? { label, run: copyMail } : { label, href })) },
+          { name: 'Socials', items: deskSocials.map(({ label, href }) => (href === MAIL ? { label, run: copyMail } : label === 'Resume' ? { label, run: () => show('resume') } : { label, href })) },
         ]}
         right={(
           <>
@@ -250,7 +256,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
       {inPlace(wins).map((win) => (
         <DeskWindowFrame
           key={win.id} win={win} order={wins.indexOf(win)} front={win.id === front} area={area} small={small} title={NAMES[win.id]}
-          href={win.id === 'about' || win.id === 'projects' ? '/' + win.id : undefined} onFollow={onFollow} onRoom={IN_ROOM[win.id] ? () => onPlace(IN_ROOM[win.id]!) : undefined}
+          href={win.id === 'about' || win.id === 'projects' ? '/' + win.id : undefined} onFollow={onFollow} out={win.id === 'resume' ? { label: 'Open in Notion', href: RESUME } : undefined} onRoom={IN_ROOM[win.id] ? () => onPlace(IN_ROOM[win.id]!) : undefined}
           onAct={(what) => act({ do: what, id: win.id, area })} onMove={(x, y) => act({ do: 'move', id: win.id, x, y, area })}
         >{body(win.id)}</DeskWindowFrame>
       ))}
