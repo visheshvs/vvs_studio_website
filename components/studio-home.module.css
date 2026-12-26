@@ -1,0 +1,5 @@
+/* Which of the home page's two views shows before React has decided (StudioHome.tsx). */
+.home:not([data-plain]) .plain { display: none; }
+.home[data-plain] .cover { display: none; }
+.cover { min-height: 100vh; background: #15120f; }
+.cover p:first-child { margin: 0; font-size: 1.5rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; opacity: 1; }

@@ -47,6 +47,11 @@ export default async function DesignerHome() {
         <Link href="/photobooks">Shelf on this Mac</Link>
       </nav>
 
+      <nav className={styles.links} aria-label="The room">
+        <Link href="/designer/pictures">Pictures for the room</Link>
+        <Link href="/designer/music">Music for the studio</Link>
+      </nav>
+
       <ul className={styles.books}>
         {books.map(({ slug, title, draft, published, unpublishedChanges, site, backedUp }) => {
           const links = cloudflare(slug);

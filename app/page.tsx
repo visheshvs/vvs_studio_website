@@ -1,30 +1,9 @@
-'use client';
+import Room3D from '@/components/room3d/Room3D';
+import { pagesSections } from '@/components/PagesSections';
+import StudioHome from '@/components/StudioHome';
+import { getStudioNotes } from '@/lib/studioNotes';
 
-import StudioRoom from '@/components/StudioRoom';
-import MenuView from '@/components/MenuView';
-import ViewSwitcher from '@/components/ViewSwitcher';
-import { useViewMode } from '@/lib/useViewMode';
-
-export default function StudioHomepage() {
-  const { viewMode, toggleViewMode, isInitialized } = useViewMode();
-
-  // Prevent flash of wrong content during hydration
-  if (!isInitialized) {
-    return null;
-  }
-
-  return (
-    <>
-      {/* View Switcher - Always visible on homepage */}
-      <ViewSwitcher viewMode={viewMode} onToggle={toggleViewMode} />
-
-      {/* Conditionally render based on view mode */}
-      {viewMode === 'studio' ? (
-        <StudioRoom />
-      ) : (
-        <MenuView />
-      )}
-    </>
-  );
+// The newest entries are read here, when the site is built, and handed to the Pages view for its lists.
+export default async function StudioHomepage() {
+  return <StudioHome notes={await getStudioNotes()} sections={await pagesSections()} room3d={<Room3D />} />;
 }
-

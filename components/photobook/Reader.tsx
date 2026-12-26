@@ -130,7 +130,7 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
   return (
     <main ref={root} className={styles.reader}>
       <header className={styles.bar}>
-        <Link href="/photobooks">← Shelf</Link>
+        <Link href="/photobooks">Back to the shelf</Link>
         <span>{book.title}</span>
         <span className={styles.tools}>
           <button onClick={() => navigator.clipboard.writeText(window.location.href).then(() => setCopied(true))}>{copied ? 'Link copied' : 'Copy link'}</button>

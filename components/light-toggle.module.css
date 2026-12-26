@@ -1,0 +1,4 @@
+/* The day and evening sign (LightToggle.tsx). */
+.toggle.toggle { display: none; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.toggle svg { display: block; width: 19px; height: 19px; }
+@media (max-width: 899px) { .toggle.toggle { display: grid; opacity: 0.85; } .toggle.toggle:hover { opacity: 1; } }

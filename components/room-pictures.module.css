@@ -1,0 +1,38 @@
+/* The local page for the room's photos (RoomPictures.tsx), in the pages' own style. */
+.page { min-height: 100vh; box-sizing: border-box; max-width: 78rem; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; font: 400 1rem/1.5 var(--grotesk); color: var(--text); }
+.page :is(h1, h2, h3, p, ul) { margin: 0; padding: 0; font-family: inherit; }
+.page h1 { font-weight: 500; font-size: 2.75rem; line-height: 1; letter-spacing: -0.03em; }
+.page h2 { margin-top: 3rem; font-weight: 500; font-size: 1.6875rem; line-height: 1.2; letter-spacing: -0.02em; }
+.page p { max-width: 38em; margin-top: 0.5rem; font-size: 1rem; line-height: 1.5; color: var(--text-soft); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 2rem 1.5rem; list-style: none; }
+.page .cards { margin-top: 1.25rem; }
+.card { display: flex; flex-direction: column; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+.card[data-over='true'] { background: var(--raised); }
+.page .card h3 { font-weight: 500; font-size: 1.125rem; line-height: 1.3; }
+.page .card p { margin-top: 0; font-size: 0.9375rem; }
+.space { display: grid; place-items: center; height: 15rem; margin: 0.75rem 0 0.5rem; }
+.empty { display: grid; place-items: center; box-sizing: border-box; min-width: 0; padding: 0.25rem; text-align: center; border: 1px dashed var(--text-soft); color: var(--text-soft); font-size: 0.9375rem; }
+.whole { position: relative; display: block; padding: 0; border: 0; background: none; overflow: hidden; }
+.whole img { display: block; max-width: 100%; max-height: 15rem; width: auto; height: auto; }
+.whole i { position: absolute; box-sizing: border-box; border: 2px solid #fff; box-shadow: 0 0 0 100vmax rgba(21, 23, 28, 0.55); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; font-size: 0.9375rem; }
+.row :is(a, button, label) { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--mark); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.row button:disabled { color: var(--text-soft); cursor: default; }
+.row input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.row label:focus-within { outline: 2px solid var(--mark); outline-offset: 2px; }
+
+/* The music page beside it (RoomMusic.tsx). */
+.dropMusic { display: grid; place-items: center; min-height: 9rem; margin-top: 2rem; padding: 1rem; text-align: center; border: 1px dashed var(--text-soft); color: var(--text-soft); cursor: pointer; }
+.dropMusic[data-over='true'] { background: var(--raised); }
+.dropMusic:focus-within { outline: 2px solid var(--mark); outline-offset: 2px; }
+.dropMusic input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.tracks { list-style: none; }
+.page .tracks { margin-top: 2rem; }
+.tracks li { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.75rem 2rem; align-items: center; padding: 1rem 0; border-top: 1px solid var(--line); }
+.tracks form > label { display: grid; font-size: 0.9375rem; color: var(--text-soft); }
+.tracks form > label + label { margin-top: 0.5rem; }
+.tracks form > label input { min-height: 2.5rem; padding: 0 0.625rem; box-sizing: border-box; border: 1px solid var(--line); background: var(--raised); color: var(--text); font: inherit; font-size: 1rem; }
+.tracks audio { width: 100%; }
+.artwork { display: block; width: 9rem; aspect-ratio: 1; object-fit: cover; }
+.tracks form > .tick { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; color: var(--text); }
+.tracks form > .tick input { width: 1.125rem; min-height: 1.125rem; padding: 0; accent-color: var(--mark); }

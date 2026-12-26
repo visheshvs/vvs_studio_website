@@ -1,0 +1,92 @@
+/* The studio's colours, in one place: the pages of the site and everything that lies over the
+   3D room read them from here. (The room itself is painted from PALETTE in
+   components/room3d/scene/room.js; these are the same family.) */
+
+/* Materials. They are the same by day and by evening. */
+:root {
+  --cream: #f4ecd8;        /* paper, and words on dark things */
+  --paper: #f4ecd8;
+  --navy: #1d2440;         /* ink */
+  --rust: #9c2f28;         /* the journal's red */
+  --walnut: #3a2617;
+  --walnut-dark: #2c1c11;
+  --brass: #c39a52;
+  --brass-dark: #8a6a35;
+  --tape: #d9bd85;
+  --sofa: #24376f;
+  --forest: #2f4a38;
+  --mustard: #d9a62e;
+  --brick: #a5402c;
+  --peach: #ffb27a;        /* the sun on the projector's title card */
+  --focus: #f0cf8a;        /* keyboard outline on walnut */
+  --hand: var(--font-mansalva), 'Bradley Hand', cursive;
+
+  /* The walnut plaque with a brass line: the top bar, the way back, the room's buttons. */
+  --grain:
+    repeating-linear-gradient(91deg, rgba(255, 214, 160, 0.035) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(89.4deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 13px),
+    linear-gradient(180deg, #3a2617f2, #2c1c11f2);
+  --bevel: inset 0 0 0 2px rgba(20, 11, 5, 0.55), inset 0 0 0 3px rgba(195, 154, 82, 0.28), 0 4px 14px rgba(20, 11, 5, 0.3);
+}
+
+/* Roles. These change with the light: day here, evening below. The pages are an architecture
+   monograph: cool paper, near-black ink, thin ink rules and one blue. (--wall, --table and --sheet
+   belong to the room and its notebook.) */
+:root {
+  --surface: #f4f4f1;      /* a page */
+  --raised: #eaeae6;       /* a block set off from it */
+  --wall: #e3d6bd;         /* the room's wall */
+  --table: #c4813f;        /* the round table the notebook lies on */
+  --sheet: #f4ecd8;        /* the notebook's pages: paper at night too, under a lamp */
+  --text: #15171c;
+  --text-soft: #6a6d75;
+  --line: #15171c;         /* a rule, one pixel of ink */
+  --mark: #24376f;         /* links, and the section you are in */
+  --accent: #15171c;       /* a solid block, and the words on it */
+  --on-accent: #f4f4f1;
+  --embed: none;           /* what is done to a white third-party form, so that its white */
+  --embed-mix: multiply;   /* becomes the page */
+  --grotesk: var(--font-grotesk), 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+/* The films are seen in the dark where they open over the 3D room, which makes the sheet clear
+   and its words light (components/room3d/room3d.module.css); the rules and links follow. The
+   Moving Images page itself is paper like the others and does not carry this mark. */
+[data-tint='moving'] { --line: rgba(244, 244, 241, 0.4); --mark: #a9bbe8; }
+
+/* The evening: the system's setting, unless the visitor chose a light (lib/light.ts). The two lists
+   below are the same and must stay so: CSS cannot say "either" across a media query. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-light='day']) {
+    color-scheme: dark;
+    --surface: #15171c;
+    --raised: #1f2229;
+    --wall: #3b2c2c;
+    --table: #4d2a16;
+    --sheet: #dccfb3;
+    --text: #f4f4f1;
+    --text-soft: #9a9da6;
+    --line: #f4f4f1;
+    --mark: #a9bbe8;
+    --accent: #f4f4f1;
+    --on-accent: #15171c;
+    --embed: invert(1) hue-rotate(180deg);
+    --embed-mix: screen;
+  }
+}
+:root[data-light='evening'] {
+  color-scheme: dark;
+  --surface: #15171c;
+  --raised: #1f2229;
+  --wall: #3b2c2c;
+  --table: #4d2a16;
+  --sheet: #dccfb3;
+  --text: #f4f4f1;
+  --text-soft: #9a9da6;
+  --line: #f4f4f1;
+  --mark: #a9bbe8;
+  --accent: #f4f4f1;
+  --on-accent: #15171c;
+  --embed: invert(1) hue-rotate(180deg);
+    --embed-mix: screen;
+}
+:root[data-light='day'] { color-scheme: light; }

@@ -4,11 +4,11 @@ A minimalist web application representing a personal creative studio as a digita
 
 ## Overview
 
-Studio is not a portfolio or a feed—it's a place built from real photographs of a physical studio where creative artifacts live.
+Studio is not a portfolio or a feed. It is a room, drawn in code after a real studio, where creative artifacts live.
 
 ## Current Features
 
-- **Studio Homepage**: Photo-based homepage with interactive hotspot navigation
+- **Studio Homepage**: A 3D room the visitor scrolls through, and a Pages view, one long page without the room (see [The studio room](#the-studio-room))
 - **Journal**: Chronological entries with clean reading experience
   - List view with pagination
   - Individual entry view with MDX support
@@ -18,8 +18,39 @@ Studio is not a portfolio or a feed—it's a place built from real photographs o
   - Reusable ProjectCard component
   - Live site and GitHub repository links
 - **Photobooks**: A shelf of hardcover books with page-turning, designed with a local-only Designer (see [Photobooks](#photobooks))
-- **Music**: Coming soon page with immersive background
+- **Music**: what is on the turntable (Now Playing), DJ sets, digging, yearly lists and hifi bars, with players from Spotify and SoundCloud
 - **Automatic Deployment**: GitHub Actions workflow for static site generation
+
+## The studio room
+
+- On any device with a graphics card, phones included, the home page is the **3D room**. A device that cannot run it, or draws it slowly, gets the **Pages view**. The published page holds the Pages view's words, so it also works without scripts. On an upright phone the wide view stands closer, so it shows the desk, the sofa and the round table and not the whole room.
+- `lib/studioHotspots.ts` is the one list of sections, stops and pictures. `lib/roomRoute.ts` holds the scroll route and its feel (`SCROLL`).
+- `components/room3d/` is the 3D room: `scene/room.js` builds the room, `engine.ts` moves the camera, `RoomShell.tsx` is the page around it.
+- `components/PagesView.tsx` is the Pages view: all six sections on one page, with a room panel that changes with the scroll (sums in `lib/pagesScroll.ts`). A visitor who chose it is sent from a section's own page to that section in it.
+- **Room view / Pages view** (`lib/useViewMode.ts`) is remembered in the visitor's browser. **Day / Evening** follows the system's light or dark setting; the switch changes it for that visit only, until the system changes (`lib/light.ts`, which marks `<html data-light>`). Both stand in the room's rail and at the top of every page's room panel.
+- Every page of the site has a **room panel** at its side (`components/pages/RoomPanel.tsx`): a picture of the room at that section's stop. On a computer that runs the 3D room, a live view with the same framing fades in over it (`components/room3d/PanelRoom.tsx`). Phones and the Pages view keep the picture.
+- Colours for the room's bar and all pages are in `app/tokens.css`.
+- Only in `npm run dev`: `/room` is the 3D room on its own (`?debug=1` adds "Save wide view" and a readout, `?test=1` runs a self-test, `?check=1` checks the camera's path), and the Designer takes in photos and music for the room (see below).
+- After changing how the room looks, take the pictures in `public/images/room/` again, or the pages and the Pages view show the old one.
+- Terms are in [GLOSSARY.md](GLOSSARY.md), the reasons in [docs/adr](docs/adr/0002-home-page-becomes-a-3d-room-built-in-code.md).
+
+### Your own photos in the room
+
+Run `npm run dev`, then open `http://localhost:3000/designer` and choose **Pictures for the room**. Drop a photo on a place: the desktop background, the frame above the computer, or one of the two black frames on the bookshelf. Click the photo to choose the part that stays in sight, and reload the room to see it. The same page takes photos of the real wall art, as references for drawings; those are never published.
+
+- Photos are kept in `room-pictures/`, which git ignores: the originals as they are, and web copies without the camera's data.
+- **Upload to Cloudflare** sends the originals to the private bucket and the web copies of the four photos to the public one, and writes `content/room-pictures.json`. They go live when that is committed and pushed. It needs the same `R2_` values as the photobooks.
+- The public bucket lets only the live site and `localhost:3000` load its pictures into the 3D room (its CORS rule). On any other port a published photo is replaced by the drawing; photos still on this Mac show everywhere.
+
+### Your own recordings
+
+In the Designer choose **Music for the studio** and drop MP3, M4A or WAV files on it (MP3 and M4A up to 300 MB each; a WAV is turned into an M4A on this Mac first, and takes its title from a name like `Artist - Album - 02 Title.wav`). At the end of a track the next one plays, and after the last the first again. They can be played on the Now Playing page and at the room's turntable, on this Mac at once; the first on the list is on the turntable when the room opens, and its artwork is on the record. An MP3 brings its own title, artist, album and artwork (`lib/id3.ts`); for an M4A, type them in and add the artwork. Tick **One of my DJ sets** to show a recording on the DJ Sets page too.
+
+- The studio computer shows the rest of the site as windows too: the Music folder and the record in the dock (Now Playing), the Journal as notes, the Photobooks as a photo library, Moving Images as a browser. Each has "See it in the room", and all are in its Window menu.
+- The six frames on the gallery wall are our own drawings (`public/images/room/wall-1.svg` to `wall-6.svg`), set in `components/room3d/pictures.ts`.
+- Files are kept in `studio-music/`, which git ignores.
+- **Upload to Cloudflare** sends them to the public bucket (`music/`) and writes `content/music-tracks.json`. They go live when that is committed and pushed. It needs the same `R2_` values as the photobooks.
+- Anyone can play and download what is uploaded, so only upload what you may share.
 
 ## Photobooks
 
@@ -39,8 +70,9 @@ Run `npm run dev`, then open `http://localhost:3000/designer` to design and mana
 
 ## Tech Stack
 
-- Next.js 15 (App Router with Static Export)
+- Next.js 16 (App Router with Static Export)
 - TypeScript
+- three.js for the 3D room, pinned to one exact version
 - Tailwind CSS
 - MDX for content
 - next-mdx-remote for rendering
@@ -66,7 +98,6 @@ Visit `http://localhost:3000` to see the studio.
 ### Setup & Customization
 
 See **[SETUP_GUIDE.md](SETUP_GUIDE.md)** for detailed instructions on:
-- Positioning hotspots on your studio photo
 - Adding journal entries (local content and external links)
 - Customizing images, colors, and typography
 - Deployment to Vercel or Netlify
@@ -151,14 +182,16 @@ studio/
 │   │   ├── page.tsx       # The Shelf
 │   │   └── [slug]/        # One photobook's reader
 │   ├── designer/          # Designer and book list (only in `npm run dev`)
+│   ├── pictures/          # Photos for the 3D room (only in `npm run dev`)
 │   ├── api/photobooks/    # Local file and Cloudflare actions (only in `npm run dev`)
 │   ├── music/
 │   │   └── page.tsx       # Music page
 │   └── projects/
 │       └── page.tsx       # Projects page
 ├── components/            # React components
-│   ├── BackToStudio.tsx  # Navigation component
-│   ├── Hotspot.tsx       # Interactive area component
+│   ├── StudioHome.tsx    # Home page: 3D room or Pages view
+│   ├── room3d/           # The 3D room
+│   ├── pages/            # Page contents, shared by the pages and the 3D room
 │   ├── JournalCard.tsx   # Entry preview card
 │   └── ProjectCard.tsx   # Project card component
 ├── content/
@@ -202,34 +235,15 @@ The content layer (`lib/journal.ts`) automatically discovers and parses all MDX 
 
 ## Customization
 
-### Homepage Hotspot
-
-Edit `app/page.tsx` to adjust the hotspot position:
-
-```tsx
-<Hotspot
-  href="/journal"
-  top="40%"    // Adjust these values
-  left="30%"   // based on your
-  width="20%"  // studio photo
-  height="25%"
-  label="Journal"
-/>
-```
-
-### Studio Image
-
-Replace `public/images/studio/studio.png` with your own studio photograph.
-
 ### Typography
 
 Fonts are configured in `app/layout.tsx`:
-- Serif (Lora): Journal content, headings
-- Sans-serif (Inter): UI elements
+- Schibsted Grotesk: the pages, the room's rail and the Pages view
+- Lora, Inter and Mansalva: things inside the room (the notebook, the computer's desktop)
 
 ### Colors
 
-Edit `app/globals.css` to customize the color scheme (currently using Tailwind's stone palette).
+Edit `app/tokens.css` to change the colours, day and evening.
 
 ## Design Principles
 
