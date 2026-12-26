@@ -192,6 +192,8 @@ html.roomPage body { background: #15120f; }
     visibility: hidden; opacity: 0; transform: translateY(12px); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
   }
   .names[data-open] { visibility: visible; opacity: 1; transform: none; transition: opacity 0.2s ease, transform 0.2s ease; }
+  /* With music in the strip above the place name, the list opens above that strip and not behind it. */
+  .root:has(.playing:not([data-open])) .names { bottom: calc(96px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 160px); border-bottom: 0; }
   .names a { flex: none; height: 46px; padding: 0 22px; font-size: 17px; }
   .names a[aria-current] { transform: none; }
   .names a[aria-current] .num { opacity: 0.75; }
