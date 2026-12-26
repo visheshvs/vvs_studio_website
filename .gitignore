@@ -45,3 +45,6 @@ next-env.d.ts
 
 # Vishesh's recordings, until they are uploaded (lib/musicStore.ts)
 /studio-music/
+
+# MediaPipe's runtime for the Camera, copied from node_modules by scripts/copy-mediapipe.mjs
+/public/mediapipe/vision_wasm_internal.*

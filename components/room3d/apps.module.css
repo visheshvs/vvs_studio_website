@@ -69,8 +69,10 @@
 /* The Camera (Camera.tsx): the picture fills the window, the release sits under it. */
 .camera { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; background: #101114; color: #f1f2f4; font: 400 14px/1.4 var(--grotesk); }
 .finder { position: relative; min-height: 0; }
-.finder :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.finder :is(img, video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .finder video { transform: scaleX(-1); }
+/* The visitor in the room lies over their camera's own picture, once its first frame is drawn. */
+.finder canvas:not([data-drawn]) { opacity: 0; }
 .caption { position: absolute; left: 12px; bottom: 10px; margin: 0; padding: 3px 9px; border-radius: 999px; background: rgb(0 0 0 / 0.5); font-size: 12.5px; }
 .shutter { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; padding: 12px 16px 14px; }
 .shutter p { margin: 0; }
