@@ -9,12 +9,11 @@
 .card a:hover { text-decoration-thickness: 2px; }
 .card :is(a, button):focus-visible, .home:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
 
-/* The room across the top, and the portrait hung over its lower edge like a picture on its wall:
-   a thin dark frame and a white mount. */
+/* The room across the top, and the portrait hung over its lower edge in a thin dark frame. */
 .top { display: grid; justify-items: center; text-align: center; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
 .room { width: 100%; aspect-ratio: 16 / 7; border-bottom: 1px solid var(--line); overflow: hidden; }
 .room :is(picture, img) { display: block; width: 100%; height: 100%; object-fit: cover; }
-.frame { width: 7.5rem; margin-top: -3.75rem; padding: 0.5rem; background: #fbfaf6; border: 3px solid #1b1c20; box-shadow: 0 0.5rem 1rem -0.5rem rgb(0 0 0 / 0.5); }
+.frame { width: 7.5rem; margin-top: -3.75rem; background: #1b1c20; border: 3px solid #1b1c20; box-shadow: 0 0.5rem 1rem -0.5rem rgb(0 0 0 / 0.5); }
 .frame img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: top; }
 .top h1 { margin: 1.125rem 1.25rem 0; font-weight: 600; font-size: 1.75rem; line-height: 1.15; letter-spacing: -0.02em; }
 .top p { margin: 0.375rem 0 0; color: var(--text-soft); font-size: 1rem; }
@@ -32,9 +31,8 @@
 .code { box-sizing: content-box; width: 132px; height: 132px; padding: 8px; background: #fff; border: 1px solid var(--line); }
 .save h2 { margin: 0; font-weight: 600; font-size: 1.0625rem; line-height: 1.3; }
 .save p { margin: 0.25rem 0 0; color: var(--text-soft); font-size: 0.875rem; line-height: 1.4; }
-.button { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.75rem; padding: 0 1.125rem; font: 500 0.9375rem/1.2 var(--grotesk); color: var(--on-accent); background: var(--accent); border: 1px solid var(--accent); border-radius: 0; cursor: pointer; }
-.button:hover:not(:disabled) { color: var(--text); background: none; }
-.button:disabled { opacity: 0.45; cursor: default; }
+.card .button { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.75rem; padding: 0 1.125rem; font: 500 0.9375rem/1.2 var(--grotesk); color: var(--on-accent); text-decoration: none; background: var(--accent); border: 1px solid var(--accent); border-radius: 0; cursor: pointer; }
+.card .button:hover { color: var(--text); background: none; text-decoration: none; }
 
 /* The two ways on, side by side, split by a rule. */
 .doors { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }

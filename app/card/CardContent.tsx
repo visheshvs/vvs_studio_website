@@ -41,13 +41,18 @@ function downloadVcf(vcfContent: string) {
 }
 
 export default function CardContent() {
+  // The contact file's text, once it has been read; `asked` once the reading has ended either way.
+  // Where it cannot be read (another address than the site's own, or no connection to the file),
+  // the code and the button lead to the file itself instead, so neither is ever left empty.
   const [vcfContent, setVcfContent] = useState('');
+  const [asked, setAsked] = useState(false);
 
   useEffect(() => {
     fetch(vcfUrl)
       .then((res) => (res.ok ? res.text() : ''))
       .then(setVcfContent)
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setAsked(true));
   }, []);
 
   const online = [
@@ -57,8 +62,8 @@ export default function CardContent() {
     { label: 'Substack', href: contactInfo.substack },
   ];
 
-  // A card of its own, not a page of the site: the room across its top, the portrait framed like
-  // the pictures on the room's wall, then the lines of a business card under thin rules.
+  // A card of its own, not a page of the site: the room across its top, the portrait in a thin
+  // dark frame over its lower edge, then the lines of a business card under thin rules.
   return (
     <main className={styles.desk}>
       <Link href="/" className={styles.home}><Logo />Studia Medio</Link>
@@ -85,12 +90,12 @@ export default function CardContent() {
 
         <section className={styles.save} aria-label="Save my contact">
           <div className={styles.code}>
-            {vcfContent && <QRCodeSVG value={vcfContent} size={132} fgColor="#15171c" bgColor="#ffffff" level="M" />}
+            {asked && <QRCodeSVG value={vcfContent || vcfUrl} size={132} fgColor="#15171c" bgColor="#ffffff" level="M" />}
           </div>
           <div>
             <h2>Scan to save my contact</h2>
             <p>Or keep it as a file for your address book.</p>
-            <button className={styles.button} title="Downloads a .vcf contact file" onClick={() => downloadVcf(vcfContent)} disabled={!vcfContent}>Save contact</button>
+            <a className={styles.button} href={vcfUrl} title="Downloads a .vcf contact file" onClick={(e) => { if (vcfContent) { e.preventDefault(); downloadVcf(vcfContent); } }}>Save contact</a>
           </div>
         </section>
 
