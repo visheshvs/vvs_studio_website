@@ -1,6 +1,14 @@
 // The studio's email address, as the About page shows it. The 3D room's computer uses it too.
 export const MAIL = 'mailto:visheshvscontact@gmail.com';
 
+// "Email" copies the address instead of opening a mail program (the dock and the Socials menu of
+// the room's computer, and the About page). Resolves with the words to show the visitor.
+export function copyMail(): Promise<string> {
+  const address = MAIL.replace('mailto:', ''), failed = 'Could not copy. The address is ' + address;
+  if (!navigator.clipboard) return Promise.resolve(failed);
+  return navigator.clipboard.writeText(address).then(() => 'Email address copied', () => failed);
+}
+
 // Where else to find Vishesh: the About page's list, and the Socials menu on the room's computer.
 export const socials = [
   { label: 'Email', href: MAIL, why: 'I will try to respond quickly' },

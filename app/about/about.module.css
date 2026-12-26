@@ -13,6 +13,10 @@
 .grid .links { list-style: none; max-width: 34rem; padding: 0; border-bottom: 1px solid var(--line); }
 .links li { display: grid; gap: 0 1rem; padding: 0.625rem 0; border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.5; }
 .links a { font-size: 1.0625rem; }
+/* Email: a button that copies the address, and reads as the links beside it. */
+.links .copy { justify-self: start; padding: 0; border: 0; background: none; font: inherit; font-size: 1.0625rem; color: var(--mark); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; cursor: pointer; }
+.links .copy:hover { text-decoration-thickness: 2px; }
+.links .copy:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
 .why { color: var(--text-soft); }
 .grid .sign { margin-top: 2.5rem; font-size: 1.125rem; }
 .updated { font-size: 0.9375rem; color: var(--text-soft); }

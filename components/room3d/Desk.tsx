@@ -6,7 +6,7 @@
 // Everything on it is our own drawing, and everything on it does something. It must not import three.js.
 import { useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import Logo from '@/components/Logo';
-import { MAIL, socials } from '@/lib/contact';
+import { MAIL, copyMail as copyAddress, socials } from '@/lib/contact';
 import { DESKTOP, type DesktopApp } from '@/lib/roomDesktop';
 import { SUBSTACK_URL, type JournalItem } from '@/lib/roomJournal';
 import type { DeskWindow } from '@/lib/roomOpen';
@@ -155,11 +155,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
     const timer = setTimeout(() => setNoticeOf(null), notice.kind === 'camera' ? 6000 : 4000);
     return () => clearTimeout(timer);
   }, [notice]);
-  const copyMail = () => {
-    const address = MAIL.replace('mailto:', '');
-    const failed = () => setNotice('Could not copy. The address is ' + address);
-    if (navigator.clipboard) navigator.clipboard.writeText(address).then(() => setNotice('Email address copied'), failed); else failed();
-  };
+  const copyMail = () => { copyAddress().then((said) => setNotice(said)); };
   const inDock = (app: DesktopApp) => {
     const inside = <><span className={styles.appPicture}>{app.id === 'now-playing' ? <AppIcon kind={app.kind} art={onPlayer?.artSrc} turning={playing} /> : <AppIcon kind={app.kind} />}</span><span className={styles.appName}>{app.id === 'now-playing' && playing && onPlayer ? onPlayer.title : app.label}</span></>;
     if (app.id === 'substack') return <a className={styles.app} data-app={app.id} href={SUBSTACK_URL} target="_blank" rel="noopener noreferrer" aria-label="Substack (opens in a new tab)">{inside}</a>;
@@ -226,7 +222,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
             }),
             null, { label: 'Close all', run: wins.length ? () => act({ do: 'clear' }) : null },
           ] },
-          { name: 'Socials', items: socials.map(({ label, href }) => ({ label, href })) },
+          { name: 'Socials', items: socials.map(({ label, href }) => (href === MAIL ? { label, run: copyMail } : { label, href })) },
         ]}
         right={(
           <>
