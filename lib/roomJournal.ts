@@ -1,7 +1,7 @@
 // What the 3D room's notebook shows, worked out from the journal entries. Plain functions with
 // no file reading, so `npm test` can check them. lib/roomContent.ts feeds them the real entries.
 
-export type EntryLike = { slug: string; title?: string; date: string; externalLink?: string; content: string };
+export type EntryLike = { slug: string; title?: string; date: string; externalLink?: string; excerpt?: string; content: string };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -46,11 +46,11 @@ export function latelyList(entries: EntryLike[], count: number, leaveOut?: strin
 // and every entry that links out starts with it.
 export const SUBSTACK_URL = 'https://visheshvsingh.substack.com';
 
-export type JournalItem = LatelyItem & { slug: string };
+export type JournalItem = LatelyItem & { slug: string; line?: string }; // line: what it is about, in a few words
 
 // Every entry, newest first. One that lives on Substack links there; the others have a page here.
 export const journalList = (entries: EntryLike[]): JournalItem[] =>
-  newestFirst(entries).map((entry) => ({ slug: entry.slug, ...latelyList([entry], 1)[0] }));
+  newestFirst(entries).map((entry) => ({ slug: entry.slug, ...latelyList([entry], 1)[0], ...(entry.excerpt && { line: curly(entry.excerpt) }) }));
 
 // ---- reading it ----
 

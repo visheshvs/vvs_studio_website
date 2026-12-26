@@ -2,7 +2,10 @@
 // which is in front. No page code here, so `npm test` can check it. components/room3d/Desk.tsx
 // draws them.
 
-export type WinId = 'about' | 'projects' | 'bin';
+export type WinId = 'about' | 'projects' | 'music' | 'now-playing' | 'journal' | 'photobooks' | 'moving-images' | 'bin';
+// Their names, in the order of the desktop's Window menu.
+export const WIN_NAMES: Record<WinId, string> = { about: 'About', projects: 'Projects', journal: 'Journal', photobooks: 'Photobooks', music: 'Music', 'now-playing': 'Now Playing', 'moving-images': 'Moving Images', bin: 'Bin' };
+export const isWin = (id: string): id is WinId => Object.hasOwn(WIN_NAMES, id);
 export type Win = { id: WinId; x: number; y: number; w: number; h: number; state: 'open' | 'minimized' | 'maximized'; want: Box };
 // `want` is the place and size it was given; the rest is what fits in the browser window now.
 type Box = { x: number; y: number; w: number; h: number };
@@ -11,7 +14,7 @@ export type Wins = Win[]; // the last one is in front
 export type Area = { w: number; h: number; top: number; bottom: number };
 
 export const WINDOW = {
-  size: { about: [860, 640], projects: [860, 640], bin: [440, 330] } as Record<WinId, [number, number]>,
+  size: { about: [860, 640], projects: [860, 640], music: [860, 640], 'now-playing': [760, 640], journal: [900, 620], photobooks: [940, 640], 'moving-images': [980, 680], bin: [440, 330] } as Record<WinId, [number, number]>,
   share: [0.72, 0.78],  // the most of the free space a new window takes, across and down
   step: 34,             // each new window opens this much further right and down than the last
   grip: 90,             // at least this much of a title bar stays inside, so it can be caught again

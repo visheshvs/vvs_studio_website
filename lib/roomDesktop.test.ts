@@ -5,9 +5,9 @@ import { DESKTOP, SCREEN_ASPECT, dockPlaces, iconBox } from './roomDesktop.ts';
 const boxes = DESKTOP.icons.map(iconBox);
 const { dock } = DESKTOP;
 
-test('the desktop has About, Projects and the bin, as a profile, a folder and a bin', () => {
-  assert.deepEqual(DESKTOP.icons.map((icon) => [icon.id, icon.kind]), [['about', 'profile'], ['projects', 'folder'], ['bin', 'bin']]);
-  assert.deepEqual(boxes.map((box) => box.name), ['about', 'projects', 'bin']);
+test('the desktop has About, Projects, Music and the bin, as a profile, two folders and a bin', () => {
+  assert.deepEqual(DESKTOP.icons.map((icon) => [icon.id, icon.kind]), [['about', 'profile'], ['projects', 'folder'], ['music', 'folder'], ['bin', 'bin']]);
+  assert.deepEqual(boxes.map((box) => box.name), ['about', 'projects', 'music', 'bin']);
 });
 
 test('every icon is inside the screen, clear of the menu bar and of the dock', () => {

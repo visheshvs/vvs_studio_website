@@ -42,7 +42,7 @@ const TILES: Partial<Record<AppKind, [string, string]>> = {
 };
 const PAPER = '#f4ecd8';
 
-function drawing(kind: AppKind, id: string): ReactNode {
+function drawing(kind: AppKind, id: string, art?: string, turning?: boolean): ReactNode {
   switch (kind) {
     case 'profile': return (
       <>
@@ -94,7 +94,13 @@ function drawing(kind: AppKind, id: string): ReactNode {
         <circle cx="50" cy="50" r="34" fill="#17161a" />
         <path d="M50 21a29 29 0 0 1 24 13M50 79a29 29 0 0 1-24-13" stroke="#fff" strokeOpacity="0.35" strokeWidth="3" fill="none" />
         <g fill="none" stroke="#fff" strokeOpacity="0.18" strokeWidth="1.2"><circle cx="50" cy="50" r="18" /><circle cx="50" cy="50" r="23.5" /></g>
-        <circle cx="50" cy="50" r="12.5" fill="#b5573a" /><circle cx="50" cy="50" r="2.6" fill={PAPER} />
+        {art ? (
+          <g>
+            {turning && <animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="1.8s" repeatCount="indefinite" />}
+            <clipPath id={`${id}-label`}><circle cx="50" cy="50" r="17" /></clipPath>
+            <image href={art} x="33" y="33" width="34" height="34" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id}-label)`} />
+          </g>
+        ) : <circle cx="50" cy="50" r="12.5" fill="#b5573a" />}<circle cx="50" cy="50" r="2.6" fill={PAPER} />
       </>
     );
     case 'films': return (
@@ -124,7 +130,8 @@ function drawing(kind: AppKind, id: string): ReactNode {
 
 const PLAIN: Partial<Record<AppKind, [string, string]>> = { profile: ['#ffffff', '#f0e5cd'], folder: ['#7ea2dc', '#41609d'] };
 
-export function AppIcon({ kind }: { kind: AppKind }) {
+// `art`: the artwork on the record of the music's icon, which turns while it plays.
+export function AppIcon({ kind, art, turning }: { kind: AppKind; art?: string; turning?: boolean }) {
   const id = 'app' + useId().replace(/[^a-z0-9]/gi, ''), tile = TILES[kind], colours = tile ?? PLAIN[kind];
   return (
     <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
@@ -135,7 +142,7 @@ export function AppIcon({ kind }: { kind: AppKind }) {
           <rect x="5" y="5" width="90" height="90" rx="22" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.8" />
         </>
       )}
-      {drawing(kind, id)}
+      {drawing(kind, id, art, turning)}
     </svg>
   );
 }

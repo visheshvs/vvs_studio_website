@@ -9,14 +9,15 @@ import styles from './desk.module.css';
 
 type Props = {
   win: Win; order: number; front: boolean; area: Area; small: boolean; title: string;
-  href?: string; // the section's own page
+  href?: string;         // the section's own page
+  onRoom?: () => void;   // or its place in the room
   onFollow: (e: MouseEvent, href: string) => void;
   onAct: (what: 'close' | 'minimize' | 'max' | 'focus') => void;
   onMove: (x: number, y: number) => void;
   children: ReactNode;
 };
 
-export default function DeskWindowFrame({ win, order, front, area, small, title, href, onFollow, onAct, onMove, children }: Props) {
+export default function DeskWindowFrame({ win, order, front, area, small, title, href, onRoom, onFollow, onAct, onMove, children }: Props) {
   const el = useRef<HTMLElement>(null);
   const drag = useRef<{ x: number; y: number; id: number } | null>(null);
   const full = small || win.state === 'maximized', away = win.state === 'minimized';
@@ -65,7 +66,7 @@ export default function DeskWindowFrame({ win, order, front, area, small, title,
           {!small && <button type="button" data-light-button="max" aria-label={win.state === 'maximized' ? `Make ${title} smaller` : `Maximize ${title}`} title={win.state === 'maximized' ? 'Smaller' : 'Maximize'} onClick={() => onAct('max')}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.8v6.4M2.8 6h6.4" /></svg></button>}
         </div>
         <h2 tabIndex={-1} title={full ? undefined : 'Drag to move, or use the arrow keys'} onKeyDown={keys}>{title}</h2>
-        {href ? <a href={href} onClick={(e) => onFollow(e, href)}>Open the full page</a> : <span />}
+        {href ? <a href={href} data-leaves onClick={(e) => onFollow(e, href)}>Open the full page</a> : onRoom ? <button type="button" className={styles.toRoom} onClick={onRoom}>See it in the room</button> : <span />}
       </header>
       <div className={styles.windowBody} data-body={win.id} data-scrolls tabIndex={-1}>{children}</div>
     </section>

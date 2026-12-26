@@ -8,15 +8,19 @@ import { useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRe
 import Logo from '@/components/Logo';
 import { MAIL, socials } from '@/lib/contact';
 import { DESKTOP, type DesktopApp } from '@/lib/roomDesktop';
-import { SUBSTACK_URL } from '@/lib/roomJournal';
+import { SUBSTACK_URL, type JournalItem } from '@/lib/roomJournal';
 import type { DeskWindow } from '@/lib/roomOpen';
 import { coverCrop, type RoomPhoto } from '@/lib/roomPictures';
 import { paintWallpaper } from '@/lib/roomWallpaper';
-import { closeWin, fitWins, focusWin, frontWin, minimizeWin, moveWin, openWin, toggleMax, WINDOW, type Area, type WinId, type Wins } from '@/lib/roomWindows';
+import type { Album } from '@/lib/roomContent';
+import { useNowPlaying } from '@/lib/nowPlaying';
+import { closeWin, fitWins, focusWin, frontWin, isWin, minimizeWin, moveWin, openWin, toggleMax, WIN_NAMES as NAMES, WINDOW, type Area, type WinId, type Wins } from '@/lib/roomWindows';
 import { hotspots } from '@/lib/studioHotspots';
 import type { Light } from './scene/room.js';
 import DeskWindowFrame from './DeskWindow';
 import Bin from './Bin';
+import Notes from './Notes';
+import Photos from './Photos';
 import { AppIcon, MoonIcon, SoundIcon, SunIcon } from './Icons';
 import Screensaver from './Screensaver';
 import styles from './desk.module.css';
@@ -26,7 +30,11 @@ type Props = {
   ref: Ref<DeskHandle>;
   wallpaper?: RoomPhoto;                            // Vishesh's own picture, instead of the drawn one
   open: boolean;                                    // the computer is open (or opening)
-  pages: Record<DeskWindow, ReactNode>;             // the real About and Projects pages
+  // The site's real pages: About, Projects and Moving Images; the music's by their ids in the room
+  // ('music/all', 'music/dj-sets' ...); the journal's entries by slug.
+  pages: Record<DeskWindow | 'films', ReactNode> & { music: Record<string, { title: string; node: ReactNode }>; entries: Record<string, ReactNode> };
+  entries: JournalItem[];
+  albums: Album[];
   light: Light;
   onLight: (light: Light) => void;
   sound: boolean;
@@ -53,8 +61,8 @@ function step(all: Wins, act: Act): Wins {
 
 const BAR = 32, DOCK = 96; // the menu bar and the dock, in pixels
 const areaNow = (): Area => (typeof window === 'undefined' ? { w: 1440, h: 900, top: BAR, bottom: DOCK } : { w: window.innerWidth, h: window.innerHeight, top: BAR, bottom: DOCK });
-const NAMES: Record<WinId, string> = { about: 'About', projects: 'Projects', bin: 'Bin' };
-const isWindow = (id: string): id is WinId => id in NAMES;
+// The windows that show what also has a place in the room, and that place.
+const IN_ROOM: Partial<Record<WinId, string>> = { journal: 'journal', photobooks: 'photobooks', music: 'music', 'now-playing': 'music', 'moving-images': 'moving-images' };
 const PROJECTS = hotspots.find((h) => h.id === 'projects')!.items;
 const PLACES = ['', ...hotspots.map((h) => h.id)];
 
@@ -62,9 +70,11 @@ const PLACES = ['', ...hotspots.map((h) => h.id)];
 // element in the page (which would restart its pictures); `zIndex` says which lies on top.
 const inPlace = (all: Wins) => [...all].sort((a, b) => a.id.localeCompare(b.id));
 
-export default function Desk({ ref, wallpaper, open, pages, light, onLight, sound, onSound, onFront, onLeave, onPlace, onFollow }: Props) {
+export default function Desk({ ref, wallpaper, open, pages, entries, albums, light, onLight, sound, onSound, onFront, onLeave, onPlace, onFollow }: Props) {
   const [area, setArea] = useState(areaNow);
   const [wins, act] = useReducer(step, []);
+  const [music, setMusic] = useState('music/all'); // the page in the Music window
+  const [note, setNote] = useState<string | null>(null); // the entry open in the Journal window
   const [picked, setPicked] = useState<string | null>(null);
   const [now, setNow] = useState<Date | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -120,17 +130,44 @@ export default function Desk({ ref, wallpaper, open, pages, light, onLight, soun
   }, []);
   const clock = useMemo(() => new Intl.DateTimeFormat(undefined, small ? { hour: 'numeric', minute: '2-digit' } : { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), [small]);
 
-  const launch = (id: string) => (isWindow(id) ? show(id) : onPlace(id));
+  const launch = (id: string) => { if (id === 'music') setMusic('music/all'); if (isWin(id)) show(id); else onPlace(id); };
+  const onPlayer = useNowPlaying((s) => s.track), playing = useNowPlaying((s) => s.playing);
+  // The site's own links open here where there is a window for them; the rest leave for their page.
+  const onLink = (e: MouseEvent) => {
+    const link = (e.target as Element).closest?.('a'), to = link?.getAttribute('href');
+    if (!link || link.dataset.leaves || !to?.startsWith('/') || link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const id = to.slice(1), [section, name] = id.split('/');
+    if (isWin(id)) { e.preventDefault(); launch(id); }
+    else if (id === 'music/now-playing') { e.preventDefault(); show('now-playing'); }
+    else if (Object.hasOwn(pages.music, id)) { e.preventDefault(); setMusic(id); show('music'); }
+    else if (section === 'journal' && Object.hasOwn(pages.entries, name)) { e.preventDefault(); setNote(name); show('journal'); }
+    else onFollow(e, to);
+  };
   const inDock = (app: DesktopApp) => {
-    const inside = <><span className={styles.appPicture}><AppIcon kind={app.kind} /></span><span className={styles.appName}>{app.label}</span></>;
+    const inside = <><span className={styles.appPicture}>{app.id === 'now-playing' ? <AppIcon kind={app.kind} art={onPlayer?.artSrc} turning={playing} /> : <AppIcon kind={app.kind} />}</span><span className={styles.appName}>{app.id === 'now-playing' && playing && onPlayer ? onPlayer.title : app.label}</span></>;
     if (app.id === 'substack') return <a className={styles.app} data-app={app.id} href={SUBSTACK_URL} target="_blank" rel="noopener noreferrer" aria-label="Substack (opens in a new tab)">{inside}</a>;
     if (app.id === 'mail') return <a className={styles.app} data-app={app.id} href={MAIL} aria-label="Mail: write to me">{inside}</a>;
     const running = wins.some((win) => win.id === app.id);
-    return <button type="button" className={styles.app} data-app={app.id} data-running={running} aria-label={isWindow(app.id) ? app.label + (running ? ' (open)' : '') : app.label + ': go to it in the room'} onClick={() => launch(app.id)}>{inside}</button>;
+    return <button type="button" className={styles.app} data-app={app.id} data-running={running} aria-label={app.label + (running ? ' (open)' : '')} onClick={() => launch(app.id)}>{inside}</button>;
   };
 
   const body = (id: WinId) => {
     if (id === 'bin') return <Bin />;
+    if (id === 'journal') return <Notes items={entries} pages={pages.entries} open={note} onOpen={setNote} />;
+    if (id === 'photobooks') return <Photos albums={albums} />;
+    if (id === 'now-playing') return <><div className={styles.pageBody}>{pages.music['music/now-playing'].node}</div><p className={styles.pageFoot}><button type="button" onClick={() => launch('music')}>All music</button></p></>;
+    if (id === 'music') return (
+      <div key={music} className={styles.pageBody}>
+        {music !== 'music/all' && <p className={styles.pageTop}><button type="button" onClick={() => setMusic('music/all')}>All music</button></p>}
+        {(pages.music[music] ?? pages.music['music/all']).node}
+      </div>
+    );
+    if (id === 'moving-images') return (
+      <>
+        <p className={styles.address} aria-hidden="true"><span>visheshvs.com/moving-images</span></p>
+        <div className={styles.pageBody}>{pages.films}</div>
+      </>
+    );
     return (
       <>
         {id === 'projects' && (
@@ -152,7 +189,7 @@ export default function Desk({ ref, wallpaper, open, pages, light, onLight, soun
   };
 
   return (
-    <div ref={root} className={styles.desktop} data-small={small}>
+    <div ref={root} className={styles.desktop} data-small={small} onClickCapture={onLink}>
       <canvas ref={paper} className={styles.wallpaper} aria-hidden="true" onPointerDown={() => setPicked(null)} />
 
       <Menus
@@ -160,10 +197,14 @@ export default function Desk({ ref, wallpaper, open, pages, light, onLight, soun
         onLogo={() => onPlace('')}
         menus={[
           { name: 'Studio', bold: true, items: [{ label: 'About', run: () => show('about') }, { label: 'Projects', run: () => show('projects') }, null, { label: 'Back to the room', hint: 'Esc', run: onLeave }] },
-          { name: 'Go', items: PLACES.map((id) => ({ label: id ? hotspots.find((h) => h.id === id)!.label : 'The whole room', run: () => (isWindow(id) ? show(id) : onPlace(id)) })) },
+          { name: 'Go', items: PLACES.map((id) => ({ label: id ? hotspots.find((h) => h.id === id)!.label : 'The whole room', run: () => (id === 'about' || id === 'projects' ? show(id) : onPlace(id)) })) },
           { name: 'Window', items: [
-            ...wins.map((win) => ({ label: NAMES[win.id], hint: win.state === 'minimized' ? 'in the dock' : win.id === front ? 'in front' : '', run: () => act({ do: 'focus' as const, id: win.id, area }) })),
-            ...(wins.length ? [null, { label: 'Close all', run: () => act({ do: 'clear' }) }] : [{ label: 'No windows open', run: null }]),
+            // Everything the computer can show, open or not.
+            ...(Object.keys(NAMES) as WinId[]).map((id) => {
+              const win = wins.find((w) => w.id === id);
+              return { label: NAMES[id], hint: !win ? '' : win.state === 'minimized' ? 'in the dock' : id === front ? 'in front' : 'open', run: () => show(id) };
+            }),
+            null, { label: 'Close all', run: wins.length ? () => act({ do: 'clear' }) : null },
           ] },
           { name: 'Socials', items: socials.map(({ label, href }) => ({ label, href })) },
         ]}
@@ -193,7 +234,7 @@ export default function Desk({ ref, wallpaper, open, pages, light, onLight, soun
       {inPlace(wins).map((win) => (
         <DeskWindowFrame
           key={win.id} win={win} order={wins.indexOf(win)} front={win.id === front} area={area} small={small} title={NAMES[win.id]}
-          href={win.id === 'bin' ? undefined : '/' + win.id} onFollow={onFollow}
+          href={win.id === 'about' || win.id === 'projects' ? '/' + win.id : undefined} onFollow={onFollow} onRoom={IN_ROOM[win.id] ? () => onPlace(IN_ROOM[win.id]!) : undefined}
           onAct={(what) => act({ do: what, id: win.id, area })} onMove={(x, y) => act({ do: 'move', id: win.id, x, y, area })}
         >{body(win.id)}</DeskWindowFrame>
       ))}

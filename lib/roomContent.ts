@@ -3,7 +3,7 @@
 // Vishesh's own photos in the frames and on the computer. (The pages that open over the room come from the room's
 // own page file.)
 import { getAllJournalEntries } from '@/lib/journal';
-import { publicPhotoBase, type Photobook } from '@/lib/photobook/model';
+import { publicPhotoBase, usedPhotoIds, type Photobook } from '@/lib/photobook/model';
 import { getTracks } from '@/lib/musicStore';
 import type { Playable } from '@/lib/musicTracks';
 import { listDrafts, listPublished } from '@/lib/photobook/store';
@@ -11,6 +11,13 @@ import { toRoomBook, type RoomBook } from '@/lib/roomBooks';
 import type { RoomPhotos } from '@/lib/roomPictures';
 import { getRoomPhotos } from '@/lib/roomPictureStore';
 import { journalList, type JournalItem } from '@/lib/roomJournal';
+
+// The photobooks' photos, for the Photobooks app on the studio computer.
+export type Album = { slug: string; title: string; photos: { src: string; width: number; height: number }[] };
+export const toAlbum = ({ book, photoBase }: { book: Photobook; photoBase: string }): Album => {
+  const used = usedPhotoIds(book);
+  return { slug: book.slug, title: book.title, photos: book.photos.filter((p) => used.has(p.id)).map(({ id, width, height }) => ({ src: `${photoBase}/${id}.jpg`, width, height })) };
+};
 
 export type RoomContent = { entries: JournalItem[]; books: RoomBook[]; photos: RoomPhotos; tracks: Playable[] };
 

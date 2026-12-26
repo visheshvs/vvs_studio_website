@@ -22,21 +22,22 @@ export const SCREEN_ASPECT = 16 / 9;
 // multiples of the icon's size. (The names are large: they are read from across the room.)
 export const ICON_LABEL = { drop: 0.76, height: 0.4 };
 
-// The icons run down the left edge: About, Projects (also the number keys 1 and 2), the bin.
+// The icons run down the left edge: About, Projects (also the number keys 1 and 2), the music, the bin.
 export const DESKTOP: DesktopLayout = {
   menuBar: 0.062,
   dock: { u0: 0.24, u1: 0.8, v0: 0.858, v1: 0.968 },
   icons: [
-    { id: 'about', label: 'About', kind: 'profile', u: 0.105, v: 0.185, size: 0.178 },
-    { id: 'projects', label: 'Projects', kind: 'folder', u: 0.105, v: 0.47, size: 0.178 },
-    { id: 'bin', label: 'Bin', kind: 'bin', u: 0.105, v: 0.755, size: 0.178 },
+    { id: 'about', label: 'About', kind: 'profile', u: 0.105, v: 0.158, size: 0.14 },
+    { id: 'projects', label: 'Projects', kind: 'folder', u: 0.105, v: 0.381, size: 0.14 },
+    { id: 'music', label: 'Music', kind: 'folder', u: 0.105, v: 0.604, size: 0.14 },
+    { id: 'bin', label: 'Bin', kind: 'bin', u: 0.105, v: 0.827, size: 0.14 },
   ],
   apps: [
     { id: 'about', label: 'About', kind: 'profile' },
     { id: 'projects', label: 'Projects', kind: 'folder' },
     { id: 'journal', label: 'Journal', kind: 'journal' },
     { id: 'photobooks', label: 'Photobooks', kind: 'photobooks' },
-    { id: 'music', label: 'Music', kind: 'music' },
+    { id: 'now-playing', label: 'Now Playing', kind: 'music' },
     { id: 'moving-images', label: 'Moving Images', kind: 'films' },
     { id: 'substack', label: 'Substack', kind: 'substack' },
     { id: 'mail', label: 'Mail', kind: 'mail' },

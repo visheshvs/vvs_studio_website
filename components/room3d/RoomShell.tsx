@@ -12,9 +12,10 @@ import { LEAVE_ROOM } from '@/components/RoomVeil';
 import { ROUTE, sectionForKey, sectionsAtStop, stopIndex } from '@/lib/roomRoute';
 import { openInfo, parseHash, type DeskWindow, type OpenId } from '@/lib/roomOpen';
 import { soundChoice, SOUND_KEY } from '@/lib/roomSound';
-import type { RoomContent } from '@/lib/roomContent';
+import type { WinId } from '@/lib/roomWindows';
+import type { Album, RoomContent } from '@/lib/roomContent';
 import { eveningMedia, lightChoice } from '@/lib/light';
-import { pause, useNowPlaying } from '@/lib/nowPlaying';
+import { pause, play, useNowPlaying } from '@/lib/nowPlaying';
 import { DESKTOP } from '@/lib/roomDesktop';
 import { HomeRoom } from '@/lib/homeRoom';
 import { canRun3D, deviceFacts } from '@/lib/roomSupport';
@@ -64,6 +65,7 @@ type Props = RoomContent & {
   about: ReactNode;
   projects: ReactNode;
   movingImages: ReactNode;
+  albums: Album[];                       // the photobooks' photos, for the computer
   overlays: Record<OpenId, Page>;       // 'music/dj-sets', 'music/all', 'photobooks/none' ...
   bookPages: Record<string, Page>;      // each photobook in its reader, by slug
   entryPages: Record<string, ReactNode>; // the journal entries that live on this site, by slug
@@ -88,7 +90,7 @@ function madeUpBooks(count: number): RoomBook[] {
 const modified = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(window.location.search).get('calm') === '1';
 
-export default function RoomShell({ entries, books, photos, tracks, about, projects, movingImages, overlays, bookPages, entryPages }: Props) {
+export default function RoomShell({ entries, books, photos, tracks, about, projects, movingImages, albums, overlays, bookPages, entryPages }: Props) {
   const router = useRouter();
   const home = useContext(HomeRoom); // null on the test page
   const [mode, setMode] = useState<Mode>(home ? 'on' : 'deciding'); // the home page has already decided
@@ -213,7 +215,7 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
     else stepIn(sectionsAtStop(TARGETS.find((t) => t.id === id)!.stop)[0]);
   }, [stepIn]);
   const onEnter = useCallback((stop: number) => { const section = sectionsAtStop(stop)[0]; if (section) stepIn(section); }, [stepIn]);
-  const onWindow = useCallback((window: DeskWindow) => desktop.current?.show(window), []);
+  const onWindow = useCallback((window: WinId) => desktop.current?.show(window), []);
   const elements = useCallback((): Omit<RoomElements, 'mount'> | null => {
     if (!root.current || !track.current || !fader.current || !desk.current || !journalEl.current || !shelfEl.current || !filmsEl.current || !panelEl.current || !dock.current) return null;
     return {
@@ -352,15 +354,15 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
         nav={dock} sections={hotspots} stop={live3d ? room.stop : 0} onStep={step} onName={dockClick} onNameFocus={focusGoes} live={live3d} lights={live3d && room.ready}
         isHere={(s) => live3d && room.stop === stopIndex(s.stop) && (!room.window || room.window === s.id)}
         covered={behind} slim={!!room.open?.startsWith('journal')} light={room.light} onLight={(light) => handle.current?.setLight(light)} away={room.away} onBack={() => handle.current?.goToStop(0)} onLeave={follow}
+        playing={live3d && onPlayer && (
+          <div className={styles.playing} data-open={!!room.open || undefined}>
+            <button type="button" onClick={() => (playing ? pause() : play(onPlayer, tracks))}>{playing ? 'Pause' : 'Play'}</button>
+            <button type="button" className={styles.playingName} title="Now Playing" onClick={() => handle.current?.open('music/now-playing')}>{onPlayer.title}{onPlayer.artist && `, ${onPlayer.artist}`}</button>
+          </div>
+        )}
       >
         {live3d && room.ready && <button id="room-sound" type="button" className={styles.round} aria-label="Computer sounds" title={sound ? 'Computer sounds: on' : 'Computer sounds: off'} aria-pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /><span className={styles.say} aria-hidden="true">{sound ? 'Sound on' : 'Sound off'}</span></button>}
       </TopBar>
-      {live3d && playing && onPlayer && !room.open && (
-        <div className={styles.playing}>
-          <button type="button" className={styles.playingName} onClick={() => handle.current?.open('music/now-playing')}>{onPlayer.title}{onPlayer.artist && `, ${onPlayer.artist}`}</button>
-          <button type="button" onClick={pause}>Pause</button>
-        </div>
-      )}
       </div>
 
       {/* One button on every object that can be clicked, for the Tab key and for screen readers.
@@ -381,7 +383,7 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
       <section ref={desk} id="room-desk" className={styles.full} aria-label="The studio computer" hidden={!startDesk}>
         {live3d && (
           <Desk
-            ref={desktop} wallpaper={photos.wallpaper} open={room.open === 'desk'} pages={{ about, projects }} light={room.light} onLight={(light) => handle.current?.setLight(light)}
+            ref={desktop} wallpaper={photos.wallpaper} open={room.open === 'desk'} pages={{ about, projects, films: movingImages, music: overlays, entries: entryPages }} entries={entries} albums={albums} light={room.light} onLight={(light) => handle.current?.setLight(light)}
             sound={sound} onSound={toggleSound} onFront={(window) => handle.current?.noteWindow(window)} onLeave={back} onFollow={follow}
             onPlace={(id) => { const section = hotspots.find((h) => h.id === id || h.href === '/' + id); handle.current?.goToStop(section ? stopIndex(section.stop) : 0, true); }}
           />
@@ -412,7 +414,7 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
 
       {/* A page of the site over the room, or a photobook. It is in the page only while it is open. */}
       <div ref={panelEl} id="room-panel">
-        {live3d && over && room.open && <Panel id={room.open} label={over.title} back={backWords} href={over.href} look={book ? 'book' : 'page'} toMusic={room.open === 'music/dj-sets' || room.open === 'music/now-playing'} onBack={back} onOut={() => handle.current?.close(9)} onFollow={follow} inPlace={inPlace}>{over.node}</Panel>}
+        {live3d && over && room.open && <Panel id={room.open} label={over.title} back={backWords} href={over.href} look={book ? 'book' : 'page'} toMusic={room.open.startsWith('music/') && room.open !== 'music/all'} onBack={back} onOut={() => handle.current?.close(9)} onFollow={follow} inPlace={inPlace}>{over.node}</Panel>}
       </div>
 
       {live3d && (

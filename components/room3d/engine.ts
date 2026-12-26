@@ -33,6 +33,7 @@ import {
   loopHeight, nearestCopy, progressOfLoopY, recentreBy, springStep, stepFrom, stopNear, wheelArrive, wheelAt, wheelIdle, wheelPixels,
   wheelPush, yOfLoop, leanOffset, type Point2, type Route, type Track, type Wheel,
 } from '../../lib/roomRoute.ts';
+import type { WinId } from '../../lib/roomWindows.ts';
 import { hashOf, lookOf, openChain, openInfo, parseHash, targetOf, type CloseLook, type DeskWindow, type OpenId } from '../../lib/roomOpen.ts';
 import { chooseLight, lightChoice } from '../../lib/light.ts';
 import { framesTooSlow } from '../../lib/roomSupport.ts';
@@ -83,7 +84,7 @@ export type RoomOptions = {
   targets: { id: TargetId; stop: number }[]; // the things to click, in Tab order
   onTarget: (id: TargetId, detail?: { book?: string }) => void; // one was clicked at its own stop
   known: (id: OpenId) => boolean;     // is there such a thing to open? (an old address can name one that is gone)
-  onWindow: (window: DeskWindow) => void; // the computer is to show this window
+  onWindow: (window: WinId) => void; // the computer is to show this window
   onState: (state: RoomState) => void;
   onFail: (reason: 'context' | 'slow' | 'error', error?: unknown) => void;
   onEnter: (stop: number) => void;    // Enter was pressed at a stop with nothing focused
@@ -1100,7 +1101,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // The finger scrolls the page itself, as on any page.
   const pageOf = (event: Event): HTMLElement | null => (opened && event.target instanceof Element ? event.target.closest<HTMLElement>('[data-scrolls]') : null);
   // The page that scrolls in what is open now.
-  const pageInFront = () => (opened === 'desk' ? desk.querySelector<HTMLElement>('[data-front="true"] [data-scrolls]')
+  const pageInFront = () => (opened === 'desk' ? desk.querySelector<HTMLElement>('[data-front="true"] :is(article, div)[data-scrolls] :is(article, div)[data-scrolls]') ?? desk.querySelector<HTMLElement>('[data-front="true"] [data-scrolls]')
     : (opened === 'films' ? filmsEl : openInfo(opened ?? '')?.kind === 'panel' ? panel : journal).querySelector<HTMLElement>('[data-scrolls]'));
   // The notebook's list and the shelf also close by one clear push of the wheel or a finger's
   // drag. Everything that fills the window closes only by its button, Esc or Back.
@@ -1203,6 +1204,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
         icon = room.handles.screen.icons.reduce((best, i) => far(i) < far(best) ? i : best).name;
       }
       if (icon === 'about' || icon === 'projects') { chosen = 'screen'; open('desk', icon); return; }
+      if (icon === 'music') { chosen = 'screen'; options.onWindow(icon); open('desk'); return; }
     }
     choose(hit.target, hit.book ? { book: hit.book } : undefined);
   }, { signal });

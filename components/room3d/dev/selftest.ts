@@ -204,6 +204,32 @@ export async function run(api: DevApi) {
   say(api.state().window === 'projects', 'its icon in the dock brings it back');
   win('projects')!.querySelector<HTMLElement>('[data-light-button="close"]')!.click(); await wait(300);
   say(!win('projects') && api.state().window === 'about', 'red: closed');
+  // The rest of the site as windows of the computer: the dock, the Music folder, the Window menu.
+  const dockApp = async (id: string) => { desk.querySelector<HTMLElement>('[data-app="' + id + '"]')!.click(); await wait(350); };
+  await dockApp('journal');
+  const notes = win('journal'), first = notes?.querySelector('h3')?.textContent;
+  notes?.querySelectorAll<HTMLElement>('nav button')[9]?.click(); await wait(200);
+  say(!!notes && api.state().open === 'desk' && !!first && notes.querySelector('h3')?.textContent !== first && !!notes.querySelector('article p'), 'the Journal in the dock opens as notes on the desktop: "' + first + '", then "' + notes?.querySelector('h3')?.textContent + '"');
+  await dockApp('photobooks');
+  const shots = win('photobooks')?.querySelectorAll('li img').length ?? 0;
+  win('photobooks')?.querySelector<HTMLElement>('li button[aria-label]')?.click(); await wait(200);
+  say(shots > 0 ? !!win('photobooks')?.querySelector('img[alt^="Photo 1 of"]') : !!win('photobooks'), 'Photobooks opens as a photo library: ' + shots + ' photos, and one opens large');
+  await dockApp('moving-images');
+  say((win('moving-images')?.querySelectorAll('iframe').length ?? 0) > 2, 'Moving Images opens as a browser window with the films');
+  desk.querySelector<HTMLElement>('[data-icon="music"]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(350);
+  const inMusic = win('music')?.querySelector('h1')?.textContent;
+  win('music')?.querySelector<HTMLElement>('a[href="/music/digging"]')?.click(); await wait(300);
+  const inPost = win('music')?.querySelector('h1')?.textContent, same = api.state().open;
+  [...(win('music')?.querySelectorAll('button') ?? [])].find((b) => b.textContent === 'All music')?.click(); await wait(300);
+  say(inMusic === 'Music' && inPost === 'Digging' && same === 'desk' && win('music')?.querySelector('h1')?.textContent === 'Music', 'the Music folder opens the Music page in a window; Digging opens in it, and "All music" goes back');
+  win('music')?.querySelector<HTMLElement>('a[href="/music/now-playing"]')?.click(); await wait(350);
+  await dockApp('now-playing');
+  say(win('now-playing')?.dataset.front === 'true' && !!win('now-playing')?.querySelector('h2'), 'the record in the dock opens Now Playing on the desktop: ' + win('now-playing')?.querySelector('h2')?.textContent);
+  [...desk.querySelectorAll<HTMLElement>('[aria-haspopup]')].find((b) => b.textContent === 'Window')!.click(); await wait(100);
+  const listed = [...desk.querySelectorAll('[role="menu"] button')].map((b) => b.firstChild?.textContent);
+  [...desk.querySelectorAll<HTMLElement>('[role="menu"] button')].find((b) => b.textContent === 'Close all')!.click(); await wait(300);
+  desk.querySelector<HTMLElement>('[data-icon="about"]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(300);
+  say(['About', 'Projects', 'Journal', 'Photobooks', 'Music', 'Now Playing', 'Moving Images'].every((n) => listed.includes(n)) && !win('music') && api.state().window === 'about', 'the Window menu lists them all, and Close all closes them');
   say(/\d/.test(find('#desk-clock').textContent || ''), 'the clock says ' + find('#desk-clock').textContent);
   desk.querySelector<HTMLElement>('[aria-haspopup]')!.click(); await wait(100);
   const menu = desk.querySelector('[role="menu"]');
@@ -302,6 +328,14 @@ export async function run(api: DevApi) {
   key('Escape'); await wait(400); const backAt = api.state().open;
   key('Escape'); await wait(400);
   say(!!low && low.left < 40 && innerHeight - low.bottom < 40 && allMusic === 'music/all' && inside === 'music/digging' && backAt === 'music/all' && api.state().open === null, 'Now Playing: the button at the bottom left opens Music, Digging opens from it, and Esc goes back one at a time');
+
+  // Every page of the music has the way to all of it.
+  location.hash = 'music/hifi-bars'; await until(() => api.state().open === 'music/hifi-bars'); await wait(300);
+  const toAll = [...panel.querySelectorAll<HTMLElement>('a[href="/music"]')].pop();
+  toAll?.click(); await wait(400);
+  const went = api.state().open;
+  key('Escape'); await wait(400);
+  say(toAll?.textContent === 'All music' && went === 'music/all', 'a music post has the "All music" button too, and it opens the Music page');
 
   // A click beside the page puts it away.
   clickAt(pageOf(room.handles.targets.deck.centre)); await wait(500);
