@@ -13,8 +13,8 @@ export default function ProjectsContent({ page }: { page?: boolean }) {
       <div className={styles.cards}>
         <ProjectCard
           title="Studia Medio"
-          description="This site. A personal studio on the web, built as a 3D room you can walk through: the computer holds the projects, the notebook the journal, the shelf the photobooks, the turntable the music and the projector the films. The idea is to grow it into a studio for artists, builders and creatives of all kinds, where anyone can make a digital version of their own studio and show work in every medium, whether it is in progress, incomplete or finished."
-          tags={["Three.js", "Next.js", "React", "TypeScript", "Cloudflare R2", "GitHub Pages"]}
+          description="This site. A personal studio on the web, built as a 3D room you can walk through: the computer holds the projects, the notebook the journal, the shelf the photobooks, the turntable the music and the projector the films. The computer opens into a desktop of its own, with windows for every section, a Terminal that answers a few commands and a Camera that takes you out of your own background and stands you in the room. That happens inside your browser, so no picture leaves your device. The idea is to grow it into a studio for artists, builders and creatives of all kinds, where anyone can make a digital version of their own studio and show work in every medium, whether it is in progress, incomplete or finished."
+          tags={["Three.js", "Next.js", "React", "TypeScript", "MediaPipe", "Cloudflare R2", "GitHub Pages"]}
         />
         <ProjectCard
           title="ConTech Landscape"
