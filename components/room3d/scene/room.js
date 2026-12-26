@@ -1270,6 +1270,25 @@ const DESKTOP_PICTURES = {
       ctx.beginPath(); ctx.moveTo(s * 0.07, -s * 0.31); ctx.lineTo(s * 0.18, -s * 0.31); ctx.lineTo(s * 0.18, -s * 0.1); ctx.lineTo(s * 0.125, -s * 0.15); ctx.lineTo(s * 0.07, -s * 0.1); ctx.closePath(); ctx.fill();
     });
   },
+  // A prompt waiting for a line.
+  terminal(ctx, cx, cy, s) {
+    paintTile(ctx, cx, cy, s, '#3a3e4c', '#14161c', () => {
+      ctx.strokeStyle = '#8fb4ff'; ctx.lineWidth = s * 0.06;
+      ctx.beginPath(); ctx.moveTo(-s * 0.2, -s * 0.12); ctx.lineTo(-s * 0.06, 0); ctx.lineTo(-s * 0.2, s * 0.12); ctx.stroke();
+      ctx.strokeStyle = PALETTE.paper;
+      ctx.beginPath(); ctx.moveTo(s * 0.02, s * 0.14); ctx.lineTo(s * 0.2, s * 0.14); ctx.stroke();
+    });
+  },
+  // A small camera, lens to the front.
+  camera(ctx, cx, cy, s) {
+    paintTile(ctx, cx, cy, s, '#9a94c6', '#565089', () => {
+      pane(ctx, -s * 0.12, -s * 0.2, s * 0.2, s * 0.1, s * 0.03, PALETTE.paper);
+      pane(ctx, 0, s * 0.03, s * 0.62, s * 0.42, s * 0.07, PALETTE.paper);
+      dot(ctx, 0, s * 0.04, s * 0.15, PALETTE.navy); dot(ctx, 0, s * 0.04, s * 0.085, '#565089');
+      dot(ctx, s * 0.03, s * 0.01, s * 0.025, 'rgba(255, 255, 255, 0.7)');
+      dot(ctx, s * 0.22, -s * 0.1, s * 0.025, PALETTE.red);
+    });
+  },
   // A folded letter closed with a seal.
   mail(ctx, cx, cy, s) {
     paintTile(ctx, cx, cy, s, '#8fb0d6', '#4f78b0', () => {
@@ -2621,8 +2640,12 @@ const EYE = 1.6; // the height the view outside is drawn for
 // Walls, floor, ceiling
 // ---------------------------------------------------------------------------------------------
 
-function buildShell(kit, M, ao) {
+// `passage`: with the kitchen (see buildKitchen), the right wall stops short of the near wall and a
+// passage leads off between them, as wide as PASSAGE.w and PASSAGE.d deep.
+const PASSAGE = { w: 1.0, d: 1.7 };
+function buildShell(kit, M, ao, passage = false) {
   const { left, right, front, height, wall } = ROOM;
+  const open = passage ? PASSAGE.w : 0, hall = passage ? PASSAGE.d : 0;
   const fw = right - left + wall * 2, fd = front + wall * 2;
   const cx = (left + right) / 2, cz = front / 2;
   const bevel = 0.012;
@@ -2643,8 +2666,21 @@ function buildShell(kit, M, ao) {
 
   // The near wall and the right wall are plain.
   const slabWall = (w) => uvWorld(new THREE.BoxGeometry(w, height, wall), 1.5, 1.5, 0);
-  kit.add(slabWall(fw), M.wall, at(cx, height / 2, front + wall / 2));
-  kit.add(slabWall(fd), M.wall, at(right + wall / 2, height / 2, cz, 0, Math.PI / 2, 0));
+  kit.add(slabWall(fw + hall), M.wall, at(cx + hall / 2, height / 2, front + wall / 2));
+  kit.add(slabWall(fd - open), M.wall, at(right + wall / 2, height / 2, cz - open / 2, 0, Math.PI / 2, 0));
+  if (passage) {
+    // The passage: its own strip of floor and ceiling, the wall along it and the wall at its end.
+    const run = hall - wall, mx = right + wall + run / 2, mz = front - open / 2;
+    const boards = new THREE.PlaneGeometry(run, open);
+    boards.rotateX(-Math.PI / 2);
+    uvWorld(boards, 2.24, 1.12, 2, 0.13, 0.31);
+    kit.add(boards, M.floor, at(mx, 0, mz));
+    const lid = new THREE.PlaneGeometry(run, open);
+    lid.rotateX(Math.PI / 2);
+    kit.add(lid, M.ceiling, at(mx, height, mz));
+    kit.add(slabWall(run), M.wall, at(mx, height / 2, front - open - wall / 2));
+    kit.add(slabWall(open + wall * 2), M.wall, at(right + hall + wall / 2, height / 2, mz, 0, Math.PI / 2, 0));
+  }
 
   // Far wall: one piece with the doorway cut out of it.
   const far = new THREE.Shape();
@@ -2675,7 +2711,7 @@ function buildShell(kit, M, ao) {
   kit.add(skirt(right - DOOR.x1 - 0.06), M.trim, at((right + DOOR.x1 + 0.06) / 2, 0.0475, 0.008));
   kit.add(skirt(right - left), M.trim, at(cx, 0.0475, front - 0.008));
   kit.add(skirt(front), M.trim, at(left + 0.008, 0.0475, cz, 0, Math.PI / 2, 0));
-  kit.add(skirt(front), M.trim, at(right - 0.008, 0.0475, cz, 0, Math.PI / 2, 0));
+  kit.add(skirt(front - open), M.trim, at(right - 0.008, 0.0475, cz - open / 2, 0, Math.PI / 2, 0));
 
   // Where walls, floor and ceiling meet it is always a little darker.
   ao.flat(cx, 0, 0, fw, 0, { soft: 0.42, o: 0.3 });
@@ -2684,9 +2720,9 @@ function buildShell(kit, M, ao) {
   ao.flat(left, 0, cz, 0, front, { soft: 0.42, o: 0.3 });
   ao.side(left, 0, cz, front, 0, { soft: 0.32, o: 0.16 });
   ao.side(left, height, cz, front, 0, { soft: 0.4, o: 0.2 });
-  ao.flat(right, 0, cz, 0, front, { soft: 0.42, o: 0.3 });
-  ao.right(right, 0, cz, front, 0, { soft: 0.32, o: 0.16 });
-  ao.right(right, height, cz, front, 0, { soft: 0.4, o: 0.2 });
+  ao.flat(right, 0, cz - open / 2, 0, front - open, { soft: 0.42, o: 0.3 });
+  ao.right(right, 0, cz - open / 2, front - open, 0, { soft: 0.32, o: 0.16 });
+  ao.right(right, height, cz - open / 2, front - open, 0, { soft: 0.4, o: 0.2 });
   for (const x of [left, right]) ao.back(x, height / 2, 0, 0, height, { soft: 0.5, o: 0.2 });
   ao.side(left, height / 2, 0, 0, height, { soft: 0.5, o: 0.2 });
   ao.right(right, height / 2, 0, 0, height, { soft: 0.5, o: 0.2 });
@@ -5784,7 +5820,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   const books = createBooks(M, ao);
 
   // The shell and what is outside it.
-  buildShell(kit, M, ao);
+  buildShell(kit, M, ao, kitchen);
   if (kitchen) buildKitchen(kit, M, scene);
   buildWindow(kit, M, ao);
   const curtains = buildCurtains(kit, M, ao, scene);
