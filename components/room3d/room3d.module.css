@@ -27,6 +27,17 @@ html.roomPage body { background: #15120f; }
    it shows exactly what the 3D camera shows in any window between 0.8 and 2.4 times as wide as
    tall. So nothing jumps when the 3D room fades in over it. */
 .poster { display: block; overflow: hidden; transition: opacity 0.5s ease, visibility 0s linear 0.5s; background: #15120f; }
+/* Until the picture has arrived whole, the window is dark and the mark waits in its middle, its
+   two halves lit in turn (Mark.tsx). Then the picture fades in at once, not strip by strip.
+   `data-in` is set by a line of script in the page itself (StudioHome.tsx), later by RoomShell. */
+.poster img { opacity: 0; transition: opacity 0.45s ease; }
+.poster[data-in] img { opacity: 1; }
+.waiting { position: absolute; left: 50%; top: 50%; margin: -23px 0 0 -23px; color: #f4f4f1; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
+.poster[data-in] .waiting { opacity: 0; visibility: hidden; }
+[data-busy] > .half { animation: turn 1.6s ease-in-out infinite; }
+[data-busy] > .half + .half { animation-delay: -0.8s; }
+.poster[data-in] .half { animation-play-state: paused; }
+@keyframes turn { 0%, 100% { opacity: 0.22; } 50% { opacity: 1; } }
 .poster img { position: absolute; left: 50%; top: 50%; width: min(150vw, 240vh); width: min(150vw, 240lvh); max-width: none; aspect-ratio: 1.2; height: auto; transform: translate(-50%, -50%); }
 .poster[data-stop] img { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; transform: none; object-fit: cover; }
 /* Outside those window shapes the picture simply fills the window. An upright window gets its
@@ -124,6 +135,14 @@ html.roomPage body { background: #15120f; }
 .hint, .message { position: fixed; z-index: 5; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 14px; }
 .hint { white-space: nowrap; color: var(--white); text-shadow: 0 1px 6px rgba(10, 6, 3, 0.8); font: 400 13px/1.3 var(--g); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
 .hint[data-on='true'] { opacity: 1; }
+/* Beside the words, the motion itself: a small upright outline with a dot that travels down it,
+   as a mouse wheel or two fingers on a trackpad go. On a touch screen it travels up, as a thumb does.
+   It hangs to the left of the words, which stay in the middle of the window, over the site's name. */
+.cue { position: absolute; right: 100%; top: 50%; margin: -10px 9px 0 0; box-sizing: border-box; width: 12px; height: 20px; border: 1.5px solid currentColor; border-radius: 7px; box-shadow: 0 1px 5px rgba(10, 6, 3, 0.45); }
+.cue::after { content: ''; position: absolute; left: 50%; top: 3px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: currentColor; }
+.hint[data-on='true'] .cue::after { animation: wheel 1.7s ease-in-out infinite; }
+@media (pointer: coarse) { .hint[data-on='true'] .cue::after { animation-direction: reverse; } }
+@keyframes wheel { 0% { transform: translateY(0); opacity: 0; } 25%, 70% { opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
 /* On the home page the site's name is at the foot of the wide view, and the hint sits above it. */
 .hint[data-home='true'] { bottom: 88px; }
 .title { position: fixed; z-index: 5; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; color: var(--white); pointer-events: none; text-shadow: 0 1px 6px rgba(10, 6, 3, 0.75); font-family: var(--g); opacity: 0; transition: opacity 0.4s ease; }
@@ -138,6 +157,9 @@ html.roomPage body { background: #15120f; }
 /* Under 900 px: the name and the settings (as small signs) on a strip of glass at the top, the
    place the camera is at on another at the foot. */
 @media (max-width: 899px) {
+  /* Here the bars lie over the moving room, and a phone has to blur what is under them anew for
+     every picture it draws. So they are plain dark glass, without the frost. */
+  .root { --glass: rgba(21, 23, 28, 0.74); --frost: none; }
   .bar { width: auto; right: 0; bottom: auto; display: block; padding: 0; height: 0; }
   .haze { display: none; }
   .site { position: fixed; z-index: 1; left: max(16px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top) + 2px); height: 44px; }
@@ -170,6 +192,8 @@ html.roomPage body { background: #15120f; }
     visibility: hidden; opacity: 0; transform: translateY(12px); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
   }
   .names[data-open] { visibility: visible; opacity: 1; transform: none; transition: opacity 0.2s ease, transform 0.2s ease; }
+  /* With music in the strip above the place name, the list opens above that strip and not behind it. */
+  .root:has(.playing:not([data-open])) .names { bottom: calc(96px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 160px); border-bottom: 0; }
   .names a { flex: none; height: 46px; padding: 0 22px; font-size: 17px; }
   .names a[aria-current] { transform: none; }
   .names a[aria-current] .num { opacity: 0.75; }
@@ -245,6 +269,6 @@ html.roomPage body { background: #15120f; }
 .root[data-still='true'] .readout { display: none; }
 .root[data-still='true'] *, .root[data-calm='true'] :is(.poster, .back, .hint, .names a, .round) { transition: none !important; animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .over { animation: none; }
-  .poster, .back, .hint, .title, .names, .names a, .round { transition: none; }
+  .over, [data-busy] > .half, .hint[data-on='true'] .cue::after { animation: none; }
+  .poster, .poster img, .waiting, .back, .hint, .title, .names, .names a, .round { transition: none; }
 }

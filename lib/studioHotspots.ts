@@ -11,10 +11,11 @@ export type RoomStop = RoomView & { id: StopId; object: string; anchor: Vec3; po
 // The wide view of the whole room: the start of the route, not a stop. It never moves.
 // `portrait` is for an upright window, which is too narrow for the whole room: it stands closer
 // and looks across the rug at the desk, the sofa and the round table, so the picture is full of
-// room and not of ceiling and floor. The other stops are reached by scrolling or from the bar.
+// room and not of ceiling and floor. It looks down far enough that the rug fills the foot of the
+// picture: the site's name is written there, and reads well on the rug's dark wool. The other stops are reached by scrolling or from the bar.
 export const wideView: RoomView & { portrait: RoomView } = {
   position: [0, 1.72, 9.0], target: [0, 0.56, 0], fov: 31.5,
-  portrait: { position: [1.0, 1.6, 6.6], target: [-0.9, 0.95, 0.5], fov: 48 },
+  portrait: { position: [1.0, 1.6, 6.6], target: [-0.9, 0.62, 0.5], fov: 48 },
 };
 
 // The five stops, in route order. All plain numbers, in metres, in the room's own space.

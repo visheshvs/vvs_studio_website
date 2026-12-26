@@ -26,6 +26,19 @@ export function framesTooSlow(averageMs: number, displayMs: number): boolean {
   return averageMs > limit;
 }
 
+// What a slow reading leads to. `sharpness` is what the room is drawn at now, `steps` the lower
+// ones it may go down to (highest first), `strikes` the slow readings already counted against it.
+// A computer is judged once, as it starts: one step down, and if that reading is slow too, the
+// room gives up. A phone (`patient`) is watched for the whole visit, because it slows down as it
+// warms: every slow reading takes it one step down, and only two slow readings in a row at the
+// lowest step end the 3D room. `cap` is the new sharpness, or null when it stays.
+export function afterSlowReading(sharpness: number, steps: readonly number[], strikes: number, patient: boolean): { cap: number | null; strikes: number; giveUp: boolean } {
+  const lower = steps.find((step) => step < sharpness) ?? null;
+  if (patient && lower !== null) return { cap: lower, strikes: 0, giveUp: false };
+  if (strikes >= 1) return { cap: null, strikes, giveUp: true };
+  return { cap: patient ? null : lower, strikes: 1, giveUp: false };
+}
+
 // All must hold. Phones and tablets get the 3D room too (Vishesh, 25 Dec 2026): what decides is
 // the graphics card, not the pointer or the window's width. A device that then draws slowly
 // falls back to the Pages view by itself (framesTooSlow).

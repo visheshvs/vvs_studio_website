@@ -36,7 +36,7 @@ import {
 import type { WinId } from '../../lib/roomWindows.ts';
 import { hashOf, lookOf, openChain, openInfo, parseHash, targetOf, type CloseLook, type DeskWindow, type OpenId } from '../../lib/roomOpen.ts';
 import { chooseLight, lightChoice } from '../../lib/light.ts';
-import { framesTooSlow } from '../../lib/roomSupport.ts';
+import { afterSlowReading, framesTooSlow } from '../../lib/roomSupport.ts';
 import { onePage } from '../../lib/roomJournal.ts';
 import type { RoomStop, RoomView } from '../../lib/studioHotspots.ts';
 
@@ -237,7 +237,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   made.canvas = canvas;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   made.renderer = renderer;
-  let sharpnessCap = 2;
+  // A phone's screen has three pixels to the point: half of them more than pays for itself there.
+  let sharpnessCap = quality === 'low' ? 1.5 : 2;
   const sharpness = () => Math.min(window.devicePixelRatio || 1, sharpnessCap);
   renderer.setPixelRatio(sharpness());
   renderer.info.autoReset = false;
@@ -1262,8 +1263,9 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
 
   // The small movements (the record, dust, steam, plants) are drawn at half rate and stop
   // after a while without anyone touching the page. Scrolling, glides and changes of light
-  // always run at the full rate. When nothing changes, nothing is drawn.
-  const REST_AFTER = 20000;
+  // always run at the full rate. When nothing changes, nothing is drawn. A phone is touched all
+  // the time, so there the room rests much sooner: drawing without a pause is what warms it.
+  const REST_AFTER = quality === 'low' ? 4000 : 20000;
   let lastTouch = performance.now();
   function woke() { lastTouch = performance.now(); }
   for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(type, woke, { passive: true, signal });
@@ -1317,8 +1319,9 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     cameraMoved = true;
   }
 
-  // If the graphics card takes the picture away, or frames stay slow after one drop in
-  // sharpness, the room gives up and the still picture comes back. It does not try again.
+  // If the graphics card takes the picture away, or frames stay slow after the drops in
+  // sharpness it is allowed (see watchSpeed), the room gives up and the still picture comes back.
+  // It does not try again.
   let failed = false;
   function fail(reason: 'context' | 'slow' | 'error', error?: unknown) {
     if (failed || disposed) return;
@@ -1349,7 +1352,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     requestAnimationFrame(next);
   }
 
-  const governor = { frames: 0, time: 0, steps: [1.5, 1.25, 1], dropped: false, on: !frozen && !testing && !checking };
+  // (A phone is watched for the whole visit, a computer only as it starts: see afterSlowReading.)
+  const governor = { frames: 0, time: 0, steps: [1.5, 1.25, 1], strikes: 0, patient: quality === 'low', on: !frozen && !testing && !checking };
   function watchSpeed(dt: number, drewLastFrame: boolean) {
     if (!governor.on || !drewLastFrame || document.hidden) return;
     governor.frames++;
@@ -1357,18 +1361,21 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (governor.frames < 90) return;
     const average = governor.time / governor.frames * 1000;
     governor.frames = 0; governor.time = 0;
-    if (!framesTooSlow(average, displayMs)) { governor.on = false; return; }
-    if (governor.dropped) {
+    if (!framesTooSlow(average, displayMs)) {
+      if (governor.patient) governor.strikes = 0; else governor.on = false;
+      return;
+    }
+    const verdict = afterSlowReading(sharpness(), governor.steps, governor.strikes, governor.patient);
+    governor.strikes = verdict.strikes;
+    if (verdict.giveUp) {
       governor.on = false;
       console.warn('frames are still slow (' + average.toFixed(1) + ' ms)' + (keep ? '; keep=1, so the 3D room stays' : ': going back to the picture'));
       if (!keep) fail('slow');
       return;
     }
-    governor.dropped = true;
-    const next = governor.steps.find((step) => step < sharpness());
-    if (next === undefined) return; // already at the lowest: one more reading decides
-    sharpnessCap = next;
-    console.log('slow frames (' + average.toFixed(1) + ' ms): sharpness down to ' + next + 'x');
+    if (verdict.cap === null) return; // already at the lowest: one more reading decides
+    sharpnessCap = verdict.cap;
+    console.log('slow frames (' + average.toFixed(1) + ' ms): sharpness down to ' + verdict.cap + 'x');
     askSize();
   }
 

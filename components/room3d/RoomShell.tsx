@@ -18,6 +18,7 @@ import { eveningMedia, lightChoice } from '@/lib/light';
 import { pause, play, useNowPlaying, load, mute } from '@/lib/nowPlaying';
 import { DESKTOP } from '@/lib/roomDesktop';
 import { HomeRoom } from '@/lib/homeRoom';
+import Mark from './Mark';
 import { canRun3D, deviceFacts } from '@/lib/roomSupport';
 import { closeUp, hotspots, PAGES_SITE, stills, stops, wideView, type Hotspot } from '@/lib/studioHotspots';
 import type { RoomElements, RoomHandle, RoomState } from './engine';
@@ -112,7 +113,10 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const fader = useRef<HTMLCanvasElement>(null);
-  const poster = useRef<HTMLElement>(null);
+  const poster = useRef<HTMLDivElement>(null);
+  // Whether the opening picture has arrived whole: until then the mark waits in its place.
+  const [pictureIn, setPictureIn] = useState(() => home?.pictureIn ?? false);
+  useEffect(() => { if (poster.current?.querySelector('img')?.complete) setPictureIn(true); }, []);
   const desk = useRef<HTMLElement>(null);
   const desktop = useRef<DeskHandle>(null);
   const journalEl = useRef<HTMLElement>(null);
@@ -340,20 +344,23 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
       ) : <div className={styles.stage} aria-hidden="true" />}
 
       {/* The opening picture: in the page before any script runs, light or dark by the system. */}
-      <picture ref={poster} className={styles.poster} data-stop={startStop}>
+      <div ref={poster} className={styles.poster} data-stop={startStop} data-in={pictureIn || undefined}>
+      <picture>
         {startStop && <source data-evening="" suppressHydrationWarning media={eveningMedia(light)} srcSet={closeUp(startStop, 'evening')} />}
         {startStop && <source srcSet={closeUp(startStop, 'day')} />}
         {!light && <source data-evening={TALL} suppressHydrationWarning media={`${TALL} and (prefers-color-scheme: dark)`} srcSet={STILL_TALL.evening} />}
         <source media={TALL} srcSet={light === 'evening' ? STILL_TALL.evening : STILL_TALL.day} />
         {!light && <source data-evening="" suppressHydrationWarning media="(prefers-color-scheme: dark)" srcSet={STILL.evening} />}
-        <img src={light === 'evening' ? STILL.evening : STILL.day} alt="The Studia Medio studio: a desk with a computer, a notebook on a round table, a white shelf, a record player and a projector." />
+        <img src={light === 'evening' ? STILL.evening : STILL.day} alt="The Studia Medio studio: a desk with a computer, a notebook on a round table, a white shelf, a record player and a projector." onLoad={() => setPictureIn(true)} onError={() => setPictureIn(true)} />
       </picture>
+      <Mark size={46} busy={!pictureIn} className={styles.waiting} />
+      </div>
       <canvas ref={fader} className={styles.fader} aria-hidden="true" />
       <p className={styles.srOnly} aria-live="polite">{live}</p>
 
       <div className={behind ? styles.aside : undefined} inert={behind}>
       <TopBar
-        nav={dock} sections={hotspots} stop={live3d ? room.stop : 0} onStep={step} onName={dockClick} onNameFocus={focusGoes} live={live3d} lights={live3d && room.ready}
+        nav={dock} sections={hotspots} stop={live3d ? room.stop : 0} onStep={step} onName={dockClick} onNameFocus={focusGoes} live={live3d} busy={live3d && !room.ready} lights={live3d && room.ready}
         isHere={(s) => live3d && room.stop === stopIndex(s.stop) && (!room.window || room.window === s.id)}
         covered={behind} slim={!!room.open?.startsWith('journal')} light={room.light} onLight={(light) => handle.current?.setLight(light)} away={room.away} onBack={() => handle.current?.goToStop(0)} onLeave={follow}
         playing={live3d && onPlayer && (
@@ -422,7 +429,7 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
       {live3d && (
         <>
           {DEV && <button type="button" className={styles.save} title="Development only: saves the wide view as pictures, day and evening" onClick={() => handle.current?.saveWideView()}>Save wide view</button>}
-          <div className={styles.hint} data-home={!!home} data-on={room.ready && room.top}>Scroll to move through the room</div>
+          <div className={styles.hint} data-home={!!home} data-on={room.ready && room.top}><span className={styles.cue} aria-hidden="true" />Scroll to move through the room</div>
           <div ref={readout} className={styles.readout} />
         </>
       )}

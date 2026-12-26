@@ -84,10 +84,13 @@ export const PALETTE = {
 
 // `shadowTaps` is the number of samples the soft shadow filter takes; the map sizes are the
 // shadow pictures of the sun, the sky light, the desk lamp and the paper lantern (the lantern
-// shines all round, so it draws six of them).
+// shines all round, so it draws six of them). On a phone the lamp and the lantern cast no
+// shadow: the lantern's is looked up in every pixel of the room, in daylight too. `anisotropy`
+// is the most that any drawn picture may ask for (how sharp it stays seen at a flat angle,
+// as the floor and the rug are).
 export const QUALITY = {
-  high: { shadowTaps: 16, sunMap: 2048, skyMap: 2048, lampMap: 1024, lanternMap: 1024, anisotropy: 8, pageSize: 1024 },
-  low: { shadowTaps: 6, sunMap: 1024, skyMap: 1024, lampMap: 512, lanternMap: 256, lampShadow: false, anisotropy: 4, pageSize: 768, textureScale: 0.5 },
+  high: { shadowTaps: 16, sunMap: 2048, skyMap: 2048, lampMap: 1024, lanternMap: 1024, anisotropy: 16, pageSize: 1024 },
+  low: { shadowTaps: 6, sunMap: 1024, skyMap: 1024, lampMap: 512, lanternMap: 256, lampShadow: false, lanternShadow: false, anisotropy: 4, pageSize: 768, textureScale: 0.5 },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -185,6 +188,9 @@ function makeCanvas(width, height) {
 // On phones the big drawn pictures (2048 pixels and up: book spines, the view outside) are
 // halved before they go to the graphics card. buildCorner sets this for the time it builds.
 let textureScale = 1;
+// The most anisotropy a picture gets, whatever it asks for: buildCorner sets it from the quality.
+// (It is not put back afterwards: pictures that are made later, when a photo arrives, obey it too.)
+let maxAnisotropy = 16;
 
 function toTexture(canvas, { srgb = true, repeat = false, anisotropy = 8 } = {}) {
   if (textureScale < 1 && Math.max(canvas.width, canvas.height) >= 2048) {
@@ -195,7 +201,7 @@ function toTexture(canvas, { srgb = true, repeat = false, anisotropy = 8 } = {})
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   if (repeat) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.anisotropy = anisotropy;
+  texture.anisotropy = Math.min(anisotropy, maxAnisotropy);
   return texture;
 }
 
@@ -5528,7 +5534,7 @@ function buildLights(scene, M, refs, quality) {
   // across, and a point that close to the corner burns the two walls beside it white.
   const lantern = new THREE.PointLight(0xffffff, 1, 0, 1.4);
   lantern.position.copy(refs.lantern.position);
-  lantern.castShadow = true;
+  lantern.castShadow = quality.lanternShadow !== false;
   lantern.shadow.mapSize.set(quality.lanternMap, quality.lanternMap);
   lantern.shadow.camera.near = refs.lantern.radius + 0.06;
   lantern.shadow.camera.far = 10;
@@ -5810,6 +5816,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   if (!views.length) throw new Error('buildRoom needs its views (the wide view, then the stops)');
   const Q = QUALITY[quality] || QUALITY.high;
   textureScale = Q.textureScale || 1;
+  maxAnisotropy = Q.anisotropy || 16;
   const words = {
     entries: content.entries || EMPTY_CONTENT.entries,
     listHeading: content.listHeading || '',

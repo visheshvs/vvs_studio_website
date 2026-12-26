@@ -32,3 +32,10 @@
 @media (min-width: 900px) {
   .panel { position: sticky; top: 0; height: 100vh; height: 100dvh; min-height: 0; padding: 1.75rem 2.25rem 2.5rem; }
 }
+/* A narrow window: the panel is short, so the big words reach up into the bright middle of the
+   picture. The shade then lies over all of it, lightest where the room shows most, and the words
+   have a soft dark edge of their own. */
+@media (max-width: 899px) {
+  .shade { background: linear-gradient(#15171ccc, #15171c70 18%, #15171c80 38%, #15171cd9 68%, #15171cf2); }
+  .panel :is(h1, p) { text-shadow: 0 1px 14px #15171c99; }
+}

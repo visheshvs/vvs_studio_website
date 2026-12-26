@@ -7,7 +7,7 @@ import { PAGES_SITE, type Hotspot } from '@/lib/studioHotspots';
 import { stopIndex } from '@/lib/roomRoute';
 import type { Light } from './scene/room.js';
 import LightToggle from '../LightToggle';
-import Logo from '../Logo';
+import Mark from './Mark';
 import { HouseIcon, MoonIcon, PageIcon, SunIcon } from './Icons';
 import styles from './room3d.module.css';
 
@@ -20,6 +20,7 @@ type Props = {
   onName: (e: MouseEvent, section: Hotspot) => void;
   onNameFocus: (e: FocusEvent<HTMLElement>, stop: number) => void;
   live: boolean;                    // the 3D room runs: without it there is no light to change
+  busy?: boolean;                   // the 3D room is on its way: the mark shows it
   lights: boolean;                  // day and evening can be chosen now
   light: Light;
   onLight: (light: Light) => void;
@@ -32,7 +33,7 @@ type Props = {
   children?: ReactNode;             // more round buttons, between the moon and the Pages view
 };
 
-export default function TopBar({ nav, sections, isHere, stop, onStep, onName, onNameFocus, live, lights, light, onLight, away, onBack, onLeave, covered, slim, playing, children }: Props) {
+export default function TopBar({ nav, sections, isHere, stop, onStep, onName, onNameFocus, live, busy, lights, light, onLight, away, onBack, onLeave, covered, slim, playing, children }: Props) {
   const [asking, setAsking] = useState(false);
   if (asking && covered) setAsking(false); // or its Esc would be taken from what is in front
   const card = useRef<HTMLDivElement>(null);
@@ -92,7 +93,7 @@ export default function TopBar({ nav, sections, isHere, stop, onStep, onName, on
       </div>
       <div className={styles.bar} id="room-bar" data-asking={asking || undefined}>
         <div className={styles.haze} data-slim={slim || undefined} aria-hidden="true"><i /><i /><i /></div>
-        <button type="button" id="room-home" className={styles.site} aria-label="Studia Medio: the whole room" title="The whole room" onClick={onBack}><Logo />Studia Medio</button>
+        <button type="button" id="room-home" className={styles.site} aria-label="Studia Medio: the whole room" title="The whole room" onClick={onBack}><Mark busy={busy} />Studia Medio</button>
         <nav ref={nav} id="room-dock" className={styles.names} data-open={listing || undefined} aria-label="Places in the studio">
           {sections.map((s, i) => (
             <a key={s.id} href={s.href} data-section={s.id} title={live ? `${s.line} (key ${i + 1})` : s.line} aria-current={isHere(s) ? 'true' : undefined} onClick={(e) => { setListing(false); onName(e, s); }} onFocus={(e) => onNameFocus(e, stopIndex(s.stop))}><span className={styles.num} data-n={i + 1} aria-hidden="true" />{s.label}</a>
