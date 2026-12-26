@@ -40,18 +40,28 @@ export const isLink = (link: string) => /^https:\/\/[^\s]+$/.test(link);
 export const PUBLIC_MUSIC = 'https://media.visheshvs.com/music';
 export const LOCAL_MUSIC = '/api/music/files';
 
-// What every browser plays. A WAV or an AIFF is ten times the size, so those are turned away.
+// What every browser plays. A WAV is ten times the size, so the Mac makes an M4A of it on the way in.
 const TYPES: Record<string, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4' };
 export const MAX_MB = 300; // one upload goes out in a single piece
+export const MAX_WAV_MB = 1500; // more than two hours at the quality of a CD
 export const extensionOf = (name: string) => name.toLowerCase().split('.').pop() ?? '';
 export const audioType = (name: string): string | null => (Object.hasOwn(TYPES, extensionOf(name)) ? TYPES[extensionOf(name)] : null);
+export const isWav = (name: string) => extensionOf(name) === 'wav';
 export const isArtFile = (name: string) => /^[a-z0-9-]+\.(jpg|png)$/.test(name);
 export const isTrackFile = (name: string) => /^[a-z0-9-]+\.(mp3|m4a)$/.test(name);
 
 export function whyNot(name: string, size: number): string | null {
-  if (!audioType(name)) return 'Only MP3 and M4A files. In the Music app: File, Convert, Create AAC Version makes an M4A.';
+  if (isWav(name)) return size > MAX_WAV_MB * 1024 * 1024 ? `Larger than ${MAX_WAV_MB} MB. Save it as an MP3 first.` : null;
+  if (!audioType(name)) return 'Only MP3, M4A and WAV files. In the Music app: File, Convert, Create AAC Version makes an M4A.';
   if (size > MAX_MB * 1024 * 1024) return `Larger than ${MAX_MB} MB. Save it at a lower quality, such as 192 kbps.`;
   return null;
+}
+
+// A file that says nothing about itself often does so in its name, as Bandcamp writes it:
+// "Artist - Album - 02 Title.wav".
+export function fromName(name: string): Pick<Track, 'title' | 'artist' | 'album' | 'number'> {
+  const bare = name.replace(/\.[^.]*$/, ''), said = /^(.+?) - (.+) - (\d{1,3}) (.+)$/.exec(bare);
+  return said ? { artist: said[1], album: said[2], number: Number(said[3]), title: said[4] } : { title: bare };
 }
 
 // A file's address: from its title, with a mark that makes it new each time (the public copy is

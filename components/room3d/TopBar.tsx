@@ -28,10 +28,11 @@ type Props = {
   onLeave: (e: MouseEvent, href: string) => void;
   covered: boolean;                 // something open fills the window: the bar is out of reach
   slim?: boolean;                   // the notebook is open beside the rail: the frost keeps off its pages
+  playing?: ReactNode;              // what the record player has on, at the foot of the rail
   children?: ReactNode;             // more round buttons, between the moon and the Pages view
 };
 
-export default function TopBar({ nav, sections, isHere, stop, onStep, onName, onNameFocus, live, lights, light, onLight, away, onBack, onLeave, covered, slim, children }: Props) {
+export default function TopBar({ nav, sections, isHere, stop, onStep, onName, onNameFocus, live, lights, light, onLight, away, onBack, onLeave, covered, slim, playing, children }: Props) {
   const [asking, setAsking] = useState(false);
   if (asking && covered) setAsking(false); // or its Esc would be taken from what is in front
   const card = useRef<HTMLDivElement>(null);
@@ -122,6 +123,7 @@ export default function TopBar({ nav, sections, isHere, stop, onStep, onName, on
             <button ref={button} id="room-pages" type="button" className={styles.round} aria-label="Pages view" title="Pages view" aria-expanded={asking} aria-controls="room-pages-card" onClick={() => setAsking((was) => !was)}><PageIcon /><span className={styles.say} aria-hidden="true">Pages view</span></button>
           </div>
         </div>
+        {playing}
         {asking && (
           <div ref={card} id="room-pages-card" className={styles.card} role="dialog" aria-labelledby="room-pages-title">
             <h2 id="room-pages-title">Switch to Pages view?</h2>

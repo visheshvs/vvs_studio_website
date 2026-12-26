@@ -2,7 +2,7 @@
 // The Designer's music page: records for the turntable and Vishesh's DJ sets. Drop files on it (an
 // MP3 brings its own title, artist and artwork), complete what is missing, upload them.
 import { useState } from 'react';
-import { LOCAL_MUSIC, PUBLIC_MUSIC, whyNot, type Track } from '@/lib/musicTracks';
+import { isWav, LOCAL_MUSIC, PUBLIC_MUSIC, whyNot, type Track } from '@/lib/musicTracks';
 import styles from './room-pictures.module.css';
 
 const URL = '/api/music';
@@ -27,7 +27,7 @@ export default function RoomMusic({ start, online }: { start: Track[]; online: b
     for (const file of files) {
       const problem = whyNot(file.name, file.size);
       if (problem) return setNote(`${file.name}: ${problem}`);
-      setNote('Taking in ' + file.name);
+      setNote((isWav(file.name) ? 'Converting ' : 'Taking in ') + file.name);
       const form = new FormData();
       form.set('file', file);
       if (!(await ask('POST', form, `${file.name}: in. It is on the turntable on this Mac.`))) return;
@@ -54,7 +54,7 @@ export default function RoomMusic({ start, online }: { start: Track[]; online: b
     <main className={styles.page}>
       <header>
         <h1>Music for the studio</h1>
-        <p>Records for the turntable, and your own DJ sets. MP3 or M4A. The first on the list is on the turntable when the room opens. They stay on this Mac, in the folder studio-music, until you upload them.</p>
+        <p>Records for the turntable, and your own DJ sets. MP3, M4A or WAV (a WAV is turned into an M4A here, because it is ten times the size). The first on the list is on the turntable when the room opens, and they play in this order, round and round. They stay on this Mac, in the folder studio-music, until you upload them.</p>
         <p>Upload only what you made or have permission to share. A mix of other people&apos;s songs needs their permission too; SoundCloud and Spotify players have that settled already.</p>
         <div className={styles.row}>
           <a href="/designer">Designer</a>
@@ -66,7 +66,7 @@ export default function RoomMusic({ start, online }: { start: Track[]; online: b
       </header>
       <label className={styles.dropMusic} data-over={over} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take([...e.dataTransfer.files]); }}>
         Drop recordings here, or choose them
-        <input type="file" multiple accept=".mp3,.m4a,audio/mpeg,audio/mp4" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; take(files); }} />
+        <input type="file" multiple accept=".mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; take(files); }} />
       </label>
       <ul className={styles.tracks}>
         {tracks.map((t) => (

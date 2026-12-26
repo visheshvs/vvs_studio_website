@@ -12,7 +12,7 @@ export default async function Tracks() {
         <li key={t.file}>
           <h3>{t.title}</h3>
           {t.note && <p>{t.note}</p>}
-          <audio controls preload="none" src={t.src} aria-label={t.title} />
+          <audio controls controlsList="nodownload" preload="none" src={t.src} aria-label={t.title} />
         </li>
       ))}
     </ul>

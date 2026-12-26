@@ -1,11 +1,14 @@
 // Server only. The studio's music (lib/musicTracks.ts) and its artwork. While they are being put together they live in studio-music/
 // (outside git). Publishing sends them to the public bucket and writes content/music-tracks.json,
 // which the published site reads.
+import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { deletePublic, putPublic, r2Ready } from './photobook/r2.ts';
 import { imageKind, readTags } from './id3.ts';
-import { audioType, isArtFile, isLink, isTrackFile, LOCAL_MUSIC, PUBLIC_MUSIC, sameAlbum, trackFile, whyNot, withTrack, type Playable, type Track } from './musicTracks.ts';
+import { audioType, fromName, isArtFile, isLink, isTrackFile, isWav, LOCAL_MUSIC, PUBLIC_MUSIC, sameAlbum, trackFile, whyNot, withTrack, type Playable, type Track } from './musicTracks.ts';
 
 const LOCAL = path.join(process.cwd(), 'studio-music');
 const LIST = path.join(LOCAL, 'tracks.json');
@@ -46,15 +49,30 @@ const keepArt = async (data: Uint8Array) => {
   return file;
 };
 
-// What the file says about itself is kept with it.
+// A WAV becomes an M4A (AAC, 256 kbps) with the converter that every Mac has.
+async function toM4a(wav: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
+  const folder = await fs.mkdtemp(path.join(tmpdir(), 'studio-music-'));
+  try {
+    const from = path.join(folder, 'in.wav'), to = path.join(folder, 'out.m4a');
+    await fs.writeFile(from, wav);
+    await promisify(execFile)('/usr/bin/afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '256000', from, to]);
+    return new Uint8Array(await fs.readFile(to));
+  } catch { throw new Error('This WAV could not be converted. Save it as an MP3 and try that.'); } finally { await fs.rm(folder, { recursive: true, force: true }); }
+}
+
+// What the file says about itself is kept with it; what it leaves out may be in its name.
 export async function addTrack(upload: File): Promise<Track[]> {
   const problem = whyNot(upload.name, upload.size);
   if (problem) throw new Error(problem);
-  const file = trackFile(upload.name, Date.now().toString(36));
+  const wav = isWav(upload.name), named = fromName(upload.name);
+  const file = trackFile(wav ? upload.name.replace(/wav$/i, 'm4a') : upload.name, Date.now().toString(36));
   await fs.mkdir(LOCAL, { recursive: true });
-  const data = new Uint8Array(await upload.arrayBuffer()), { title, artist, album, number, art } = readTags(data);
+  const sent = new Uint8Array(await upload.arrayBuffer()), data = wav ? await toM4a(sent) : sent, tags = readTags(sent), art = tags.art;
+  const tooLarge = whyNot(file, data.length);
+  if (tooLarge) throw new Error(tooLarge);
   await fs.writeFile(path.join(LOCAL, file), data);
-  const tracks = await readTracks(), track: Track = { file, title: title || upload.name.replace(/\.[^.]*$/, ''), note: '', size: upload.size, artist, album, number };
+  const tracks = await readTracks(), about = tags.title ? tags : named;
+  const track: Track = { file, title: about.title!, note: '', size: data.length, artist: about.artist, album: about.album, number: about.number };
   // (An album has one picture, however many files bring it.)
   if (art && !tracks.some((t) => t.art && sameAlbum(t, track))) track.art = await keepArt(art.data);
   return write(withTrack(tracks, track));

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { audioType, isArtFile, isLink, isTrackFile, linkWords, rangeOf, trackFile, whyNot, withTrack, type Track } from './musicTracks.ts';
+import { audioType, fromName, isArtFile, isLink, isTrackFile, linkWords, rangeOf, trackFile, whyNot, withTrack, type Track } from './musicTracks.ts';
 
 test('only what every browser plays is taken, and nothing too large for one upload', () => {
   assert.equal(whyNot('Mix 1.MP3', 80e6), null);
   assert.equal(audioType('mix.m4a'), 'audio/mp4');
-  assert.match(whyNot('mix.wav', 1000)!, /MP3/);
+  assert.equal(whyNot('mix.WAV', 800e6), null); // it is converted on the way in
+  assert.match(whyNot('mix.wav', 2000 * 1024 * 1024)!, /Larger/);
+  assert.equal(audioType('mix.wav'), null);
+  assert.match(whyNot('mix.aiff', 1000)!, /MP3/);
   assert.match(whyNot('constructor', 1000)!, /MP3/);
   assert.match(whyNot('mix.mp3', 400 * 1024 * 1024)!, /Larger/);
 });
@@ -15,6 +18,11 @@ test('a file gets a safe address, new each time', () => {
   assert.equal(trackFile('夜.M4A', 'k3x'), 'k3x.m4a');
   assert.ok(isTrackFile(trackFile('../../secret.mp3', 'k3x')));
   assert.ok(!isTrackFile('../secret.mp3') && !isTrackFile('tracks.json'));
+});
+
+test('a file name can say what the file does not', () => {
+  assert.deepEqual(fromName('Jing Ru & Radhika - Sketches.23 - 02 Red Waterfall.wav'), { artist: 'Jing Ru & Radhika', album: 'Sketches.23', number: 2, title: 'Red Waterfall' });
+  assert.deepEqual(fromName('Global Funk: Mix 1.wav'), { title: 'Global Funk: Mix 1' });
 });
 
 test('a player can ask for a part of a file', () => {

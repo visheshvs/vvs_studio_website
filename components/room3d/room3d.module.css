@@ -102,10 +102,10 @@ html.roomPage body { background: #15120f; }
 .back svg { display: none; }
 
 
-/* What the record player plays while the visitor walks about, and the way to stop it. */
-.playing { position: fixed; z-index: 5; right: max(28px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 14px; max-width: min(24rem, calc(100vw - 32px)); padding: 0 14px; box-sizing: border-box; color: var(--white); background: var(--glass); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
-.playing button { min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: 600 13px/1.2 var(--g); cursor: pointer; }
-.playing .playingName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+/* What the record player has on, under the choice of view: the way to stop it, and its name. */
+.playing { display: flex; align-items: center; gap: 10px; width: 100%; height: 28px; box-sizing: border-box; padding-right: 14px; }
+.playing button { flex: none; height: 28px; padding: 0; border: 0; background: none; color: inherit; font: 600 13px/28px var(--g); cursor: pointer; }
+.playing .playingName { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; opacity: 0.86; }
 .playing button:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 /* The question behind "Pages view": a sheet of the pages' paper beside the rail. */
@@ -178,7 +178,9 @@ html.roomPage body { background: #15120f; }
   .back :is(button, a) { text-shadow: 0 1px 5px rgba(0, 0, 0, 0.7); height: 40px; }
   .card { position: fixed; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 56px); bottom: auto; width: auto; max-width: none; }
   .title { bottom: calc(env(safe-area-inset-bottom) + 66px); }
-  .playing { right: 0; left: 0; bottom: calc(56px + env(safe-area-inset-bottom)); max-width: none; padding: 0 16px; justify-content: space-between; border-bottom: 1px solid rgba(244, 244, 241, 0.2); }
+  .playing { position: fixed; left: 0; bottom: calc(56px + env(safe-area-inset-bottom)); height: 40px; padding: 0 16px; background: var(--glass); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); border-bottom: 1px solid rgba(244, 244, 241, 0.2); }
+  .playing[data-open] { display: none; }
+  .playing button { height: 40px; line-height: 40px; }
   .root:has(.playing) .title { bottom: calc(env(safe-area-inset-bottom) + 108px); }
   .root:has(.playing) .hint { bottom: calc(env(safe-area-inset-bottom) + 172px); }
   .hint, .hint[data-home='true'] { bottom: calc(env(safe-area-inset-bottom) + 130px); }

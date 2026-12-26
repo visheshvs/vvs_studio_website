@@ -3,7 +3,7 @@
 // so the record goes on turning while the visitor walks through the room. Nothing is loaded until
 // something is played.
 import { useSyncExternalStore } from 'react';
-import { sameAlbum, type Playable } from './musicTracks';
+import type { Playable } from './musicTracks';
 
 type State = { track: Playable | null; playing: boolean; at: number; length: number; failed: boolean };
 const nothing: State = { track: null, playing: false, at: 0, length: 0, failed: false };
@@ -24,10 +24,10 @@ function player(): HTMLAudioElement {
   const read = () => change({ playing: !made.paused && !made.ended, at: made.currentTime, length: Number.isFinite(made.duration) ? made.duration : 0 });
   for (const name of ['play', 'pause', 'timeupdate', 'durationchange', 'seeked']) made.addEventListener(name, read);
   made.addEventListener('error', () => { if (state.track) change({ playing: false, failed: true }); });
-  // The end of a side: the album goes on by itself.
+  // The end of a side: the next one on the list goes on by itself, and after the last the first.
   made.addEventListener('ended', () => {
-    const next = records[records.findIndex((t) => t.file === state.track?.file) + 1];
-    if (next && state.track && sameAlbum(next, state.track)) play(next, records); else read();
+    const next = records[(records.findIndex((t) => t.file === state.track?.file) + 1) % records.length];
+    if (next) play(next, records); else read();
   });
   // Another player on the page (a DJ set's) starts: this one stops.
   document.addEventListener('play', (e) => { if (e.target instanceof HTMLMediaElement && e.target !== made) made.pause(); }, true);

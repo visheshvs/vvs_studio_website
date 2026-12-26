@@ -13,7 +13,7 @@ type Props = {
   back: string;                                     // the words on the way back
   href: string;                                     // the section's own page
   look: 'page' | 'book' | 'films';
-  toMusic?: boolean;                                // a way to the Music page, at the foot
+  toMusic?: boolean;                                // a way to the Music page and all that is on it, at the foot
   onBack: () => void;
   onOut?: () => void;                               // a click beside the page: closes all that is open
   onFollow: (e: MouseEvent, href: string) => void;  // leaves for a page of the site
@@ -55,7 +55,7 @@ export default function Panel({ id, label, back, href, look, toMusic, onBack, on
       <div ref={page} className={styles.overPage} data-scrolls={look === 'book' ? undefined : true} tabIndex={-1} onPointerDown={(e) => { pressed.current = beside(e); }} onClick={(e) => { if (onOut && look === 'page' && pressed.current && beside(e)) onOut(); }}>
         <div key={id} className={styles.overContent}>{children}</div>
       </div>
-      {toMusic && <a className={`${styles.overFull} ${styles.overFoot}`} href="/music">Music</a>}
+      {toMusic && <a className={`${styles.overFull} ${styles.overFoot}`} href="/music">All music</a>}
     </div>
   );
 }

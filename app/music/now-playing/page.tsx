@@ -6,7 +6,7 @@ import styles from '@/components/pages/pages.module.css';
 export default function NowPlayingPage() {
   return (
     <SectionPage tint="music" inside title="Now Playing" line="What is on the turntable in the studio." meta="Music">
-      <Link href="/music" className={`${styles.link} ${styles.back}`}>Back to Music</Link>
+      <Link href="/music" className={`${styles.link} ${styles.back}`}>All music</Link>
       <NowPlayingContent page />
     </SectionPage>
   );
