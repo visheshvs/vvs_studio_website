@@ -135,6 +135,14 @@ html.roomPage body { background: #15120f; }
 .hint, .message { position: fixed; z-index: 5; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 14px; }
 .hint { white-space: nowrap; color: var(--white); text-shadow: 0 1px 6px rgba(10, 6, 3, 0.8); font: 400 13px/1.3 var(--g); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
 .hint[data-on='true'] { opacity: 1; }
+/* Beside the words, the motion itself: a small upright outline with a dot that travels down it,
+   as a mouse wheel or two fingers on a trackpad go. On a touch screen it travels up, as a thumb does.
+   It hangs to the left of the words, which stay in the middle of the window, over the site's name. */
+.cue { position: absolute; right: 100%; top: 50%; margin: -10px 9px 0 0; box-sizing: border-box; width: 12px; height: 20px; border: 1.5px solid currentColor; border-radius: 7px; box-shadow: 0 1px 5px rgba(10, 6, 3, 0.45); }
+.cue::after { content: ''; position: absolute; left: 50%; top: 3px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: currentColor; }
+.hint[data-on='true'] .cue::after { animation: wheel 1.7s ease-in-out infinite; }
+@media (pointer: coarse) { .hint[data-on='true'] .cue::after { animation-direction: reverse; } }
+@keyframes wheel { 0% { transform: translateY(0); opacity: 0; } 25%, 70% { opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
 /* On the home page the site's name is at the foot of the wide view, and the hint sits above it. */
 .hint[data-home='true'] { bottom: 88px; }
 .title { position: fixed; z-index: 5; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; color: var(--white); pointer-events: none; text-shadow: 0 1px 6px rgba(10, 6, 3, 0.75); font-family: var(--g); opacity: 0; transition: opacity 0.4s ease; }
@@ -259,6 +267,6 @@ html.roomPage body { background: #15120f; }
 .root[data-still='true'] .readout { display: none; }
 .root[data-still='true'] *, .root[data-calm='true'] :is(.poster, .back, .hint, .names a, .round) { transition: none !important; animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .over, [data-busy] > .half { animation: none; }
+  .over, [data-busy] > .half, .hint[data-on='true'] .cue::after { animation: none; }
   .poster, .poster img, .waiting, .back, .hint, .title, .names, .names a, .round { transition: none; }
 }
