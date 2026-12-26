@@ -1,0 +1,43 @@
+/* The menu of a narrow window's top bar (PhoneMenu.tsx) and the pages' own bar (PhoneBar.tsx).
+   Nothing of it shows on a wide window. The bar itself is 48 px; what hangs from it starts there. */
+.button, .veil, .panel, .strip, .bar { display: none; }
+@media (max-width: 899px) {
+  .button, .panel, .strip, .bar, .veil { --top: calc(48px + env(safe-area-inset-top)); --g: var(--font-grotesk), 'Helvetica Neue', Arial, sans-serif; }
+  .bar {
+    position: fixed; z-index: 20; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 2px; height: var(--top); box-sizing: border-box;
+    padding: env(safe-area-inset-top) max(6px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); color: #f4f4f1; background: #15171c; font-family: var(--g);
+  }
+  .home { display: flex; align-items: center; gap: 9px; height: 44px; margin-right: auto; color: inherit; text-decoration: none; font: 600 15px/1.5 var(--g); letter-spacing: -0.005em; }
+  .button { position: relative; display: grid; place-items: center; width: 44px; height: 42px; padding: 0; border: 0; border-radius: 21px; color: #f4f4f1; background: none; cursor: pointer; }
+  .button svg { width: 22px; height: 22px; }
+  .button[aria-expanded='true'] { color: #15171c; background: #f4f4f1; }
+  .dot { position: absolute; right: 8px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: #ecc36b; box-shadow: 0 0 0 2px #2b2d32; }
+  .veil { display: block; position: fixed; inset: var(--top) 0 0; background: rgba(11, 12, 15, 0.5); touch-action: none; }
+  .panel {
+    display: block; position: fixed; left: 0; right: 0; top: var(--top); box-sizing: border-box; max-height: calc(100dvh - var(--top)); overflow-y: auto; overscroll-behavior: contain;
+    padding: 18px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); border-radius: 0 0 22px 22px; color: #f4f4f1; background: #15171c; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); outline: none; animation: open 0.2s ease-out;
+  }
+  @keyframes open { from { opacity: 0; transform: translateY(-8px); } }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 480px; margin: 0 auto 10px; }
+  .tile { display: block; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+  .tile b { display: flex; align-items: center; gap: 8px; min-height: 40px; font: 600 16px/1.2 var(--g); }
+  .picture { position: relative; display: block; height: 150px; overflow: hidden; border-radius: 12px; background: #2b2d32; box-shadow: 0 0 0 1px rgba(244, 244, 241, 0.22); }
+  .tile[aria-current] .picture { box-shadow: 0 0 0 3px #ecc36b; }
+  .picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; }
+  /* The Pages view in small: its picture with its title on it, and the first names under rules. */
+  .page { padding: 34px 12px 0; box-sizing: border-box; background: #f4f4f0; }
+  .page img { height: 92px; object-position: 50% 44%; filter: brightness(0.42); }
+  .page em { position: relative; display: block; height: 58px; font: 500 19px/1 var(--g); letter-spacing: -0.03em; text-wrap: balance; }
+  .page i { display: block; height: 11px; margin-top: 7px; border-top: 1px solid #15171c; }
+  .page i::before { content: ''; display: block; width: 46%; height: 5px; margin-top: 6px; background: rgba(21, 23, 28, 0.55); }
+  .page i:nth-of-type(2)::before { width: 58%; }
+  .row { display: flex; align-items: center; gap: 13px; width: 100%; max-width: 480px; height: 52px; margin: 0 auto; padding: 0 4px; border: 0; color: inherit; background: none; font: 500 16px/1 var(--g); text-align: left; cursor: pointer; }
+  .row + .row { border-top: 1px solid rgba(244, 244, 241, 0.14); }
+  .row span { margin-left: auto; font-weight: 400; opacity: 0.78; }
+  .strip { display: flex; align-items: center; position: fixed; left: 0; right: 0; top: var(--top); height: 46px; padding: 0 max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left)); box-sizing: border-box; color: #f4f4f1; background: rgba(21, 23, 28, 0.92); border-top: 1px solid rgba(244, 244, 241, 0.16); animation: open 0.2s ease-out; }
+  .bar .strip { background: #15171c; }
+  .strip button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .strip .name { flex: 1; display: block; width: auto; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-align: left; text-decoration: none; font: 400 14px/44px var(--g); }
+  :is(.button, .panel, .strip, .bar) :focus-visible, .button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+  @media (prefers-reduced-motion: reduce) { .panel, .strip { animation: none; } }
+}

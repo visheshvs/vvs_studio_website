@@ -1181,6 +1181,24 @@ const DESKTOP_PICTURES = {
     ctx.fillStyle = 'rgba(181, 87, 58, 0.45)';
     ctx.beginPath(); roundedRect(ctx2path(ctx), w * 0.27, h * 0.09, h * 0.045, cx + w * 0.175, cy + h * 0.1); ctx.fill();
   },
+  // A sheet of paper with a folded corner, a head and lines on it, and a tag that says PDF.
+  resume(ctx, cx, cy, s) {
+    const at = (x, y) => [cx + (x - 0.5) * s, cy + (y - 0.5) * s];
+    const shape = (points, fill) => { ctx.fillStyle = fill; ctx.beginPath(); points.forEach((p, i) => (i ? ctx.lineTo(...at(...p)) : ctx.moveTo(...at(...p)))); ctx.closePath(); ctx.fill(); };
+    ctx.save();
+    ctx.shadowColor = 'rgba(10, 14, 30, 0.45)'; ctx.shadowBlur = s * 0.1; ctx.shadowOffsetY = s * 0.04;
+    shape([[0.2, 0.05], [0.63, 0.05], [0.82, 0.24], [0.82, 0.95], [0.2, 0.95]], '#fbf6e9');
+    ctx.restore();
+    shape([[0.63, 0.05], [0.82, 0.24], [0.63, 0.24]], '#d9c9a4');
+    dot(ctx, ...at(0.36, 0.33), s * 0.08, PALETTE.rust);
+    ctx.fillStyle = 'rgba(29, 36, 64, 0.45)';
+    for (const [x, y, w] of [[0.5, 0.28, 0.12], [0.5, 0.36, 0.22], [0.3, 0.5, 0.42], [0.3, 0.59, 0.42], [0.3, 0.68, 0.28]]) ctx.fillRect(...at(x, y), w * s, s * 0.04);
+    pane(ctx, ...at(0.3, 0.84), s * 0.36, s * 0.16, s * 0.03, PALETTE.rust);
+    ctx.save();
+    ctx.fillStyle = '#ffffff'; ctx.font = `700 ${s * 0.125}px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('PDF', ...at(0.3, 0.845));
+    ctx.restore();
+  },
   // A folder: a back flap with a tab, and a lighter front.
   folder(ctx, cx, cy, s) {
     const w = s * 0.96, h = s * 0.7;

@@ -1,7 +1,6 @@
 'use client';
 import Link from 'next/link';
-import Logo from '@/components/Logo';
-import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type MouseEvent } from 'react';
 import { hotspots } from '@/lib/studioHotspots';
 import { onViewChange, pagesKept } from '@/lib/useViewMode';
 import styles from './pages.module.css';
@@ -12,8 +11,7 @@ type Props = {
 };
 
 // The names of the sections, the one you are in marked. They stay at the top of the window once the
-// page has been scrolled up to them, and then the site's mark slides in before them: the way back
-// to the top (on a wide window the panel beside them has it all along). For a visitor of the Pages view they lead to its sections.
+// page has been scrolled up to them, on a narrow window under its bar (PhoneBar.tsx). For a visitor of the Pages view they lead to its sections.
 export default function SectionNames({ tint, inside, onGo }: Props) {
   const nav = useRef<HTMLElement>(null);
   const plain = useSyncExternalStore(onViewChange, pagesKept, () => false);
@@ -23,21 +21,8 @@ export default function SectionNames({ tint, inside, onGo }: Props) {
     if (!row || row.scrollWidth <= row.clientWidth + 1) return;
     row.scrollTo({ left: marked ? marked.offsetLeft - (row.clientWidth - marked.offsetWidth) / 2 : 0, behavior: 'smooth' });
   }, [tint]);
-  // Pinned: the line just above the names has left the window.
-  const line = useRef<HTMLDivElement>(null);
-  const [pinned, setPinned] = useState(false);
-  useEffect(() => {
-    if (!line.current) return;
-    const watcher = new IntersectionObserver(([it]) => setPinned(!it.isIntersecting && it.boundingClientRect.top < 0));
-    watcher.observe(line.current);
-    return () => watcher.disconnect();
-  }, []);
-  const toTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   return (
-    <>
-    <div ref={line} aria-hidden="true" />
-    <nav ref={nav} className={styles.names} data-pinned={pinned || undefined} aria-label="Sections">
-      <span className={styles.mark}><button type="button" aria-label="Back to the top" title="Back to the top" tabIndex={pinned ? undefined : -1} onClick={toTop}><Logo size={20} /></button></span>
+    <nav ref={nav} className={styles.names} aria-label="Sections">
       {hotspots.map((s) => {
         const mark = s.id !== tint ? undefined : inside || onGo ? 'true' : 'page';
         return onGo
@@ -45,6 +30,5 @@ export default function SectionNames({ tint, inside, onGo }: Props) {
           : <Link key={s.id} href={plain ? '/#' + s.href.slice(1) : s.href} aria-current={mark}>{s.label}</Link>;
       })}
     </nav>
-    </>
   );
 }

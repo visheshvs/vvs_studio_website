@@ -21,7 +21,9 @@
 .settings > .player { max-width: min(100%, 15rem); min-width: 0; }
 .settings > .player button { font-weight: 600; opacity: 1; }
 .player a { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.75rem; }
-@media (max-width: 899px) { .settings > .lightWords { display: none; } }
+/* A narrow window has them in the bar at its top (PhoneBar.tsx). There is room for the music's strip
+   too, so that nothing on the page moves when it comes out. */
+@media (max-width: 899px) { .top { display: none; } .panel { padding-top: calc(94px + env(safe-area-inset-top) + 0.75rem); } .words { margin-top: auto; } }
 .words { min-width: 0; }
 .panel h1 { margin: 0 0 0 -0.04em; font-weight: 500; font-size: clamp(2.75rem, 18cqi, 4.75rem); line-height: 0.94; letter-spacing: -0.04em; text-wrap: balance; overflow-wrap: break-word; }
 .panel h1[data-size='medium'] { font-size: clamp(2.25rem, 13.5cqi, 3.5rem); line-height: 0.98; }

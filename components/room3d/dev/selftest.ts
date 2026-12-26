@@ -62,7 +62,7 @@ export async function run(api: DevApi) {
   const lying = [...document.querySelectorAll<HTMLElement>('#room-bar [data-player] button')].map((b) => b.textContent);
   say(lying.length === 0 || (lying[0] === 'Play' && !!lying[1]), lying.length ? 'a record lies on the player, not playing: ' + lying[1] : 'no music yet: no player in the bar');
   say(bar.top >= 0 && bar.right <= innerWidth && bar.left >= 0 && dock.scrollWidth <= dock.clientWidth, 'the bar is inside the window (' + Math.round(bar.left) + ' to ' + Math.round(bar.right) + ' of ' + innerWidth + ') and no name is cut off');
-  say(round.map((b) => b.getAttribute('aria-label') ?? '').join() === 'Studia Medio: the whole room,' + (narrow ? 'The place before,,The next place,Evening light' : 'Day,Evening') + ',Sound,Pages view' && round.every((b) => b.getBoundingClientRect().width >= 24 && b.getBoundingClientRect().height >= 24), 'the bar\'s buttons have names: ' + round.map((b) => b.getAttribute('aria-label')).join(', '));
+  say(round.map((b) => b.getAttribute('aria-label') ?? '').join() === 'Studia Medio: the whole room,' + (narrow ? 'The place before,,The next place,Evening light,Menu' : 'Day,Evening,Sound,Pages view') && round.every((b) => b.getBoundingClientRect().width >= 24 && b.getBoundingClientRect().height >= 24), 'the bar\'s buttons have names: ' + round.map((b) => b.getAttribute('aria-label')).join(', '));
 
   if (narrow) {
     places.click(); await wait(400);
@@ -216,6 +216,10 @@ export async function run(api: DevApi) {
   say(win('projects')?.inert === true && api.state().window === 'about' && location.hash === '#about/open', 'yellow: Projects is in the dock, About is in front, ' + location.hash);
   desk.querySelector<HTMLElement>('[data-app="projects"]')!.click(); await wait(400);
   say(api.state().window === 'projects', 'its icon in the dock brings it back');
+  const files = [...win('projects')!.querySelectorAll('ul[aria-label="In this folder"] button')].map((b) => b.textContent), listedAll = win('projects')!.querySelectorAll('[data-project]').length;
+  win('projects')!.querySelector<HTMLElement>('ul li:last-child button')!.click(); await wait(1200);
+  const group = win('projects')!.querySelector<HTMLElement>('[data-group="Research"]')!.getBoundingClientRect(), pane = win('projects')!.querySelector('[data-scrolls]')!.getBoundingClientRect();
+  say(files.join() === 'Studia Medio,ConTech Landscape,Nexportify,Research' && listedAll === 11 && group.top >= pane.top - 2 && group.top < pane.bottom, 'the folder: ' + files.join(', ') + '; Research goes to its part of the page, of ' + listedAll + ' projects');
   win('projects')!.querySelector<HTMLElement>('[data-light-button="close"]')!.click(); await wait(300);
   say(!win('projects') && api.state().window === 'about', 'red: closed');
   // The rest of the site as windows of the computer: the dock, the Music folder, the Window menu.
@@ -251,8 +255,13 @@ export async function run(api: DevApi) {
   say(!!menu && !desk.querySelector('[role="menu"]') && api.state().open === 'desk', 'Esc with a menu open closes the menu only');
   [...desk.querySelectorAll<HTMLElement>('[aria-haspopup]')].find((b) => b.textContent === 'Socials')!.click(); await wait(100);
   const social = [...desk.querySelectorAll<HTMLAnchorElement>('[role="menu"] a')], listBox = desk.querySelector('[role="menu"]')!.getBoundingClientRect();
-  say(social.length >= 5 && social.filter((a) => /^https:/.test(a.href)).every((a) => a.target === '_blank') && listBox.left >= 0 && listBox.right <= innerWidth, 'Socials: ' + social.map((a) => a.textContent).join(', '));
+  say(social.length >= 5 && social.filter((a) => /^https:/.test(a.href)).every((a) => a.target === '_blank') && ['SoundCloud', 'Letterboxd'].every((n) => social.some((a) => a.textContent === n)) && listBox.left >= 0 && listBox.right <= innerWidth, 'Socials: ' + social.map((a) => a.textContent).join(', '));
   document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(200);
+  [...desk.querySelectorAll<HTMLElement>('[aria-haspopup]')].find((b) => b.textContent === 'Socials')!.click(); await wait(100);
+  [...desk.querySelectorAll<HTMLElement>('[role="menu"] button')].find((b) => b.textContent === 'Resume')!.click(); await wait(400);
+  const resume = win('resume');
+  say(resume?.dataset.front === 'true' && /\/ebd\//.test(resume.querySelector('iframe')?.src ?? '') && resume.querySelector('header a')?.textContent === 'Open in Notion', 'Resume in the Socials menu opens it in a window, with a link to Notion');
+  resume?.querySelector<HTMLElement>('[data-light-button="close"]')!.click(); await wait(300);
   const drawn = api.state().pictures; await wait(1200);
   say(api.state().covered && api.state().pictures === drawn, 'the desktop covers the window: the room is not drawn behind it (' + (api.state().pictures - drawn) + ' in 1.2 s)');
 
@@ -389,12 +398,29 @@ export async function run(api: DevApi) {
   key('3'); await until(() => api.state().stop === 2 && atView(2)); await wait(300);
 
   // 7. The Pages view's card.
+  if (narrow) {
+    // On a phone there is the menu instead.
+    const button = find('#phone-menu-button'), open = () => document.getElementById('phone-menu');
+    button.click(); await wait(300);
+    const menu = open()!, box = menu.getBoundingClientRect(), choices = [...menu.querySelectorAll<HTMLElement>('[data-view]')], rows = [...menu.querySelectorAll<HTMLElement>('[data-row]')];
+    say(box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight && menu.contains(document.activeElement) && choices.map((c) => c.textContent + (c.ariaCurrent ? '*' : '')).join() === 'Room view*,Between ideas and formPages view' && menu.querySelector('a')!.getAttribute('href') === '/?view=pages', 'the menu: ' + [...choices, ...rows].map((c) => c.textContent).join(', '));
+    const was = rows[1].textContent; rows[1].click(); await wait(100); const then = rows[1].textContent; rows[1].click(); await wait(100);
+    say(was !== then && rows[1].textContent === was, 'its sound switch: ' + was + ', ' + then + ', ' + rows[1].textContent);
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(200);
+    say(!open() && document.activeElement === button && api.state().stop === 2, 'Esc closes the menu only');
+    button.click(); await wait(200); open()!.querySelector<HTMLElement>('[data-row="music"]')!.click(); await wait(300);
+    const strip = find('[data-strip]'), top = strip.getBoundingClientRect().top;
+    say(!open() && Math.round(top) === 48 && !!strip.textContent, 'Music shows the record under the bar: ' + strip.textContent);
+    strip.querySelector<HTMLElement>('[aria-label="Hide the music bar"]')!.click(); await wait(100);
+    say(!document.querySelector('[data-strip]'), 'and its cross puts it away');
+  } else {
   const plain = document.getElementById('room-pages')!;
   plain.click(); await wait(100);
   const card = document.getElementById('room-pages-card');
   say(!!card && card.contains(document.activeElement) && card.querySelector('a')!.getAttribute('href') === '/?view=pages', 'the Pages view button opens its card, with a real link to it');
   document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(300);
   say(!document.getElementById('room-pages-card') && document.activeElement === plain && api.state().stop === 2, 'Esc closes the card only');
+  }
 
   find('#room-home').click(); await until(() => api.state().stop === 0 && atView(0));
   say(api.state().stop === 0 && atView(0), 'the mark and the name lead to the wide view');

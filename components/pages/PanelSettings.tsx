@@ -3,10 +3,10 @@
 // The two settings at the top of every page's room panel, in the same words as the room's rail:
 // which view of the site, and which light. The one in use is bolder. Under them, the record that
 // is on the player, so music started in the room or on another page can be paused from any page.
+// (For wide windows. A narrow one has all this in its bar: PhoneBar.tsx.)
 import { useEffect, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import LightToggle from '@/components/LightToggle';
 import { chooseLight } from '@/lib/light';
 import { toggle, useNowPlaying } from '@/lib/nowPlaying';
 import { useLight } from '@/lib/useLight';
@@ -43,7 +43,6 @@ export default function PanelSettings({ hash = '', onRoom, pagesOnly }: Props) {
         <span aria-hidden="true">/</span>
         <button type="button" aria-pressed={plain} onClick={() => { if (!plain) keepView('menu'); }}>Pages view</button>
       </div>}
-      <LightToggle light={light} onLight={chooseLight} />
       <div className={styles.lightWords} role="group" aria-label="Light">
         <button type="button" aria-pressed={light === 'day'} onClick={() => chooseLight('day')}>Day</button>
         <span aria-hidden="true">/</span>

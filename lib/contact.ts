@@ -12,7 +12,7 @@ export function copyMail(): Promise<string> {
   return navigator.clipboard.writeText(address).then(() => { track('email_copied'); return 'Email address copied'; }, () => failed);
 }
 
-// Where else to find Vishesh: the About page's list, and the Socials menu on the room's computer.
+// Where else to find Vishesh: the About page's list.
 export const socials = [
   { label: 'Email', href: MAIL, why: 'I will try to respond quickly' },
   { label: 'Instagram', href: 'https://www.instagram.com/vvsishere/', why: 'photography and some wanna-be videography' },
@@ -25,3 +25,14 @@ export const socials = [
   { label: 'Google Scholar', href: 'https://scholar.google.com/citations?user=NvQJp9IAAAAJ&hl=en&oi=ao', why: 'research' },
   { label: 'ResearchGate', href: 'https://www.researchgate.net/profile/Vishesh-Singh-3', why: 'more research' },
 ];
+
+// The Socials menu on the room's computer has two more, after Spotify.
+export const deskSocials = socials.flatMap(({ label, href }) => [{ label, href }, ...(label === 'Spotify' ? [
+  { label: 'SoundCloud', href: 'https://soundcloud.com/vishesh-vikram-singh' },
+  { label: 'Letterboxd', href: 'https://letterboxd.com/singhstreet/' },
+] : [])]);
+
+// The resume is a Notion page. Its usual address refuses to be shown inside another site; the one
+// Notion makes for that (its "Embed this page") does not, and shows the page as it is now.
+export const RESUME = 'https://visheshvsingh.notion.site/resume';
+export const RESUME_EMBED = 'https://visheshvsingh.notion.site/ebd/bd6d671b429d423c959d41f1e32056a3';

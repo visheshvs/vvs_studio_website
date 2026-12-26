@@ -6,6 +6,7 @@
 // titles pass one another. On a narrow window each section opens with its own picture instead.
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import Logo from '@/components/Logo';
+import PhoneBar from '@/components/PhoneBar';
 import PanelPicture from '@/components/pages/PanelPicture';
 import PanelSettings from '@/components/pages/PanelSettings';
 import SectionNames from '@/components/pages/SectionNames';
@@ -142,6 +143,7 @@ export default function PagesView({ active, notes, sections, onRoom }: Props) {
 
   return (
     <div ref={root} className={`${pages.page} ${styles.view}`}>
+      <PhoneBar hash={here < 0 ? '' : '#' + sections[here].place} home={{ onRoom, onTop: (e) => go(e, -1) }} />
       <header className={panel.panel}>
         <div className={panel.picture}>
           <div data-layer className={styles.layer}><Picture /></div>

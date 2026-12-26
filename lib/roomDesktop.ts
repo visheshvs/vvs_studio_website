@@ -5,7 +5,7 @@
 // `size` is the height of an icon's picture as a fraction of the screen's height; the screen
 // is 16 wide and 9 tall, so the same picture is size * 9 / 16 of its width.
 
-export type AppKind = 'profile' | 'folder' | 'bin' | 'journal' | 'photobooks' | 'music' | 'films' | 'substack' | 'mail' | 'terminal' | 'camera';
+export type AppKind = 'profile' | 'resume' | 'folder' | 'bin' | 'journal' | 'photobooks' | 'music' | 'films' | 'substack' | 'mail' | 'terminal' | 'camera';
 export type DesktopApp = { id: string; label: string; kind: AppKind };
 export type DesktopIcon = DesktopApp & { u: number; v: number; size: number };
 export type DesktopLayout = {
@@ -22,15 +22,16 @@ export const SCREEN_ASPECT = 16 / 9;
 // multiples of the icon's size. (The names are large: they are read from across the room.)
 export const ICON_LABEL = { drop: 0.76, height: 0.4 };
 
-// The icons run down the left edge: About, Projects (also the number keys 1 and 2), the music, the bin.
+// The icons run down the left edge: About, the resume, Projects, the music, the bin.
 export const DESKTOP: DesktopLayout = {
   menuBar: 0.062,
   dock: { u0: 0.2, u1: 0.84, v0: 0.858, v1: 0.968 },
   icons: [
-    { id: 'about', label: 'About', kind: 'profile', u: 0.105, v: 0.158, size: 0.14 },
-    { id: 'projects', label: 'Projects', kind: 'folder', u: 0.105, v: 0.381, size: 0.14 },
-    { id: 'music', label: 'Music', kind: 'folder', u: 0.105, v: 0.604, size: 0.14 },
-    { id: 'bin', label: 'Bin', kind: 'bin', u: 0.105, v: 0.827, size: 0.14 },
+    { id: 'about', label: 'About', kind: 'profile', u: 0.105, v: 0.136, size: 0.115 },
+    { id: 'resume', label: 'Resume', kind: 'resume', u: 0.105, v: 0.318, size: 0.115 },
+    { id: 'projects', label: 'Projects', kind: 'folder', u: 0.105, v: 0.5, size: 0.115 },
+    { id: 'music', label: 'Music', kind: 'folder', u: 0.105, v: 0.682, size: 0.115 },
+    { id: 'bin', label: 'Bin', kind: 'bin', u: 0.105, v: 0.864, size: 0.115 },
   ],
   apps: [
     { id: 'about', label: 'About', kind: 'profile' },
