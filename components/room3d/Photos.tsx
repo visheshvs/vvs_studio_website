@@ -1,11 +1,11 @@
 'use client';
 // The Photobooks on the studio computer: a photo library. The books on the left, their photos as a
 // grid; a photo opens large, with the ones beside it an arrow key away.
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Album } from '@/lib/roomContent';
 import styles from './apps.module.css';
 
-export default function Photos({ albums }: { albums: Album[] }) {
+export default function Photos({ albums, onFollow }: { albums: Album[]; onFollow: (e: MouseEvent, href: string) => void }) {
   const [album, setAlbum] = useState<string | null>(null); // null: all of them
   const [at, setAt] = useState<number | null>(null);       // the photo shown large
   const last = useRef(0);
@@ -26,7 +26,7 @@ export default function Photos({ albums }: { albums: Album[] }) {
         </nav>
         {at === null ? (
           <div className={styles.library} data-scrolls>
-            <header><h3>{book?.title ?? 'All photos'}</h3>{book && <a href={`/photobooks/${book.slug}`}>Open the photobook</a>}</header>
+            <header><h3>{book?.title ?? 'All photos'}</h3>{book && <a href={`/photobooks/${book.slug}`} onClick={(e) => onFollow(e, `/photobooks/${book.slug}`)}>Open the photobook</a>}</header>
             <ul>
               {photos.map((p, i) => (
                 // eslint-disable-next-line @next/next/no-img-element

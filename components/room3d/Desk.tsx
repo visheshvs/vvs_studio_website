@@ -6,7 +6,7 @@
 // Everything on it is our own drawing, and everything on it does something. It must not import three.js.
 import { useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import Logo from '@/components/Logo';
-import { MAIL, socials } from '@/lib/contact';
+import { MAIL, copyMail as copyAddress, socials } from '@/lib/contact';
 import { DESKTOP, type DesktopApp } from '@/lib/roomDesktop';
 import { SUBSTACK_URL, type JournalItem } from '@/lib/roomJournal';
 import type { DeskWindow } from '@/lib/roomOpen';
@@ -21,6 +21,8 @@ import DeskWindowFrame from './DeskWindow';
 import Bin from './Bin';
 import Notes from './Notes';
 import Photos from './Photos';
+import Terminal from './Terminal';
+import Camera from './Camera';
 import { AppIcon, MoonIcon, SoundIcon, SunIcon } from './Icons';
 import Screensaver from './Screensaver';
 import styles from './desk.module.css';
@@ -65,6 +67,7 @@ const areaNow = (): Area => (typeof window === 'undefined' ? { w: 1440, h: 900, 
 const IN_ROOM: Partial<Record<WinId, string>> = { journal: 'journal', photobooks: 'photobooks', music: 'music', 'now-playing': 'music', 'moving-images': 'moving-images' };
 const PROJECTS = hotspots.find((h) => h.id === 'projects')!.items;
 const PLACES = ['', ...hotspots.map((h) => h.id)];
+const TERMINAL_PLACES = hotspots.map((h) => ({ id: h.id, label: h.label }));
 
 // Windows are kept in the order they were first opened, so that bringing one to the front moves no
 // element in the page (which would restart its pictures); `zIndex` says which lies on top.
@@ -143,18 +146,16 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
     else if (section === 'journal' && Object.hasOwn(pages.entries, name)) { e.preventDefault(); setNote(name); show('journal'); }
     else onFollow(e, to);
   };
-  // The mail in the dock copies the address, and the desktop says so for a few seconds.
-  const [notice, setNotice] = useState<string | null>(null);
+  // The mail in the dock copies the address, and the Camera's photo is downloaded: the desktop says
+  // so for a few seconds, beside the small picture of whichever it was.
+  const [notice, setNoticeOf] = useState<{ text: string; kind: 'mail' | 'camera' } | null>(null);
+  const setNotice = (text: string, kind: 'mail' | 'camera' = 'mail') => setNoticeOf({ text, kind });
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 4000);
+    const timer = setTimeout(() => setNoticeOf(null), notice.kind === 'camera' ? 6000 : 4000);
     return () => clearTimeout(timer);
   }, [notice]);
-  const copyMail = () => {
-    const address = MAIL.replace('mailto:', '');
-    const failed = () => setNotice('Could not copy. The address is ' + address);
-    if (navigator.clipboard) navigator.clipboard.writeText(address).then(() => setNotice('Email address copied'), failed); else failed();
-  };
+  const copyMail = () => { copyAddress().then((said) => setNotice(said)); };
   const inDock = (app: DesktopApp) => {
     const inside = <><span className={styles.appPicture}>{app.id === 'now-playing' ? <AppIcon kind={app.kind} art={onPlayer?.artSrc} turning={playing} /> : <AppIcon kind={app.kind} />}</span><span className={styles.appName}>{app.id === 'now-playing' && playing && onPlayer ? onPlayer.title : app.label}</span></>;
     if (app.id === 'substack') return <a className={styles.app} data-app={app.id} href={SUBSTACK_URL} target="_blank" rel="noopener noreferrer" aria-label="Substack (opens in a new tab)">{inside}</a>;
@@ -165,8 +166,10 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
 
   const body = (id: WinId) => {
     if (id === 'bin') return <Bin />;
+    if (id === 'terminal') return <Terminal places={TERMINAL_PLACES} projects={PROJECTS} onOpen={launch} onLight={onLight} onLeave={onLeave} />;
+    if (id === 'camera') return <Camera light={light} on={open && wins.some((w) => w.id === 'camera' && w.state !== 'minimized')} onSaved={() => setNotice('Photo downloaded. Look in your browser\u2019s downloads.', 'camera')} />;
     if (id === 'journal') return <Notes items={entries} pages={pages.entries} open={note} onOpen={setNote} />;
-    if (id === 'photobooks') return <Photos albums={albums} />;
+    if (id === 'photobooks') return <Photos albums={albums} onFollow={onFollow} />;
     if (id === 'now-playing') return <><div className={styles.pageBody}>{pages.music['music/now-playing'].node}</div><p className={styles.pageFoot}><button type="button" onClick={() => launch('music')}>All music</button></p></>;
     if (id === 'music') return (
       <div key={music} className={styles.pageBody}>
@@ -202,14 +205,14 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
 
   return (
     <div ref={root} className={styles.desktop} data-small={small} onClickCapture={onLink}>
-      <p className={styles.notice} role="status" data-shown={!!notice || undefined}>{notice && <><AppIcon kind="mail" /><span>{notice}</span></>}</p>
+      <p className={styles.notice} role="status" data-shown={!!notice || undefined}>{notice && <><AppIcon kind={notice.kind} /><span>{notice.text}</span></>}</p>
       <canvas ref={paper} className={styles.wallpaper} aria-hidden="true" onPointerDown={() => setPicked(null)} />
 
       <Menus
         open={open}
         onLogo={() => onPlace('')}
         menus={[
-          { name: 'Studio', bold: true, items: [{ label: 'About', run: () => show('about') }, { label: 'Projects', run: () => show('projects') }, null, { label: 'Back to the room', hint: 'Esc', run: onLeave }] },
+          { name: 'Studio', bold: true, items: [{ label: 'About', run: () => show('about') }, { label: 'Projects', run: () => show('projects') }, null, { label: 'Terminal', run: () => show('terminal') }, { label: 'Camera', run: () => show('camera') }, null, { label: 'Back to the room', hint: 'Esc', run: onLeave }] },
           { name: 'Go', items: PLACES.map((id) => ({ label: id ? hotspots.find((h) => h.id === id)!.label : 'The whole room', run: () => (id === 'about' || id === 'projects' ? show(id) : onPlace(id)) })) },
           { name: 'Window', items: [
             // Everything the computer can show, open or not.
@@ -219,7 +222,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
             }),
             null, { label: 'Close all', run: wins.length ? () => act({ do: 'clear' }) : null },
           ] },
-          { name: 'Socials', items: socials.map(({ label, href }) => ({ label, href })) },
+          { name: 'Socials', items: socials.map(({ label, href }) => (href === MAIL ? { label, run: copyMail } : { label, href })) },
         ]}
         right={(
           <>

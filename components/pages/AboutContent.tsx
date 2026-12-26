@@ -2,7 +2,8 @@
 // 3D room shows it in a window on its computer. One source for both.
 import { execSync } from 'node:child_process';
 import { format, parseISO } from 'date-fns';
-import { socials } from '@/lib/contact';
+import CopyMail from '@/components/CopyMail';
+import { MAIL, socials } from '@/lib/contact';
 import Sheet from './Sheet';
 import sheet from './pages.module.css';
 import styles from '@/app/about/about.module.css';
@@ -46,7 +47,9 @@ export default function AboutContent({ page }: { page?: boolean }) {
             <h2>Find me</h2>
           </div>
           <ul className={`${sheet.links} ${styles.links}`}>
-            {socials.map((l) => (
+            {socials.map((l) => l.href === MAIL ? (
+              <li key={l.label}><CopyMail label={l.label} note={l.why} className={styles.copy} noteClass={styles.why} /></li>
+            ) : (
               <li key={l.label}>
                 <a href={l.href} {...(l.href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}>
                   {l.label}

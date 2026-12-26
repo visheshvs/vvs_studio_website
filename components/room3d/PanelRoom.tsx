@@ -5,7 +5,8 @@
 // laid over the panel's still picture and fades in when its first picture is drawn. Only a device
 // that gets the 3D room on the home page, whose visitor has not chosen the Pages view, loads any of
 // this; every other device keeps the picture. A click goes to the room itself, at that stop.
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import { DESKTOP } from '@/lib/roomDesktop';
 import type { RoomContent } from '@/lib/roomContent';
 import { ROUTE, stopIndex } from '@/lib/roomRoute';
@@ -22,6 +23,13 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
   const mount = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
   const plain = useSyncExternalStore(onViewChange, pagesKept, () => false);
+  const router = useRouter();
+  // Without loading the site again, so that music goes on playing.
+  const toRoom = (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    router.push(href);
+  };
 
   useEffect(() => {
     const box = mount.current;
@@ -73,5 +81,5 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
     };
   }, [stop, content, plain]);
 
-  return <a ref={mount as never} href={href} className={styles.live} data-on={shown} aria-label="Go to this place in the room" tabIndex={-1} />;
+  return <a ref={mount as never} href={href} className={styles.live} data-on={shown} onClick={toRoom} aria-label="Go to this place in the room" tabIndex={-1} />;
 }

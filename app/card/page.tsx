@@ -1,10 +1,6 @@
-import SectionPage from '@/components/SectionPage';
 import CardContent from './CardContent';
 
+// A business card of its own: no room panel and no section names, only the card.
 export default function CardPage() {
-  return (
-    <SectionPage title="Vishesh Vikram Singh" line="Oakland, CA">
-      <CardContent />
-    </SectionPage>
-  );
+  return <CardContent />;
 }

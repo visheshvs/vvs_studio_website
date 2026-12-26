@@ -34,11 +34,11 @@ export const SoundIcon = ({ on }: { on: boolean }) => (
 
 // ---- the computer's icons ----
 
-// The same nine small drawings the room paints on its monitor (DESKTOP_PICTURES in scene/room.js),
+// The same small drawings the room paints on its monitor (DESKTOP_PICTURES in scene/room.js),
 // in a square of 100. All drawn here; none is another program's or company's mark.
 const TILES: Partial<Record<AppKind, [string, string]>> = {
   journal: ['#4a66a0', '#1d2440'], photobooks: ['#7ba189', '#3f5d4a'], music: ['#ecc36b', '#c07f2c'], films: ['#b85c55', '#6b2430'],
-  substack: ['#eb9a6c', '#b5573a'], mail: ['#a3c1e4', '#4a72aa'],
+  substack: ['#eb9a6c', '#b5573a'], mail: ['#a3c1e4', '#4a72aa'], terminal: ['#3a3e4c', '#14161c'], camera: ['#9a94c6', '#565089'],
 };
 const PAPER = '#f4ecd8';
 
@@ -116,6 +116,20 @@ function drawing(kind: AppKind, id: string, art?: string, turning?: boolean): Re
         <path d="M32 31h19" stroke="#1d2440" strokeOpacity="0.75" strokeWidth="5" />
         <path d="M32 44h36M32 52.5h36M32 61h36M32 69.5h20" stroke="#1d2440" strokeOpacity="0.4" strokeWidth="2.6" />
         <path d="M58 18h11v22l-5.5-5-5.5 5z" fill="#1d2440" />
+      </>
+    );
+    case 'terminal': return (
+      <>
+        <path d="M30 38l14 12-14 12" fill="none" stroke="#8fb4ff" strokeWidth="6" />
+        <path d="M52 64h18" stroke={PAPER} strokeWidth="6" />
+      </>
+    );
+    case 'camera': return (
+      <>
+        <rect x="28" y="25" width="20" height="10" rx="3" fill={PAPER} />
+        <rect x="19" y="32" width="62" height="42" rx="7" fill={PAPER} />
+        <circle cx="50" cy="54" r="15" fill="#1d2440" /><circle cx="50" cy="54" r="8.5" fill="#565089" />
+        <circle cx="53" cy="51" r="2.5" fill="#fff" fillOpacity="0.7" /><circle cx="72" cy="40" r="2.5" fill="#b8372e" />
       </>
     );
     case 'mail': return (

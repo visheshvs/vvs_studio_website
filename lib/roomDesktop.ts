@@ -5,7 +5,7 @@
 // `size` is the height of an icon's picture as a fraction of the screen's height; the screen
 // is 16 wide and 9 tall, so the same picture is size * 9 / 16 of its width.
 
-export type AppKind = 'profile' | 'folder' | 'bin' | 'journal' | 'photobooks' | 'music' | 'films' | 'substack' | 'mail';
+export type AppKind = 'profile' | 'folder' | 'bin' | 'journal' | 'photobooks' | 'music' | 'films' | 'substack' | 'mail' | 'terminal' | 'camera';
 export type DesktopApp = { id: string; label: string; kind: AppKind };
 export type DesktopIcon = DesktopApp & { u: number; v: number; size: number };
 export type DesktopLayout = {
@@ -25,7 +25,7 @@ export const ICON_LABEL = { drop: 0.76, height: 0.4 };
 // The icons run down the left edge: About, Projects (also the number keys 1 and 2), the music, the bin.
 export const DESKTOP: DesktopLayout = {
   menuBar: 0.062,
-  dock: { u0: 0.24, u1: 0.8, v0: 0.858, v1: 0.968 },
+  dock: { u0: 0.2, u1: 0.84, v0: 0.858, v1: 0.968 },
   icons: [
     { id: 'about', label: 'About', kind: 'profile', u: 0.105, v: 0.158, size: 0.14 },
     { id: 'projects', label: 'Projects', kind: 'folder', u: 0.105, v: 0.381, size: 0.14 },
@@ -39,6 +39,8 @@ export const DESKTOP: DesktopLayout = {
     { id: 'photobooks', label: 'Photobooks', kind: 'photobooks' },
     { id: 'now-playing', label: 'Now Playing', kind: 'music' },
     { id: 'moving-images', label: 'Moving Images', kind: 'films' },
+    { id: 'terminal', label: 'Terminal', kind: 'terminal' },
+    { id: 'camera', label: 'Camera', kind: 'camera' },
     { id: 'substack', label: 'Substack', kind: 'substack' },
     { id: 'mail', label: 'Mail', kind: 'mail' },
     { id: 'bin', label: 'Bin', kind: 'bin' },
