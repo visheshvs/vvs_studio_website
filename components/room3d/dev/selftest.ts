@@ -178,6 +178,18 @@ export async function run(api: DevApi) {
   // 5. A click on the About icon, from the wide view: walks to the computer and opens it.
   const icon = DESKTOP.icons.find((i) => i.id === 'about')!;
   clickAt(pageOf(room.handles.screen.point(icon.u, icon.v)));
+  if (api.state().tall) {
+    // On a phone the icons on the monitor are too small to be meant: the tap walks to the computer,
+    // a second one opens the desktop with nothing open, and About is opened from the desktop itself.
+    await until(() => api.state().stop === 1 && atView(1));
+    say(api.state().open === null, 'on a phone, a tap on the About icon from the wide view only walks to the computer');
+    clickAt(pageOf(room.handles.screen.point(icon.u, icon.v)));
+    await until(() => api.state().zoom === 1 && api.state().open === 'desk');
+    await wait(300);
+    say(api.state().open === 'desk' && api.state().window === null && !desk.querySelector('[data-window]'), 'on a phone, a tap on the monitor opens the desktop with nothing open, ' + location.hash);
+    desk.querySelector<HTMLElement>('[data-icon="about"]')!.click();
+    await until(() => api.state().window === 'about');
+  }
   await until(() => api.state().zoom === 1 && api.state().stop === 1);
   let s = api.state();
   say(s.open === 'desk' && s.window === 'about' && s.zoom === 1 && !desk.hidden && +desk.style.opacity > 0.99 && location.hash === '#about/open', 'a click on the About icon: open and close, the address says ' + location.hash);
