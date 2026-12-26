@@ -18,7 +18,7 @@ Studio is not a portfolio or a feed. It is a room, drawn in code after a real st
   - Reusable ProjectCard component
   - Live site and GitHub repository links
 - **Photobooks**: A shelf of hardcover books with page-turning, designed with a local-only Designer (see [Photobooks](#photobooks))
-- **Music**: DJ sets, digging, yearly lists and hifi bars, with players from Spotify and SoundCloud
+- **Music**: what is on the turntable (Now Playing), DJ sets, digging, yearly lists and hifi bars, with players from Spotify and SoundCloud
 - **Automatic Deployment**: GitHub Actions workflow for static site generation
 
 ## The studio room
@@ -44,7 +44,7 @@ Run `npm run dev`, then open `http://localhost:3000/designer` and choose **Pictu
 
 ### Your own recordings
 
-In the Designer choose **Music for the studio** and drop MP3 or M4A files on it (up to 300 MB each). They play on the DJ Sets page and at the room's record player, on this Mac at once.
+In the Designer choose **Music for the studio** and drop MP3 or M4A files on it (up to 300 MB each). They can be played on the Now Playing page and at the room's turntable, on this Mac at once; the first on the list is on the turntable when the room opens, and its artwork is on the record. An MP3 brings its own title, artist, album and artwork (`lib/id3.ts`); for an M4A, type them in and add the artwork. Tick **One of my DJ sets** to show a recording on the DJ Sets page too.
 
 - Files are kept in `studio-music/`, which git ignores.
 - **Upload to Cloudflare** sends them to the public bucket (`music/`) and writes `content/music-tracks.json`. They go live when that is committed and pushed. It needs the same `R2_` values as the photobooks.

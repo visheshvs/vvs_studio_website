@@ -1,6 +1,40 @@
-// The studio's own recordings, played on the DJ Sets page and at the room's record player. Plain
+// The studio's music: records for the turntable (the Now Playing page) and Vishesh's DJ sets. Plain
 // data, no page code, so `npm test` can check it. lib/musicStore.ts keeps and publishes the files.
-export type Track = { file: string; title: string; note: string; size: number };
+export type Track = {
+  file: string; title: string; note: string; size: number;
+  artist?: string; album?: string; number?: number;  // read from the file where it says so (lib/id3.ts)
+  link?: string;   // where the music lives: its page on Bandcamp and the like
+  art?: string;    // the artwork's file, beside the music
+  set?: boolean;   // one of Vishesh's DJ sets: it is on the DJ Sets page too
+};
+// With its addresses, ready to play.
+export type Playable = Track & { src: string; artSrc?: string };
+
+// The record that is on the turntable first, played with its makers' permission. Files of this
+// album get its page and credit by themselves; until there are any, its name and link are shown.
+export const FIRST_RECORD = { title: 'Sketches.23', album: 'Sketches.23', artist: 'Jing Ru & Radhika', link: 'https://jingru.bandcamp.com/album/sketches-23', note: 'Cover art by Nix Cai' };
+
+const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') === b.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+export const sameAlbum = (a: Pick<Track, 'album'>, b: Pick<Track, 'album'>) => same(a.album, b.album);
+
+// The newest stands first, but an album stays together, in its own order. What one of its tracks
+// already knows (the link, the artwork), the new one gets too.
+export function withTrack(tracks: Track[], added: Track): Track[] {
+  const album = tracks.filter((t) => sameAlbum(t, added));
+  const known = [...album, ...(sameAlbum(FIRST_RECORD, added) ? [FIRST_RECORD as Partial<Track>] : [])];
+  const track = { ...added, link: added.link ?? known.find((t) => t.link)?.link, art: added.art ?? known.find((t) => t.art)?.art, note: added.note || known.find((t) => t.note)?.note || '' };
+  if (!album.length) return [track, ...tracks];
+  const whole = [...album, track].sort((a, b) => (a.number ?? 999) - (b.number ?? 999)), first = tracks.indexOf(album[0]);
+  return [...tracks.slice(0, first), ...whole, ...tracks.slice(first).filter((t) => !album.includes(t))];
+}
+
+// "Listen on Bandcamp", from the link's address.
+export function linkWords(link: string): string {
+  const host = (() => { try { return new URL(link).hostname; } catch { return ''; } })();
+  const shop = [['bandcamp.com', 'Bandcamp'], ['soundcloud.com', 'SoundCloud'], ['spotify.com', 'Spotify'], ['youtube.com', 'YouTube']].find(([end]) => host === end || host.endsWith('.' + end));
+  return shop ? 'Listen on ' + shop[1] : 'More about this music';
+}
+export const isLink = (link: string) => /^https:\/\/[^\s]+$/.test(link);
 
 // The public bucket's address for them, beside the room's photos and the photobooks.
 export const PUBLIC_MUSIC = 'https://media.visheshvs.com/music';
@@ -11,6 +45,7 @@ const TYPES: Record<string, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4' };
 export const MAX_MB = 300; // one upload goes out in a single piece
 export const extensionOf = (name: string) => name.toLowerCase().split('.').pop() ?? '';
 export const audioType = (name: string): string | null => (Object.hasOwn(TYPES, extensionOf(name)) ? TYPES[extensionOf(name)] : null);
+export const isArtFile = (name: string) => /^[a-z0-9-]+\.(jpg|png)$/.test(name);
 export const isTrackFile = (name: string) => /^[a-z0-9-]+\.(mp3|m4a)$/.test(name);
 
 export function whyNot(name: string, size: number): string | null {

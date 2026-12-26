@@ -102,6 +102,12 @@ html.roomPage body { background: #15120f; }
 .back svg { display: none; }
 
 
+/* What the record player plays while the visitor walks about, and the way to stop it. */
+.playing { position: fixed; z-index: 5; right: max(28px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 14px; max-width: min(24rem, calc(100vw - 32px)); padding: 0 14px; box-sizing: border-box; color: var(--white); background: var(--glass); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+.playing button { min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: 600 13px/1.2 var(--g); cursor: pointer; }
+.playing .playingName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+.playing button:hover { text-decoration: underline; text-underline-offset: 4px; }
+
 /* The question behind "Pages view": a sheet of the pages' paper beside the rail. */
 .card {
   position: absolute; left: 150px; bottom: max(24px, env(safe-area-inset-bottom)); width: 21rem; max-width: calc(100vw - 24px); padding: 18px 20px 16px; box-sizing: border-box;
@@ -172,6 +178,9 @@ html.roomPage body { background: #15120f; }
   .back :is(button, a) { text-shadow: 0 1px 5px rgba(0, 0, 0, 0.7); height: 40px; }
   .card { position: fixed; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 56px); bottom: auto; width: auto; max-width: none; }
   .title { bottom: calc(env(safe-area-inset-bottom) + 66px); }
+  .playing { right: 0; left: 0; bottom: calc(56px + env(safe-area-inset-bottom)); max-width: none; padding: 0 16px; justify-content: space-between; border-bottom: 1px solid rgba(244, 244, 241, 0.2); }
+  .root:has(.playing) .title { bottom: calc(env(safe-area-inset-bottom) + 108px); }
+  .root:has(.playing) .hint { bottom: calc(env(safe-area-inset-bottom) + 172px); }
   .hint, .hint[data-home='true'] { bottom: calc(env(safe-area-inset-bottom) + 130px); }
 }
 
@@ -220,6 +229,9 @@ html.roomPage body { background: #15120f; }
   color: var(--white); border: 1px solid rgba(244, 244, 241, 0.28); border-radius: 3px; background: rgba(21, 23, 28, 0.62); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); font: 500 14.5px/1.2 var(--g);
 }
 .over .overFull { padding: 0 16px; }
+/* The way to the Music page, at the foot on the left. */
+.over .overFoot { position: absolute; z-index: 1; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); background: var(--ink); }
+.over[data-foot] .overContent { padding-bottom: 84px; }
 @keyframes over { from { opacity: 0; } }
 @media (max-width: 640px) {
   .over .overBack, .over .overFull { height: 44px; padding: 0 14px; font-size: 13.5px; }

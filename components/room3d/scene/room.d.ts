@@ -106,6 +106,7 @@ export type Room = {
   };
 
   invalidateShadows: () => void;
+  setRecord: (art: string | null) => void; // the picture on the record; null is the drawn one
   setLight: (mode: Light, options?: { instant?: boolean }) => void;
   hidden: (point: Triple, camera: Camera) => boolean;
   // Returns true while something has to be drawn every frame: the light changing, a nudged

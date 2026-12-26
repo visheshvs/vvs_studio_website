@@ -6,7 +6,7 @@ import { hashForSection, sectionForHash, sectionsAtStop, stopIndex } from './roo
 // journal                 the notebook with its list, journal/<slug> one entry in it
 // shelf                   the photobooks close up, photobooks/<slug> one of them open
 // photobooks/none         the "Coming Soon" card, while there is no book
-// music/<name>            a page over the room: dj-sets, digging, more (the rest), or any post
+// music/<name>            a page over the room: all (the Music page), now-playing (the turntable), dj-sets, or any post
 // films                   the projector's picture, filling the window
 export type OpenId = string;
 export type DeskWindow = 'about' | 'projects';
@@ -41,15 +41,15 @@ export function openInfo(id: OpenId): OpenInfo | null {
 // back to when it closes. (These are the ids of the room's targets.)
 export function targetOf(id: OpenId | undefined): 'deck' | 'turntable' | 'musicBooks' | null {
   if (!id?.startsWith('music/')) return null;
-  return id === 'music/dj-sets' ? 'deck' : id === 'music/digging' ? 'turntable' : 'musicBooks';
+  return id === 'music/dj-sets' ? 'deck' : id === 'music/now-playing' ? 'turntable' : 'musicBooks';
 }
 
 // Everything that has to be open for this to be open, the outermost first. Each is one step for
-// Back. A music page opened from the list of the rest goes back to that list.
+// Back. A music page opened from the Music page goes back to that list.
 export function openChain(id: OpenId, now: OpenId[] = []): OpenId[] {
   const info = openInfo(id);
   if (!info) return [];
-  if (now.length === 1 && now[0] === 'music/more' && id.startsWith('music/') && id !== 'music/more') return ['music/more', id];
+  if (now.length === 1 && now[0] === 'music/all' && id.startsWith('music/') && id !== 'music/all') return ['music/all', id];
   return info.parent ? [...openChain(info.parent), id] : [id];
 }
 

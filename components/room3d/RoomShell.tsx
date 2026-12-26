@@ -14,6 +14,7 @@ import { openInfo, parseHash, type DeskWindow, type OpenId } from '@/lib/roomOpe
 import { soundChoice, SOUND_KEY } from '@/lib/roomSound';
 import type { RoomContent } from '@/lib/roomContent';
 import { eveningMedia, lightChoice } from '@/lib/light';
+import { pause, useNowPlaying } from '@/lib/nowPlaying';
 import { DESKTOP } from '@/lib/roomDesktop';
 import { HomeRoom } from '@/lib/homeRoom';
 import { canRun3D, deviceFacts } from '@/lib/roomSupport';
@@ -26,7 +27,7 @@ import Journal from './Journal';
 import Panel from './Panel';
 import TopBar from './TopBar';
 import { createSounds } from './sound';
-import { pictures } from './pictures';
+import { pictures, recordPicture } from './pictures';
 import styles from './room3d.module.css';
 
 // Loaded in the browser only, and only once this device has passed the test below.
@@ -52,8 +53,8 @@ const TARGETS: { id: TargetId; stop: number; label: string }[] = [
   { id: 'photobooks', stop: stopIndex('shelf'), label: 'Photobooks: the shelf' },
   { id: 'turntable', stop: stopIndex('turntable'), label: 'Digging: the record player' },
   { id: 'deck', stop: stopIndex('turntable'), label: 'DJ Sets: the deck' },
-  { id: 'records', stop: stopIndex('turntable'), label: 'Digging: the records' },
-  { id: 'musicBooks', stop: stopIndex('turntable'), label: 'More music: the books' },
+  { id: 'records', stop: stopIndex('turntable'), label: 'Music: the records' },
+  { id: 'musicBooks', stop: stopIndex('turntable'), label: 'Music: the books' },
   { id: 'projector', stop: stopIndex('projector'), label: 'Moving Images: the projector' },
 ];
 // What the pages open over the room are called, and where each lives on the site.
@@ -63,7 +64,7 @@ type Props = RoomContent & {
   about: ReactNode;
   projects: ReactNode;
   movingImages: ReactNode;
-  overlays: Record<OpenId, Page>;       // 'music/dj-sets', 'music/more', 'photobooks/none' ...
+  overlays: Record<OpenId, Page>;       // 'music/dj-sets', 'music/all', 'photobooks/none' ...
   bookPages: Record<string, Page>;      // each photobook in its reader, by slug
   entryPages: Record<string, ReactNode>; // the journal entries that live on this site, by slug
 };
@@ -87,7 +88,7 @@ function madeUpBooks(count: number): RoomBook[] {
 const modified = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(window.location.search).get('calm') === '1';
 
-export default function RoomShell({ entries, books, photos, about, projects, movingImages, overlays, bookPages, entryPages }: Props) {
+export default function RoomShell({ entries, books, photos, tracks, about, projects, movingImages, overlays, bookPages, entryPages }: Props) {
   const router = useRouter();
   const home = useContext(HomeRoom); // null on the test page
   const [mode, setMode] = useState<Mode>(home ? 'on' : 'deciding'); // the home page has already decided
@@ -133,8 +134,8 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
     // The photobooks on the shelf. Development only: ?books=5 stands that many made-up books
     // there, to see how a fuller shelf is laid out.
     books: shownBooks,
-    pictures: { ...pictures, ...photos },
-  }), [entries, shownBooks, photos]);
+    pictures: { ...pictures, ...photos, ...recordPicture(tracks[0]?.artSrc) },
+  }), [entries, shownBooks, photos, tracks]);
 
   // ---- who gets 3D ----
   useEffect(() => {
@@ -177,7 +178,7 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
     const room3d = handle.current;
     if (!room3d) return leave(section.href);
     if (section.stop === 'computer') room3d.open('desk', section.id as DeskWindow);
-    else room3d.open(section.stop === 'notebook' ? 'journal' : section.stop === 'shelf' ? (shownBooks.length ? 'shelf' : 'photobooks/none') : section.stop === 'turntable' ? 'music/more' : 'films');
+    else room3d.open(section.stop === 'notebook' ? 'journal' : section.stop === 'shelf' ? (shownBooks.length ? 'shelf' : 'photobooks/none') : section.stop === 'turntable' ? 'music/all' : 'films');
   }, [leave, shownBooks]);
 
   // ---- what the room tells the page ----
@@ -206,7 +207,7 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
     if (!room3d) return;
     if (id === 'screen') room3d.open('desk');
     else if (id === 'deck') room3d.open('music/dj-sets');
-    else if (id === 'turntable' || id === 'records') room3d.open('music/digging');
+    else if (id === 'turntable') room3d.open('music/now-playing');
     // At the shelf the first click goes close; there, a click on a book opens it.
     else if (id === 'photobooks' && detail?.book && state.current.open === 'shelf') room3d.open('photobooks/' + detail.book);
     else stepIn(sectionsAtStop(TARGETS.find((t) => t.id === id)!.stop)[0]);
@@ -294,6 +295,13 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
     room3d.goToStop(stop);
   };
 
+  // ---- the record player: the record in the room wears the artwork of what is on it, and the music
+  // goes on while the visitor walks about. It stops when they leave the room. ----
+  const onPlayer = useNowPlaying((s) => s.track), playing = useNowPlaying((s) => s.playing);
+  const art = (onPlayer ?? tracks[0])?.artSrc ?? null;
+  useEffect(() => { if (room.ready) handle.current?.setRecord(art); }, [art, room.ready]);
+  useEffect(() => pause, []);
+
   const live3d = mode === 'on';
   // The page open over the room, if one is: a page of the site, or a photobook.
   const book = room.open?.startsWith('photobooks/') ? bookPages[room.open.slice('photobooks/'.length)] : undefined;
@@ -304,8 +312,8 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
   const back = () => handle.current?.close();
   const inPlace = (href: string) => {
     if (href === '/photobooks' && book) return back;
-    const id = href.slice(1);
-    return href.startsWith('/music/') && known(id) ? () => handle.current?.open(id) : null;
+    const id = href === '/music' ? 'music/all' : href.slice(1);
+    return id.startsWith('music/') && known(id) ? () => handle.current?.open(id) : null;
   };
   const backWords = book ? 'Back to the shelf' : room.depth > 1 ? 'Back to the list' : 'Back to the room';
   // The opening picture's light. While the 3D room runs the picture is hidden, and it keeps
@@ -347,6 +355,12 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
       >
         {live3d && room.ready && <button id="room-sound" type="button" className={styles.round} aria-label="Computer sounds" title={sound ? 'Computer sounds: on' : 'Computer sounds: off'} aria-pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /><span className={styles.say} aria-hidden="true">{sound ? 'Sound on' : 'Sound off'}</span></button>}
       </TopBar>
+      {live3d && playing && onPlayer && !room.open && (
+        <div className={styles.playing}>
+          <button type="button" className={styles.playingName} onClick={() => handle.current?.open('music/now-playing')}>{onPlayer.title}{onPlayer.artist && `, ${onPlayer.artist}`}</button>
+          <button type="button" onClick={pause}>Pause</button>
+        </div>
+      )}
       </div>
 
       {/* One button on every object that can be clicked, for the Tab key and for screen readers.
@@ -398,7 +412,7 @@ export default function RoomShell({ entries, books, photos, about, projects, mov
 
       {/* A page of the site over the room, or a photobook. It is in the page only while it is open. */}
       <div ref={panelEl} id="room-panel">
-        {live3d && over && room.open && <Panel id={room.open} label={over.title} back={backWords} href={over.href} look={book ? 'book' : 'page'} onBack={back} onOut={() => handle.current?.close(9)} onFollow={follow} inPlace={inPlace}>{over.node}</Panel>}
+        {live3d && over && room.open && <Panel id={room.open} label={over.title} back={backWords} href={over.href} look={book ? 'book' : 'page'} toMusic={room.open === 'music/dj-sets' || room.open === 'music/now-playing'} onBack={back} onOut={() => handle.current?.close(9)} onFollow={follow} inPlace={inPlace}>{over.node}</Panel>}
       </div>
 
       {live3d && (

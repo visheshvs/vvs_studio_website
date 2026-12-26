@@ -37,8 +37,8 @@ export const stops: RoomStop[] = [
   },
   {
     id: 'turntable', object: 'the record player', anchor: [2.1, 0.9376, 0.9095],
-    position: [0.7, 1.42, 1.75], target: [2.1, 0.9, 1.05], fov: 40,
-    portrait: { position: [0.55, 1.55, 1.2], target: [2.1, 1.05, 1.12], fov: 60 },
+    position: [0.5, 1.4, 1.8], target: [2.1, 0.7, 1.05], fov: 42,
+    portrait: { position: [0.45, 1.5, 1.2], target: [2.1, 0.78, 1.12], fov: 62 },
   },
   {
     id: 'projector', object: 'the projector', anchor: [2.29, 1.755, 2.76],

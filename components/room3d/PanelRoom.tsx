@@ -14,7 +14,7 @@ import { onViewChange, pagesKept } from '@/lib/useViewMode';
 import { runsRoom } from '@/lib/roomSupport';
 import { CLOSE_UP_RATIO, stills, stops, wideView, type StopId } from '@/lib/studioHotspots';
 import { keep } from '@/components/pages/panelCrop';
-import { pictures } from './pictures';
+import { pictures, recordPicture } from './pictures';
 import styles from './panel.module.css';
 
 
@@ -49,7 +49,7 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
             entries: content.entries.map(({ date, title, href: to, external }) => ({ date, title, href: to, external })),
             listHeading: 'journal', substack: 'Read on Substack',
             screen: { menu: 'Studio', layout: DESKTOP },
-            books: content.books, pictures: { ...pictures, ...content.photos },
+            books: content.books, pictures: { ...pictures, ...content.photos, ...recordPicture(content.tracks[0]?.artSrc) },
           },
           wideView, stops, route: ROUTE, targets: [],
           onTarget: () => {}, known: () => false, onWindow: () => {}, onEnter: () => {},

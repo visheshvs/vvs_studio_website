@@ -98,6 +98,7 @@ export type RoomHandle = {
   noteWindow: (window: DeskWindow | null) => void; // another window is in front on the computer
   hoverBook: (slug: string | null) => void; // the keyboard is on a photobook's button
   setLight: (mode: Light) => void;
+  setRecord: (art: string | null) => void; // the artwork on the record that turns
   saveWideView: () => void;
   stopNow: () => number;
   dispose: () => void;
@@ -824,7 +825,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
         (document.activeElement as HTMLElement | null)?.blur();
         // At the music corner that is the thing this page belongs to (Digging has two).
         const own = targetOf(before[0]);
-        if (!next.length) focusTarget = own ? (own === 'turntable' && chosen === 'records' ? chosen : own) : firstTarget(stop);
+        if (!next.length) focusTarget = own ? (own === 'musicBooks' && chosen === 'records' ? chosen : own) : firstTarget(stop);
         else if (opened === 'shelf') focusBook = before[1]?.slice('photobooks/'.length) ?? null;
       }
     }
@@ -1583,6 +1584,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     noteWindow: (window) => { if (deskWindow !== window) { deskWindow = window; say(); } },
     hoverBook: (slug) => { if (opened === 'shelf' && !mouse.over) { room.setHover(slug ? 'photobooks' : null, slug, { instant: calm() }); woke(); } },
     setLight,
+    setRecord: (art) => { room.setRecord(art); wanted = Math.max(wanted, 2); },
     saveWideView,
     stopNow,
     dispose() {

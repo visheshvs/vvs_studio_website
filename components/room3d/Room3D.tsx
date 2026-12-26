@@ -3,8 +3,9 @@ import JournalText from '@/components/JournalText';
 import RoomShell from '@/components/room3d/RoomShell';
 import AboutContent from '@/components/pages/AboutContent';
 import MovingImagesContent from '@/components/pages/MovingImagesContent';
-import MusicMoreContent from '@/components/pages/MusicMoreContent';
+import MusicContent from '@/components/pages/MusicContent';
 import MusicPostContent from '@/components/pages/MusicPostContent';
+import NowPlayingContent from '@/components/pages/NowPlayingContent';
 import PhotobooksEmpty from '@/components/pages/PhotobooksEmpty';
 import ProjectsContent from '@/components/pages/ProjectsContent';
 import Reader from '@/components/photobook/Reader';
@@ -19,7 +20,8 @@ import { getRoomBooks, getRoomContent } from '@/lib/roomContent';
 export default async function Room3D() {
   const [content, entries, posts, books] = await Promise.all([getRoomContent(), getAllJournalEntries(), getMusicPostMetadata(), getRoomBooks()]);
   const overlays: Record<string, { title: string; href: string; node: ReactNode }> = {
-    'music/more': { title: 'More music', href: '/music', node: <MusicMoreContent posts={posts.filter((post) => post.slug !== 'dj-sets' && post.slug !== 'digging')} /> },
+    'music/all': { title: 'Music', href: '/music', node: <MusicContent posts={posts} /> },
+    'music/now-playing': { title: 'Now Playing', href: '/music/now-playing', node: <NowPlayingContent /> },
     'photobooks/none': { title: 'Photobooks', href: '/photobooks', node: <PhotobooksEmpty /> },
   };
   for (const { slug } of posts) {

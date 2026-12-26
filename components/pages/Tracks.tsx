@@ -1,10 +1,10 @@
-// The studio's own recordings on the DJ Sets page. Nothing is loaded until one is played, and
+// Vishesh's own DJ sets on the DJ Sets page (they can be put on the turntable too). Nothing is loaded until one is played, and
 // nothing is shown while there are none.
 import { getTracks } from '@/lib/musicStore';
 import styles from './pages.module.css';
 
 export default async function Tracks() {
-  const tracks = await getTracks();
+  const tracks = (await getTracks()).filter((t) => t.set);
   if (!tracks.length) return null;
   return (
     <ul className={styles.tracks}>

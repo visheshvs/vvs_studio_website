@@ -4,7 +4,7 @@ import { hashOf, lookOf, openChain, openInfo, parseHash, targetOf } from './room
 
 test('every open thing has an address that opens it again', () => {
   for (const [open, window] of [['desk', null], ['desk', 'about'], ['desk', 'projects'], ['journal', null],
-    ['journal/in-the-margins', null], ['shelf', null], ['photobooks/proof-of-concept', null], ['photobooks/none', null], ['music/dj-sets', null], ['music/more', null], ['films', null]] as const) {
+    ['journal/in-the-margins', null], ['shelf', null], ['photobooks/proof-of-concept', null], ['photobooks/none', null], ['music/dj-sets', null], ['music/all', null], ['films', null]] as const) {
     const info = openInfo(open)!;
     const back = parseHash('#' + hashOf(info.stop, open, window));
     assert.equal(back.open, open);
@@ -32,8 +32,9 @@ test('one step back at a time: an entry to its list, a book to its shelf, a post
   assert.deepEqual(openChain('journal/slow-systems'), ['journal', 'journal/slow-systems']);
   assert.deepEqual(openChain('photobooks/proof-of-concept'), ['shelf', 'photobooks/proof-of-concept']);
   assert.deepEqual(openChain('music/yearly-list'), ['music/yearly-list']);
-  assert.deepEqual(openChain('music/yearly-list', ['music/more']), ['music/more', 'music/yearly-list']);
-  assert.deepEqual(openChain('music/more', ['music/more']), ['music/more']);
+  assert.deepEqual(openChain('music/yearly-list', ['music/all']), ['music/all', 'music/yearly-list']);
+  assert.deepEqual(openChain('music/all', ['music/all']), ['music/all']);
+  assert.deepEqual(openChain('music/all', ['music/all', 'music/dj-sets']), ['music/all']);
   assert.deepEqual(openChain('music/digging', ['desk']), ['music/digging']);
   assert.deepEqual(openChain('nothing'), []);
 });
@@ -47,7 +48,8 @@ test('the camera stays close to the shelf while a book is open, and does not mov
 
 test('the keyboard goes back to the thing that opens the page', () => {
   assert.equal(targetOf('music/dj-sets'), 'deck');
-  assert.equal(targetOf('music/digging'), 'turntable');
+  assert.equal(targetOf('music/now-playing'), 'turntable');
+  assert.equal(targetOf('music/digging'), 'musicBooks');
   assert.equal(targetOf('music/hifi-bars'), 'musicBooks');
   assert.equal(targetOf('films'), null);
   assert.equal(targetOf(undefined), null);

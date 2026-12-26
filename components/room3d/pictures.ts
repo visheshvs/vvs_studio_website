@@ -18,3 +18,7 @@ export const pictures: Record<string, PictureChoice> = {
   gallery5: { draw: 'weave' },        // top row, middle
   gallery6: { draw: 'lino' },         // top row, nearest the projector
 };
+
+// The record on the turntable wears the artwork of what is on it (lib/nowPlaying.ts). Without any it
+// is a black record with a paper label.
+export const recordPicture = (art?: string): Record<string, PictureChoice> => (art ? { record: { src: art } } : {});

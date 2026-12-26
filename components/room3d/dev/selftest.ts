@@ -284,13 +284,24 @@ export async function run(api: DevApi) {
 
   // The music corner: each thing opens its own page over the room.
   key('5'); await until(() => api.state().stop === 4 && atView(4)); await wait(200);
-  for (const [id, page] of [['deck', 'music/dj-sets'], ['turntable', 'music/digging'], ['records', 'music/digging'], ['musicBooks', 'music/more']] as const) {
+  for (const [id, page] of [['deck', 'music/dj-sets'], ['turntable', 'music/now-playing'], ['records', 'music/all'], ['musicBooks', 'music/all']] as const) {
     clickAt(pageOf(room.handles.targets[id].centre)); await wait(400);
     const open = api.state().open, text = panel.querySelector('h1, h2')?.textContent;
     const link = panel.querySelector('a[data-full]')?.getAttribute('href');
     key('Escape'); await wait(400);
     say(open === page && !!link && api.state().open === null && !panel.firstElementChild && atView(4) && document.activeElement === button(id), id + ': opens "' + text + '" over the room (full page ' + link + '), Esc closes it, the keyboard is back on it');
   }
+
+  // From the turntable to the Music page, by the button at the foot, and on to an entry.
+  clickAt(pageOf(room.handles.targets.turntable.centre)); await wait(400);
+  const foot = [...panel.querySelectorAll<HTMLElement>('a[href="/music"]')].pop(), low = foot?.getBoundingClientRect();
+  foot?.click(); await wait(400);
+  const allMusic = api.state().open, entry = panel.querySelector<HTMLElement>('a[href="/music/digging"]');
+  entry?.click(); await wait(400);
+  const inside = api.state().open;
+  key('Escape'); await wait(400); const backAt = api.state().open;
+  key('Escape'); await wait(400);
+  say(!!low && low.left < 40 && innerHeight - low.bottom < 40 && allMusic === 'music/all' && inside === 'music/digging' && backAt === 'music/all' && api.state().open === null, 'Now Playing: the button at the bottom left opens Music, Digging opens from it, and Esc goes back one at a time');
 
   // A click beside the page puts it away.
   clickAt(pageOf(room.handles.targets.deck.centre)); await wait(500);
@@ -300,9 +311,10 @@ export async function run(api: DevApi) {
   say(wasOpen === 'music/dj-sets' && api.state().open === null && !panel.firstElementChild, 'a click beside the page closes it');
 
   // A flick inside a long page, and Esc while it still glides: the rest of it moves nothing.
-  clickAt(pageOf(room.handles.targets.turntable.centre)); await wait(900);
+  clickAt(pageOf(room.handles.targets.musicBooks.centre)); await wait(500);
+  panel.querySelector<HTMLElement>('a[href="/music/digging"]')?.click(); await wait(600);
   const long = panel.querySelector<HTMLElement>('[data-scrolls]');
-  if (long) for (let i = 0, size = 90; size > 0.6; i++, size *= 0.97) { (i < 40 ? long : canvas).dispatchEvent(new WheelEvent('wheel', { deltaY: size, bubbles: true, cancelable: true })); if (i === 39) key('Escape'); await wait(8); }
+  if (long) for (let i = 0, size = 90; size > 0.6; i++, size *= 0.97) { (i < 40 ? long : canvas).dispatchEvent(new WheelEvent('wheel', { deltaY: size, bubbles: true, cancelable: true })); if (i === 39) { key('Escape'); setTimeout(() => key('Escape'), 60); } await wait(8); }
   await wait(1500);
   say(!!long && api.state().open === null && api.state().stop === 4 && atView(4), 'a flick in Digging, Esc half way through it: still at the turntable');
 

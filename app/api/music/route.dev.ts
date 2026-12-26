@@ -1,7 +1,7 @@
-import { addTrack, dropTrack, nameTrack, publishTracks } from '@/lib/musicStore';
+import { addTrack, dropTrack, nameTrack, publishTracks, setArt } from '@/lib/musicStore';
 import { refuseOutsiders } from '@/lib/photobook/guard';
 
-// The Designer's music page: POST takes a file in, PATCH names it, DELETE takes it off the list,
+// The Designer's music page: POST takes a file in (or a track's artwork), PATCH names it, DELETE takes it off the list,
 // PUT publishes.
 const answer = async (request: Request, work: () => Promise<unknown>) => {
   const refused = refuseOutsiders(request);
@@ -13,10 +13,10 @@ const answer = async (request: Request, work: () => Promise<unknown>) => {
 };
 
 export const POST = (request: Request) => answer(request, async () => {
-  const file = (await request.formData()).get('file');
+  const form = await request.formData(), file = form.get('file'), track = form.get('track');
   if (!(file instanceof File)) throw new Error('The file did not arrive');
-  return addTrack(file);
+  return typeof track === 'string' ? setArt(track, file) : addTrack(file);
 });
-export const PATCH = (request: Request) => answer(request, async () => { const { file, title, note } = await request.json(); return nameTrack(file, title, note); });
+export const PATCH = (request: Request) => answer(request, async () => nameTrack(await request.json()));
 export const DELETE = (request: Request) => answer(request, async () => dropTrack((await request.json()).file));
 export const PUT = (request: Request) => answer(request, publishTracks);

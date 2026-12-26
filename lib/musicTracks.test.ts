@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { audioType, isTrackFile, rangeOf, trackFile, whyNot } from './musicTracks.ts';
+import { audioType, isArtFile, isLink, isTrackFile, linkWords, rangeOf, trackFile, whyNot, withTrack, type Track } from './musicTracks.ts';
 
 test('only what every browser plays is taken, and nothing too large for one upload', () => {
   assert.equal(whyNot('Mix 1.MP3', 80e6), null);
@@ -24,4 +24,23 @@ test('a player can ask for a part of a file', () => {
   assert.deepEqual(rangeOf('bytes=-20', 100), [80, 99]);
   assert.equal(rangeOf(null, 100), null);
   assert.equal(rangeOf('bytes=200-', 100), null);
+});
+
+test('an album stays together in its own order, and shares its link and artwork', () => {
+  const track = (file: string, more: Partial<Track> = {}): Track => ({ file, title: file, note: '', size: 1, ...more });
+  let list = [track('mix')];
+  list = withTrack(list, track('b', { album: 'Sketches.23', number: 2, art: 'cover.jpg' }));
+  list = withTrack(list, track('a', { album: 'sketches 23', number: 1 }));
+  list = withTrack(list, track('new'));
+  assert.deepEqual(list.map((t) => t.file), ['new', 'a', 'b', 'mix']);
+  assert.equal(list[1].art, 'cover.jpg');
+  assert.equal(list[1].link, 'https://jingru.bandcamp.com/album/sketches-23');
+  assert.equal(list[3].link, undefined);
+});
+
+test('links and artwork', () => {
+  assert.equal(linkWords('https://jingru.bandcamp.com/album/x'), 'Listen on Bandcamp');
+  assert.equal(linkWords('https://notbandcamp.com/'), 'More about this music');
+  assert.ok(isLink('https://a.b/c') && !isLink('javascript:alert(1)') && !isLink('/music'));
+  assert.ok(isArtFile('art-k3x.jpg') && !isArtFile('../a.jpg') && !isArtFile('a.svg'));
 });

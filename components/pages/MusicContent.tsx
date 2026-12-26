@@ -1,4 +1,5 @@
-// What the Music page says: the page itself sets it beside the room panel (`page`).
+// What the Music page says: the page itself sets it beside the room panel (`page`), and the 3D
+// room opens the same at the shelf under the turntable.
 import MusicCard from '@/components/MusicCard';
 import ProjectCard from '@/components/ProjectCard';
 import { nexportify } from '@/lib/projects';
@@ -15,8 +16,9 @@ export default function MusicContent({ posts: allPosts, page }: { posts: MusicPo
         <p className={styles.more}>No posts yet. Check back soon.</p>
       ) : (
         <div className={styles.cards}>
-          {/* The first post (lowest `order`, DJ Sets) leads, with Nexportify right after it */}
+          {/* The first post (lowest `order`, DJ Sets) leads, then the turntable and Nexportify */}
           <MusicCard entry={allPosts[0]} />
+          <MusicCard entry={{ slug: 'now-playing', title: 'Now Playing', excerpt: 'What is on the turntable in the studio.' }} />
           <ProjectCard {...nexportify} compact />
           {allPosts.slice(1).map((entry) => <MusicCard key={entry.slug} entry={entry} />)}
         </div>

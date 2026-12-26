@@ -33,3 +33,6 @@
 .tracks form > label + label { margin-top: 0.5rem; }
 .tracks form > label input { min-height: 2.5rem; padding: 0 0.625rem; box-sizing: border-box; border: 1px solid var(--line); background: var(--raised); color: var(--text); font: inherit; font-size: 1rem; }
 .tracks audio { width: 100%; }
+.artwork { display: block; width: 9rem; aspect-ratio: 1; object-fit: cover; }
+.tracks form > .tick { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; color: var(--text); }
+.tracks form > .tick input { width: 1.125rem; min-height: 1.125rem; padding: 0; accent-color: var(--mark); }

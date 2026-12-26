@@ -870,6 +870,7 @@ const EMPTY_CONTENT = {
 // otherwise. The content's `pictures` table can replace any line with another drawing
 // ({ draw: 'dunes' }) or with a real image ({ src: 'pictures/name.jpg' }).
 const PICTURES = {
+  record: { draw: 'record' },
   wallpaper: { draw: 'folds' },
   deskPhoto: { draw: 'doorway' },
   shelfPrint: { draw: 'dunes' },
@@ -1613,14 +1614,25 @@ function paintLensEdge(ctx, W, H) {
   ctx.restore();
 }
 
-// A record seen from above: grooves, a few shiny bands and a paper label.
-function drawRecord() {
+// A record seen from above: black, with a paper label. An artwork can take its place, and either
+// way the grooves, a few shiny bands and the hole are laid over it.
+function paintRecord(ctx) {
   const S = 512;
-  const canvas = makeCanvas(S, S);
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, S, S);
   ctx.fillStyle = '#121214';
-  ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(0, 0, S, S);
+  ctx.fillStyle = PALETTE.rust;
+  ctx.beginPath(); ctx.arc(S / 2, S / 2, 86, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = PALETTE.mustard;
+  ctx.beginPath(); ctx.arc(S / 2, S / 2, 86, 0.3, 0.3 + Math.PI); ctx.fill();
+  ctx.fillStyle = '#f1e8d2';
+  ctx.font = `700 22px ${SANS}`; ctx.textAlign = 'center';
+  ctx.fillText('SIDE A', S / 2, S / 2 - 34);
+  ctx.textAlign = 'left';
+}
+function paintGrooves(ctx, W) {
+  const S = 512;
+  ctx.save();
+  ctx.scale(W / S, W / S);
   for (let r = 96; r < S / 2 - 8; r += 3) {
     ctx.strokeStyle = `rgba(255,255,255,${r % 45 < 4 ? 0.02 : 0.07})`;
     ctx.lineWidth = 1;
@@ -1633,16 +1645,9 @@ function drawRecord() {
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 6, 0, Math.PI * 2); ctx.arc(S / 2, S / 2, 92, 0, Math.PI * 2, true); ctx.fill();
   }
-  ctx.fillStyle = PALETTE.rust;
-  ctx.beginPath(); ctx.arc(S / 2, S / 2, 86, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = PALETTE.mustard;
-  ctx.beginPath(); ctx.arc(S / 2, S / 2, 86, 0.3, 0.3 + Math.PI); ctx.fill();
-  ctx.fillStyle = '#f1e8d2';
-  ctx.font = `700 22px ${SANS}`; ctx.textAlign = 'center';
-  ctx.fillText('SIDE A', S / 2, S / 2 - 34);
   ctx.fillStyle = '#121214';
   ctx.beginPath(); ctx.arc(S / 2, S / 2, 7, 0, Math.PI * 2); ctx.fill();
-  return toTexture(canvas, { anisotropy: 16 });
+  ctx.restore();
 }
 
 // The small clock's face.
@@ -2053,6 +2058,7 @@ function paintPhoto(ctx, kind, x, y, w, h, seed) {
 // The drawings a picture surface can show, by name: its own size in pixels and how to paint
 // it. `words` is the room's content, for the drawings that carry text.
 const DRAWINGS = {
+  record: { w: 512, h: 512, paint: (ctx) => paintRecord(ctx) },
   folds: { w: 2048, h: 1152, paint: (ctx) => paintWallpaper(ctx, 2048, 1152) },
 };
 for (const kind of ['cutouts', 'sunset', 'weave', 'lino', 'blocks', 'dunes', 'bridge', 'pool', 'doorway']) {
@@ -2078,7 +2084,7 @@ function createPictures(words, changed, failed, long = 1024) {
     const drawing = DRAWINGS[entry.draw] || DRAWINGS[PICTURES[name].draw];
     const canvas = makeCanvas(drawing.w, drawing.h);
     const ctx = canvas.getContext('2d');
-    let image = null;
+    let image = null, asked = entry.src || null;
     // The drawing, or the supplied image once it has arrived, and then whatever is laid over.
     const paint = () => {
       if (image) {
@@ -2092,10 +2098,11 @@ function createPictures(words, changed, failed, long = 1024) {
     };
     paint();
     const texture = toTexture(canvas, { anisotropy });
-    if (entry.src) {
+    const load = () => {
+      const src = asked;
       loader = loader || new THREE.ImageLoader().setCrossOrigin('anonymous');
-      loader.load(entry.src, (loaded) => {
-        if (gone) return; // the room was disposed of while the image was on its way
+      loader.load(src, (loaded) => {
+        if (gone || asked !== src) return; // the room was disposed of while the image was on its way
         // The canvas takes the surface's own shape, and the image is cropped to fill it.
         // `size` is its longer side: the big surfaces seen close up ask for more.
         const L = Math.min(size, long);
@@ -2105,8 +2112,20 @@ function createPictures(words, changed, failed, long = 1024) {
         texture.dispose(); // its size changed, so the graphics card needs a fresh one
         texture.needsUpdate = true;
         if (changed) changed();
-      }, undefined, () => { if (failed && !gone) failed(name, entry.src); });
-    }
+      }, undefined, () => { if (failed && !gone) failed(name, src); });
+    };
+    if (asked) load();
+    // Another image in its place, or none: the drawing again.
+    texture.userData.show = (src) => {
+      if (asked === src) return;
+      asked = src;
+      if (src) return load();
+      image = null;
+      canvas.width = drawing.w; canvas.height = drawing.h;
+      paint();
+      texture.dispose();
+      texture.needsUpdate = true;
+    };
     return texture;
   }
 }
@@ -4596,7 +4615,7 @@ function buildDeck(kit, M, ao, x, y, z, yaw, W = 0.5, D = 0.3) {
 }
 
 // The turntable. The record is its own mesh so it can turn; returned with the tonearm's pivot.
-function buildTurntable(kit, M, ao, parent, x, y, z, yaw) {
+function buildTurntable(kit, M, ao, picture, parent, x, y, z, yaw) {
   const base = at(x, y, z, 0, yaw, 0);
   const W = 0.43, D = 0.35, H = 0.075;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.add(puck(0.022, 0.014, 0.003, 20), M.aluminium, inside(base, sx * (W / 2 - 0.04), 0, sz * (D / 2 - 0.04)));
@@ -4618,15 +4637,16 @@ function buildTurntable(kit, M, ao, parent, x, y, z, yaw) {
   for (const dx of [0.13, 0.165]) kit.add(puck(0.01, 0.005, 0.0015, 16), M.darkKeyAlt, inside(base, dx, H + 0.003, 0.13));
   ao.flat(x, y, z, W, D, { turn: yaw, r: 0.014, soft: 0.035, o: 0.55 });
 
+  const map = picture('record', 1, 1, { over: paintGrooves, anisotropy: 16 });
   const record = new THREE.Mesh(
     new THREE.CircleGeometry(0.147, 64).rotateX(-Math.PI / 2),
-    M.make('record', { map: drawRecord(), roughness: 0.36, metalness: 0.1 }),
+    M.make('record', { map, roughness: 0.36, metalness: 0.1 }),
   );
   record.name = 'record';
   record.receiveShadow = true;
   record.position.set(px, platterTop + 0.0036, 0).applyMatrix4(base);
   parent.add(record);
-  return { record, centre: record.position.clone() };
+  return { record, setRecord: map.userData.show, centre: record.position.clone() };
 }
 
 // A box in a frame's own coordinates, as a box in the room.
@@ -4638,7 +4658,7 @@ function boxIn(frame, min, max) {
 
 // What is on and in the record console. Returns the record, which turns, and where the four
 // things a visitor can choose are: the turntable, the deck, the records and the books.
-function buildConsoleContents(kit, M, ao, books, parent, slots) {
+function buildConsoleContents(kit, M, ao, picture, books, parent, slots) {
   const { frame, base, mid, cell, front, top } = slots;
   const depth = ROOM.right - CONSOLE.x0, length = CONSOLE.z1 - CONSOLE.z0;
   // Top, from the far end: a speaker, the turntable, the DJ deck, the other speaker. Where each
@@ -4650,7 +4670,7 @@ function buildConsoleContents(kit, M, ao, books, parent, slots) {
   let p = on(speakerFar);
   buildSpeaker(kit, M, ao, p.x, top, p.z, yaw + speakerFar.turn);
   p = on(player);
-  const turntable = buildTurntable(kit, M, ao, parent, p.x, top, p.z, yaw);
+  const turntable = buildTurntable(kit, M, ao, picture, parent, p.x, top, p.z, yaw);
   p = on(deck);
   const deckSize = buildDeck(kit, M, ao, p.x, top, p.z, yaw, DECK_SIZE.width, DECK_SIZE.depth);
   p = on(speakerNear);
@@ -5690,7 +5710,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   // The right wall: lantern, record console (stop 4), plants, projector (stop 5).
   const lantern = buildLantern(kit, M, ao, scene);
   const consoleSlots = buildRecordConsole(kits.turntable, M, ao);
-  const turntable = buildConsoleContents(kits.turntable, M, ao, books, scene, consoleSlots);
+  const turntable = buildConsoleContents(kits.turntable, M, ao, picture, books, scene, consoleSlots);
   buildGalleryWall(kit, M, ao, picture);
   const monstera = buildMonstera(scene, kit, M, ao, 2.04, 0.25);
   const fig = buildFig(scene, kit, M, ao, FIG.x, FIG.z);
@@ -6028,6 +6048,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     invalidateShadows: lights.invalidateShadows,
     // Switches day and evening without rebuilding anything.
     // site: `instant` switches at once, for the button that saves the wide view in both lights.
+    setRecord: turntable.setRecord,
     setLight(mode, { instant = false } = {}) {
       goal = mode === 'evening' ? 1 : 0;
       if (still || instant) { dial = goal; show(); }
