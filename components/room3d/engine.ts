@@ -530,6 +530,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   function followScroll(now: number) {
     const y = window.scrollY, before = pGoal;
     if (tween || Math.abs(y - ownY) < 1.5) return;
+    // What is left of a flick, after the finger let go: the page stays where the room put it.
+    if (fingers === 0 && now < pinUntil) { window.scrollTo(0, ownY); return; }
     if (opened) { window.scrollTo(0, ownY); return; } // with something open the page behind it stays put
     ownY = y;
     pGoal = readScroll();
@@ -537,6 +539,20 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     wheel = wheelAt(pGoal, now, Math.sign(pGoal - before) || wheel.way);
     leaveTarget();
     woke();
+  }
+
+  // A finger lets go: the room goes to a stop at once, the one ahead, or the one it has barely
+  // left. The flick's own glide is not waited for, and for a while after arriving it moves nothing,
+  // so one swipe ends at one stop.
+  let pinUntil = 0;
+  function letGo(now: number) {
+    if (still || opened || tween) return;
+    followScroll(now);
+    const x = pGoal * LEGS, near = Math.round(x), way = wheel.way;
+    const to = Math.abs(x - near) <= 0.08 || !way ? near : way > 0 ? Math.ceil(x) : Math.floor(x);
+    goToPlace(to / LEGS);
+    const glide = tween as Tween | null; // goToPlace may have started one
+    pinUntil = (glide ? glide.start + glide.duration : now) + 700;
   }
 
   // Once a frame: a place left standing between stops goes on to one (not under a finger).
@@ -1151,6 +1167,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   window.addEventListener('touchstart', (event) => {
     if (boxed) return;
     fingers = event.touches.length;
+    pinUntil = 0;
     touchY = event.touches.length === 1 ? event.touches[0].clientY : null;
     if (!opened && tween) { wheel = wheelAt(pGoal, performance.now(), Math.sign(tween.to - tween.from)); tween = null; tweenPush = null; }
   }, { passive: true, signal });
@@ -1158,7 +1175,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (!pushCloses() || event.touches.length !== 1 || touchY === null || scrollsItself(pageOf(event))) return;
     if (Math.abs(event.touches[0].clientY - touchY) > 10) closeLevels();
   }, { passive: true, signal });
-  for (const type of ['touchend', 'touchcancel'] as const) window.addEventListener(type, (event) => { fingers = event.touches.length; }, { passive: true, signal });
+  for (const type of ['touchend', 'touchcancel'] as const) window.addEventListener(type, (event) => { const down = fingers; fingers = event.touches.length; if (down > 0 && fingers === 0 && !boxed) letGo(performance.now()); }, { passive: true, signal });
 
   // Less motion: the picture only ever shows a stop (see stepScroll), and changes with a cut.
   const syncCalm = () => { root.dataset.calm = String(calm()); };
