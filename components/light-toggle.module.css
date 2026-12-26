@@ -1,16 +1,4 @@
-/* The day and evening switch (LightToggle.tsx). */
-.toggle.toggle { display: none; place-items: center; width: 60px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-.track { position: relative; display: block; width: 52px; height: 28px; box-sizing: border-box; border-radius: 14px; border: 1px solid rgba(244, 244, 241, 0.45); background: #86a9c4; transition: background 0.5s ease; overflow: hidden; }
-.knob { position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; overflow: hidden; background: #ffdf8e; transition: transform 0.5s cubic-bezier(0.4, 0.1, 0.2, 1), background 0.5s ease; }
-/* The shadow that turns the sun into a crescent: the track's own evening colour. */
-.knob i { position: absolute; left: -3px; top: -3px; width: 18px; height: 18px; border-radius: 50%; background: #1b2340; transform: translate(-20px, -8px); transition: transform 0.5s cubic-bezier(0.4, 0.1, 0.2, 1); }
-.star { position: absolute; left: 11px; top: 8px; width: 2.5px; height: 2.5px; border-radius: 50%; background: #f4f4f1; opacity: 0; transform: translateY(6px); transition: opacity 0.4s ease, transform 0.5s ease; }
-.star + .star { left: 18px; top: 16px; width: 2px; height: 2px; }
-.toggle[aria-checked='true'] {
-  .track { background: #1b2340; }
-  .knob { transform: translateX(24px); background: #f3ecd6; }
-  .knob i { transform: none; }
-  .star { opacity: 0.9; transform: none; transition-delay: 0.15s; }
-}
-@media (max-width: 899px) { .toggle.toggle { display: grid; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .toggle * { transition: none !important; } }
+/* The day and evening sign (LightToggle.tsx). */
+.toggle.toggle { display: none; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.toggle svg { display: block; width: 19px; height: 19px; }
+@media (max-width: 899px) { .toggle.toggle { display: grid; opacity: 0.85; } .toggle.toggle:hover { opacity: 1; } }
