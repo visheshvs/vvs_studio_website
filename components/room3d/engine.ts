@@ -36,6 +36,7 @@ import {
 import type { WinId } from '../../lib/roomWindows.ts';
 import { hashOf, lookOf, openChain, openInfo, parseHash, targetOf, type CloseLook, type DeskWindow, type OpenId } from '../../lib/roomOpen.ts';
 import { chooseLight, lightChoice } from '../../lib/light.ts';
+import { roomReading, track as count } from '../../lib/analytics.ts';
 import { afterSlowReading, framesTooSlow } from '../../lib/roomSupport.ts';
 import { onePage } from '../../lib/roomJournal.ts';
 import type { RoomStop, RoomView } from '../../lib/studioHotspots.ts';
@@ -254,6 +255,17 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   });
   made.room = room;
   if (dev) console.log('room built in ' + Math.round(performance.now() - built) + ' ms');
+  // How the room ran on this device, told once a visit (lib/analytics.ts): when the visitor
+  // leaves it, when it gives up, or after a minute. Only numbers this file has anyway.
+  const reading = { buildMs: performance.now() - built, firstPictureMs: 0, frameMs: 0, lowered: 0, told: still || testing || checking };
+  function tellReading(gaveUp: string | null) {
+    if (reading.told || (!gaveUp && pictures === 0)) return;
+    reading.told = true;
+    count('room_reading', roomReading({
+      quality, sharpness: sharpness(), lowered: reading.lowered, buildMs: reading.buildMs, firstPictureMs: reading.firstPictureMs, frameMs: reading.frameMs, gaveUp,
+      width: window.innerWidth, height: window.innerHeight, touch: window.matchMedia('(pointer: coarse)').matches,
+    }), true);
+  }
   const finish = createFinish(renderer, quality === 'low' ? { samples: 2, glowLevels: 3 } : { samples: 4, glowLevels: 5 });
   made.finish = finish;
   const camera = new THREE.PerspectiveCamera(30, 1.6, 0.1, 400);
@@ -1327,6 +1339,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (failed || disposed) return;
     failed = true;
     wanted = 0;
+    tellReading(reason);
     // The picture that comes back is in the visitor's own light, not the projector's evening.
     if (projecting && lightBefore) { light = lightBefore; lightBefore = null; say(); }
     onFail(reason, error);
@@ -1361,6 +1374,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (governor.frames < 90) return;
     const average = governor.time / governor.frames * 1000;
     governor.frames = 0; governor.time = 0;
+    reading.frameMs = average;
     if (!framesTooSlow(average, displayMs)) {
       if (governor.patient) governor.strikes = 0; else governor.on = false;
       return;
@@ -1375,6 +1389,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     }
     if (verdict.cap === null) return; // already at the lowest: one more reading decides
     sharpnessCap = verdict.cap;
+    reading.lowered++;
     console.log('slow frames (' + average.toFixed(1) + ' ms): sharpness down to ' + verdict.cap + 'x');
     askSize();
   }
@@ -1504,6 +1519,10 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       if (changing) busy++;
       if (pictures === 1) {
         if (dev) console.log('first picture after ' + Math.round(performance.now() - built) + ' ms');
+        reading.firstPictureMs = performance.now() - built;
+        const minute = window.setTimeout(() => tellReading(null), 60000);
+        signal.addEventListener('abort', () => window.clearTimeout(minute));
+        window.addEventListener('pagehide', () => tellReading(null), { signal });
         overlayAsked = true;
       }
       if (dev && !logged && pictures >= 3) {
@@ -1615,6 +1634,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     stopNow,
     dispose() {
       if (disposed) return;
+      tellReading(null);
       disposed = true;
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
