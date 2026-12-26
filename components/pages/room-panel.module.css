@@ -16,6 +16,11 @@
 .settings :is([aria-pressed='true'], [aria-current]) { font-weight: 600; opacity: 1; }
 .settings > div > span { opacity: 0.55; }
 .settings :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+/* The record on the player: Pause or Play, and its name on one line. */
+.settings { min-width: 0; }
+.settings > .player { max-width: min(100%, 15rem); min-width: 0; }
+.settings > .player button { font-weight: 600; opacity: 1; }
+.player a { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.75rem; }
 @media (max-width: 899px) { .settings > .lightWords { display: none; } }
 .words { min-width: 0; }
 .panel h1 { margin: 0 0 0 -0.04em; font-weight: 500; font-size: clamp(2.75rem, 18cqi, 4.75rem); line-height: 0.94; letter-spacing: -0.04em; text-wrap: balance; overflow-wrap: break-word; }

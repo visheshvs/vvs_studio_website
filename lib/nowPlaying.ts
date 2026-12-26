@@ -52,5 +52,7 @@ export function load(track: Playable, all: Playable[]) {
 }
 // The room's sound switch: the music goes silent, and goes on turning.
 export const mute = (on: boolean) => { quiet = on; if (audio) audio.muted = on; };
+// Play or pause what is on the player, from anywhere on the site.
+export const toggle = () => { if (state.playing) audio?.pause(); else if (state.track) play(state.track, records); };
 export const pause = () => audio?.pause();
 export const seek = (to: number) => { if (audio && state.length) audio.currentTime = to; };

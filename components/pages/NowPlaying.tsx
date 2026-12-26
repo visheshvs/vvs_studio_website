@@ -1,7 +1,6 @@
 'use client';
 // The record on the turntable: its artwork, its name, where it comes from, and the player. Under it
 // everything else that can be put on.
-import { useEffect } from 'react';
 import { FIRST_RECORD, linkWords, type Playable } from '@/lib/musicTracks';
 import { pause, play, seek, useNowPlaying } from '@/lib/nowPlaying';
 import styles from './now-playing.module.css';
@@ -21,10 +20,9 @@ function Time() {
   );
 }
 
-// `stays`: the music goes on when this is put away (in the room). On its own page it stops.
-export default function NowPlaying({ tracks, stays }: { tracks: Playable[]; stays?: boolean }) {
+// The music goes on when this is put away or left: every page has the way to pause it.
+export default function NowPlaying({ tracks }: { tracks: Playable[] }) {
   const loaded = useNowPlaying((s) => s.track), playing = useNowPlaying((s) => s.playing), failed = useNowPlaying((s) => s.failed);
-  useEffect(() => (stays ? undefined : pause), [stays]);
   const track = tracks.find((t) => t.file === loaded?.file) ?? tracks[0];
   const { title, artist, note, link } = track ?? FIRST_RECORD, art = track?.artSrc, album = track?.album;
   return (

@@ -5,5 +5,5 @@ import NowPlaying from './NowPlaying';
 import Sheet from './Sheet';
 
 export default async function NowPlayingContent({ page }: { page?: boolean }) {
-  return <Sheet tint="music" title="Now Playing" page={page}><NowPlaying tracks={await getTracks()} stays={!page} /></Sheet>;
+  return <Sheet tint="music" title="Now Playing" page={page}><NowPlaying tracks={await getTracks()} /></Sheet>;
 }

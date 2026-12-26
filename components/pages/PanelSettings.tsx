@@ -1,10 +1,14 @@
 'use client';
 
 // The two settings at the top of every page's room panel, in the same words as the room's rail:
-// which view of the site, and which light. The one in use is bolder.
+// which view of the site, and which light. The one in use is bolder. Under them, the record that
+// is on the player, so music started in the room or on another page can be paused from any page.
 import { useEffect, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import LightToggle from '@/components/LightToggle';
 import { chooseLight } from '@/lib/light';
+import { toggle, useNowPlaying } from '@/lib/nowPlaying';
 import { useLight } from '@/lib/useLight';
 import { runsRoom } from '@/lib/roomSupport';
 import { ROOM_SITE } from '@/lib/studioHotspots';
@@ -23,10 +27,13 @@ export default function PanelSettings({ hash = '', onRoom, pagesOnly }: Props) {
   const [able, setAble] = useState(true);
   useEffect(() => setAble(runsRoom()), []);
   const plain = !!onRoom || kept;
+  const router = useRouter();
+  const track = useNowPlaying((s) => s.track), playing = useNowPlaying((s) => s.playing);
+  // Without loading the site again, so that music goes on playing.
   const toRoom = (e: MouseEvent) => {
-    if (!onRoom || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    onRoom();
+    if (onRoom) onRoom(); else router.push(ROOM_SITE + hash);
   };
   return (
     <div className={styles.settings}>
@@ -42,6 +49,10 @@ export default function PanelSettings({ hash = '', onRoom, pagesOnly }: Props) {
         <span aria-hidden="true">/</span>
         <button type="button" aria-pressed={light === 'evening'} onClick={() => chooseLight('evening')}>Evening</button>
       </div>
+      {track && <div className={styles.player} role="group" aria-label="Music">
+        <button type="button" onClick={toggle}>{playing ? 'Pause' : 'Play'}</button>
+        <Link href="/music/now-playing" title="Now Playing">{track.title}</Link>
+      </div>}
     </div>
   );
 }

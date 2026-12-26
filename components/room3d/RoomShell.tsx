@@ -305,7 +305,6 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
   const onPlayer = useNowPlaying((s) => s.track), playing = useNowPlaying((s) => s.playing);
   const art = (onPlayer ?? tracks[0])?.artSrc ?? null;
   useEffect(() => { if (room.ready) handle.current?.setRecord(art); }, [art, room.ready]);
-  useEffect(() => pause, []);
 
   const live3d = mode === 'on';
   // The page open over the room, if one is: a page of the site, or a photobook.
