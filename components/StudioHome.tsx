@@ -22,12 +22,14 @@ export default function StudioHome({ notes, sections, room3d }: { notes: StudioN
   const [able, setAble] = useState<boolean | null>(null); // null until this device has been asked
   useLayoutEffect(() => setAble(runsRoom()), []);
 
+  const [stopped, setStopped] = useState(false); // the room gave up; it can be asked for again
+
   const home = useMemo(() => ({
     onPages: () => setViewMode('menu'),
-    onFail: () => setAble(false), // for this visit only
+    onFail: () => setStopped(true),
   }), [setViewMode]);
 
-  const plain = viewMode === 'menu' || able === false;
+  const plain = viewMode === 'menu' || stopped || able === false;
   return (
     // The script marks this element before React arrives, which React is told to expect.
     <div className={styles.home} data-plain={plain || undefined} suppressHydrationWarning>
@@ -45,7 +47,7 @@ export default function StudioHome({ notes, sections, room3d }: { notes: StudioN
           <div className={room.title} data-on="true"><p>Studia Medio</p><p>Between ideas and form</p></div>
         </div>
       )}
-      {(plain || able === null) && <div className={styles.plain}><PagesView active={plain} notes={notes} sections={sections} onRoom={able === false ? undefined : () => setViewMode('studio')} /></div>}
+      {(plain || able === null) && <div className={styles.plain}><PagesView active={plain} notes={notes} sections={sections} onRoom={able === false ? undefined : () => { setStopped(false); setViewMode('studio'); }} /></div>}
       {!plain && able && <HomeRoom.Provider value={home}><main>{room3d}</main></HomeRoom.Provider>}
     </div>
   );

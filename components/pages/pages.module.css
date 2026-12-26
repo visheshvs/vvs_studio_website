@@ -12,6 +12,17 @@ html:has(.page) { scrollbar-gutter: stable; }
 .names { position: sticky; z-index: 5; top: 0; display: flex; overflow-x: auto; scrollbar-width: none; gap: 0 1.25rem; padding: 0.5rem 0 0.25rem; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.5; }
 /* On a narrow window it reaches both edges, so nothing shows past its ends while it is pinned. */
 @media (max-width: 899px) { .names { margin: 0 -1.25rem; padding-inline: 1.25rem; scroll-padding-inline: 1.25rem; } }
+/* The site's mark, on a narrow window: it slides in once the names are pinned, and stays while they scroll sideways. */
+.mark { display: none; }
+@media (max-width: 899px) {
+  .mark { position: sticky; z-index: 1; left: -1.25rem; flex: none; display: block; width: 0; margin: 0 0 0 -1.25rem; overflow: hidden; visibility: hidden; opacity: 0; background: var(--surface); transition: width 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.25s ease, visibility 0s linear 0.35s; }
+  .names { transition: gap 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .names[data-pinned] { gap: 0 0.95rem; }
+  .names[data-pinned] .mark { width: 3.75rem; margin-right: -0.75rem; visibility: visible; opacity: 1; transition: width 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), margin 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.35s ease 0.05s; }
+  .mark button { display: grid; place-items: center; width: 3.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; transform: translateX(-1rem); transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .names[data-pinned] .mark button { transform: none; }
+  @media (prefers-reduced-motion: reduce) { .names, .mark, .names[data-pinned] .mark, .mark button { transition: none; } }
+}
 .names a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; text-decoration: none; white-space: nowrap; }
 .names a:hover { text-decoration: underline; text-underline-offset: 0.3em; }
 .names a[aria-current] { color: var(--mark); }
