@@ -145,6 +145,11 @@
 @keyframes unfold { from { opacity: 0; transform: scale(0.35) rotate(-14deg); } }
 
 /* ---- the screensaver ---- */
+/* A notice from the computer, under the menu bar at the right: it slides in and leaves by itself. */
+.notice { position: absolute; z-index: 70; top: 44px; right: 12px; display: flex; align-items: center; gap: 10px; max-width: min(22rem, calc(100% - 24px)); box-sizing: border-box; margin: 0; padding: 10px 16px 10px 10px; border-radius: 16px; font: 500 13px/1.35 var(--sans); color: #15171c; background: rgba(250, 250, 252, 0.92); box-shadow: 0 0 0 1px rgba(8, 12, 34, 0.1), 0 10px 30px rgba(8, 12, 34, 0.3); user-select: text; -webkit-user-select: text; opacity: 0; visibility: hidden; transform: translateX(16px); transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s; }
+.notice[data-shown] { opacity: 1; visibility: visible; transform: none; transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.notice svg { flex: none; width: 30px; height: 30px; }
+@media (prefers-reduced-motion: reduce) { .notice, .notice[data-shown] { transition: none; transform: none; } }
 .saver { position: absolute; z-index: 90; inset: 0; background: #7f705e; cursor: none; animation: rise 1.4s ease; }
 .saver[data-light='evening'] { background: #1a1116; }
 .saver canvas { display: block; width: 100%; height: 100%; }

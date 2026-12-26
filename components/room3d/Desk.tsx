@@ -143,10 +143,22 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
     else if (section === 'journal' && Object.hasOwn(pages.entries, name)) { e.preventDefault(); setNote(name); show('journal'); }
     else onFollow(e, to);
   };
+  // The mail in the dock copies the address, and the desktop says so for a few seconds.
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const copyMail = () => {
+    const address = MAIL.replace('mailto:', '');
+    const failed = () => setNotice('Could not copy. The address is ' + address);
+    if (navigator.clipboard) navigator.clipboard.writeText(address).then(() => setNotice('Email address copied'), failed); else failed();
+  };
   const inDock = (app: DesktopApp) => {
     const inside = <><span className={styles.appPicture}>{app.id === 'now-playing' ? <AppIcon kind={app.kind} art={onPlayer?.artSrc} turning={playing} /> : <AppIcon kind={app.kind} />}</span><span className={styles.appName}>{app.id === 'now-playing' && playing && onPlayer ? onPlayer.title : app.label}</span></>;
     if (app.id === 'substack') return <a className={styles.app} data-app={app.id} href={SUBSTACK_URL} target="_blank" rel="noopener noreferrer" aria-label="Substack (opens in a new tab)">{inside}</a>;
-    if (app.id === 'mail') return <a className={styles.app} data-app={app.id} href={MAIL} aria-label="Mail: write to me">{inside}</a>;
+    if (app.id === 'mail') return <button type="button" className={styles.app} data-app={app.id} aria-label="Mail: copy my email address" onClick={copyMail}>{inside}</button>;
     const running = wins.some((win) => win.id === app.id);
     return <button type="button" className={styles.app} data-app={app.id} data-running={running} aria-label={app.label + (running ? ' (open)' : '')} onClick={() => launch(app.id)}>{inside}</button>;
   };
@@ -190,6 +202,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
 
   return (
     <div ref={root} className={styles.desktop} data-small={small} onClickCapture={onLink}>
+      <p className={styles.notice} role="status" data-shown={!!notice || undefined}>{notice && <><AppIcon kind="mail" /><span>{notice}</span></>}</p>
       <canvas ref={paper} className={styles.wallpaper} aria-hidden="true" onPointerDown={() => setPicked(null)} />
 
       <Menus
@@ -210,7 +223,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
         ]}
         right={(
           <>
-            <button type="button" className={styles.barButton} aria-label="Computer sounds" title="Computer sounds" aria-pressed={sound} onClick={onSound}><SoundIcon on={sound} /></button>
+            <button type="button" className={styles.barButton} aria-label="Sound" title="Sound" aria-pressed={sound} onClick={onSound}><SoundIcon on={sound} /></button>
             <button type="button" className={styles.barButton} aria-label={light === 'day' ? 'Change to evening light' : 'Change to daylight'} title={light === 'day' ? 'Evening (key E)' : 'Day (key D)'} onClick={() => onLight(light === 'day' ? 'evening' : 'day')}>{light === 'day' ? <SunIcon /> : <MoonIcon />}</button>
             <time id="desk-clock" dateTime={now?.toISOString()}>{now ? clock.format(now) : ''}</time>
             <button id="desk-leave" type="button" className={styles.leave} title="Back to the room (Esc)" onClick={onLeave}>Back to the room</button>
