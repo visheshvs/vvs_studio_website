@@ -166,7 +166,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
   const body = (id: WinId) => {
     if (id === 'bin') return <Bin />;
     if (id === 'journal') return <Notes items={entries} pages={pages.entries} open={note} onOpen={setNote} />;
-    if (id === 'photobooks') return <Photos albums={albums} />;
+    if (id === 'photobooks') return <Photos albums={albums} onFollow={onFollow} />;
     if (id === 'now-playing') return <><div className={styles.pageBody}>{pages.music['music/now-playing'].node}</div><p className={styles.pageFoot}><button type="button" onClick={() => launch('music')}>All music</button></p></>;
     if (id === 'music') return (
       <div key={music} className={styles.pageBody}>
