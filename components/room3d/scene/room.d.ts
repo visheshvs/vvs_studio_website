@@ -125,6 +125,7 @@ export type RoomOptions = {
   views: View[];
   onChange?: (() => void) | null;
   onPictureError?: ((name: string, src: string) => void) | null;
+  kitchen?: boolean; // also build the near wall's kitchen, which only the Camera's picture shows
 };
 
 export function setupRenderer(renderer: WebGLRenderer): void;

@@ -68,7 +68,7 @@ export default function Camera({ light, on }: { light: 'day' | 'evening'; on: bo
           ? <img src={photo} alt="The photo you took" />
           : live ? <video ref={video} muted playsInline aria-label="Your camera" />
           // eslint-disable-next-line @next/next/no-img-element
-          : <img src={ROOM[light]} alt="The studio seen from the monitor: the gallery wall, the record shelf, the table and the blue sofa" />}
+          : <img src={ROOM[light]} alt="The studio seen from the monitor: the gallery wall, the record shelf, the table and the blue sofa, and the kitchen at the far end" />}
         {!photo && !live && <p className={styles.caption}>The room, from where the monitor stands</p>}
       </div>
       <div className={styles.shutter}>

@@ -247,7 +247,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   let wanted = 3; // frames still to draw; the page only draws when something changed
   const views: View[] = [options.wideView, ...options.stops];
   const room = buildRoom({
-    light, still: frozen, quality, content: words, views,
+    light, still: frozen, quality, content: words, views, kitchen: !!spy,
     onChange: () => { wanted = Math.max(wanted, 3); },
     onPictureError: (name, src) => console.warn('picture "' + name + '" could not be loaded from ' + src + '; its drawing is shown instead'),
   });

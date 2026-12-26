@@ -2693,6 +2693,111 @@ function buildShell(kit, M, ao) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// The kitchen on the near wall, behind every view of the room
+// ---------------------------------------------------------------------------------------------
+
+// The wall the visitor has their back to. No stop looks at it: only the Camera on the studio
+// computer does, whose picture is taken from the monitor (see `from=` in engine.ts). So it is built
+// only when asked for (`kitchen`), and from plain boxes: two doors, a fridge and a stove under black
+// cupboards, a counter with three stools, a row of spots, and a red clock by a lamp.
+// `u` runs along the wall from the gallery side, as someone facing the wall reads it.
+function buildKitchen(kit, M, scene) {
+  const wallZ = ROOM.front, X = (u) => ROOM.right - u;
+  const paint = (name, color, roughness = 0.6, more = {}) => M.make('kitchen-' + name, Object.assign({ color, roughness }, more));
+  const white = paint('white', '#f0eee8', 0.45), black = paint('black', '#1c1c1f', 0.5), top = paint('top', '#e9e6de', 0.4);
+  const tile = paint('tile', '#cfc4ae', 0.8), brown = paint('brown', '#7a4a2c', 0.7), steel = paint('steel', '#9a9c9e', 0.4, { metalness: 0.5 });
+  const red = paint('red', '#d8342c', 0.5), cream = paint('cream', '#efe6cf', 0.9);
+  const lit = paint('lit', '#fff3d6', 1, { emissive: '#ffe1a8', emissiveIntensity: 1.6 });
+  // A box named by where it stands on the wall: from u0 to u1, y0 to y1, and how far it comes out.
+  const box = (material, u0, u1, y0, y1, out, { from = 0, r = 0.006 } = {}) =>
+    kit.add(rbox(u1 - u0, y1 - y0, out - from, r), material, at(X((u0 + u1) / 2), (y0 + y1) / 2, wallZ - (from + out) / 2));
+
+  const door = (u0, u1) => {
+    box(white, u0, u1, 0, 2.03, 0.035);
+    box(M.trim, u0 - 0.07, u0, 0, 2.1, 0.05); box(M.trim, u1, u1 + 0.07, 0, 2.1, 0.05); box(M.trim, u0 - 0.07, u1 + 0.07, 2.03, 2.1, 0.05);
+    kit.add(new THREE.SphereGeometry(0.028, 14, 10), steel, at(X(u1 - 0.07), 0.98, wallZ - 0.07));
+  };
+  door(0.75, 1.55);
+  door(4.02, 4.52);
+
+  // The fridge (a freezer door over the larger one), the stove and its hood.
+  box(white, 1.78, 2.42, 0, 1.05, 0.66); box(white, 1.78, 2.42, 1.06, 1.56, 0.66);
+  box(white, 2.46, 3.14, 0, 0.9, 0.62);
+  box(black, 2.5, 3.1, 0.9, 0.915, 0.6, { from: 0.06, r: 0.003 });
+  box(white, 2.46, 3.14, 0.9, 1.06, 0.07);
+  box(white, 2.46, 3.14, 1.44, 1.53, 0.46);
+  // Black cupboards: low ones over the fridge and the stove, taller ones beside them over the counter.
+  box(black, 1.78, 3.14, 1.62, 2.12, 0.34);
+  box(black, 3.16, 3.62, 1.36, 2.12, 0.34);
+  box(black, 3.16, 3.62, 0, 0.88, 0.6); box(top, 3.15, 3.64, 0.88, 0.92, 0.62);
+  // The soffit over them, to the ceiling.
+  box(M.wall, 1.7, 3.7, 2.12, ROOM.height, 0.4, { r: 0.004 });
+  // The kitchen's own floor.
+  kit.add(new THREE.BoxGeometry(2.95, 0.006, 1.6), tile, at(X(3.125), 0.003, wallZ - 0.8));
+
+  // The wall hanging between the cupboards and the second door: cloth with a bowl and a fan of leaves.
+  const cloth = makeCanvas(256, 420), c = cloth.getContext('2d');
+  c.fillStyle = '#efe6cf'; c.fillRect(0, 0, 256, 420);
+  c.fillStyle = '#e9b43c'; c.fillRect(128, 0, 128, 210);
+  c.strokeStyle = '#1d1d20'; c.lineWidth = 7;
+  for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(180, 205); c.lineTo(180 + Math.cos(Math.PI * (1.08 + i * 0.14)) * 150, 205 + Math.sin(Math.PI * (1.08 + i * 0.14)) * 150); c.stroke(); }
+  c.strokeStyle = '#d8342c'; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(70, 250); c.lineTo(20 + i * 22, 110); c.stroke(); }
+  c.fillStyle = '#2b49a8'; c.beginPath(); c.arc(128, 250, 96, 0, Math.PI); c.fill();
+  c.fillStyle = '#d8342c'; c.fillRect(84, 346, 88, 22); c.fillRect(20, 392, 216, 28);
+  const hanging = new THREE.PlaneGeometry(0.26, 0.43);
+  hanging.rotateY(Math.PI);
+  kit.add(hanging, M.make('kitchen-hanging', { map: toTexture(cloth), roughness: 0.95 }), at(X(3.8), 1.42, wallZ - 0.012));
+
+  // The counter that divides the kitchen from the room: a dark front, a pale top that reaches out
+  // over three stools, and what was left on it.
+  const cz = wallZ - 2.05, c0 = 2.55, c1 = 4.6;
+  kit.add(rbox(c1 - c0 - 0.1, 0.9, 0.5, 0.006), black, at(X((c0 + c1) / 2 + 0.05), 0.45, cz));
+  kit.add(rbox(c1 - c0, 0.045, 0.86, 0.012), top, at(X((c0 + c1) / 2), 0.925, cz - 0.1));
+  const on = (material, u, w, h, d, dz = 0) => kit.add(rbox(w, h, d, Math.min(w, h, d) * 0.2), material, at(X(u), 0.948 + h / 2, cz + dz));
+  on(paint('teal', '#2f8f9a'), 2.95, 0.07, 0.24, 0.07, -0.1);
+  on(paint('orange', '#e2632d'), 3.3, 0.07, 0.22, 0.07, 0.12);
+  on(red, 3.18, 0.2, 0.05, 0.14, -0.2);
+  on(cream, 3.55, 0.26, 0.06, 0.2, 0.05);
+  on(paint('green', '#7fbf5a'), 3.75, 0.09, 0.2, 0.09, -0.05);
+  on(black, 4.08, 0.2, 0.3, 0.22, 0.12);
+  on(black, 4.4, 0.36, 0.24, 0.3, 0.1);
+  for (const u of [2.98, 3.5, 4.02]) {
+    const x = X(u), z = cz - 0.62;
+    kit.add(rbox(0.4, 0.07, 0.38, 0.03), brown, at(x, 0.66, z));
+    kit.add(rbox(0.4, 0.26, 0.05, 0.022), brown, at(x, 0.83, z - 0.185, -0.12));
+    for (const [dx, dz] of [[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]]) kit.add(new THREE.CylinderGeometry(0.011, 0.011, 0.63, 8), M.blackMetal, at(x + dx, 0.315, z + dz));
+    kit.add(rbox(0.34, 0.012, 0.012, 0.004), M.blackMetal, at(x, 0.22, z - 0.16));
+  }
+
+  // The row of spots over the counter. One warm light stands for the five of them.
+  const spotsZ = wallZ - 1.75;
+  kit.add(rbox(2.2, 0.025, 0.035, 0.006), white, at(X(3.3), ROOM.height - 0.07, spotsZ));
+  for (const u of [2.35, 2.85, 3.25, 3.75, 4.1]) {
+    kit.add(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 8), white, at(X(u), ROOM.height - 0.035, spotsZ));
+    kit.add(new THREE.CylinderGeometry(0.032, 0.04, 0.11, 14), white, at(X(u), ROOM.height - 0.15, spotsZ - 0.02, -0.5));
+    kit.add(new THREE.SphereGeometry(0.03, 12, 8), lit, at(X(u), ROOM.height - 0.2, spotsZ - 0.05));
+  }
+  const spots = new THREE.PointLight('#ffe2b4', 2.6, 7, 2);
+  spots.position.set(X(3.2), ROOM.height - 0.45, spotsZ - 0.1);
+  scene.add(spots);
+
+  // On the window wall, past the window: a red clock, a small red frame, and a lamp on a low cart.
+  const wallX = ROOM.left;
+  const clock = new THREE.CylinderGeometry(0.13, 0.13, 0.03, 36);
+  clock.rotateZ(Math.PI / 2);
+  kit.add(clock, red, at(wallX + 0.015, 1.86, wallZ - 1.1));
+  kit.add(rbox(0.006, 0.012, 0.09, 0.002), cream, at(wallX + 0.034, 1.875, wallZ - 1.13, 0.5));
+  kit.add(rbox(0.006, 0.012, 0.065, 0.002), cream, at(wallX + 0.034, 1.84, wallZ - 1.08, -0.9));
+  kit.add(rbox(0.02, 0.12, 0.1, 0.004), red, at(wallX + 0.01, 1.62, wallZ - 0.92));
+  kit.add(rbox(0.36, 0.72, 0.6, 0.01), M.walnut, at(wallX + 0.2, 0.36, wallZ - 1.2));
+  kit.add(new THREE.CylinderGeometry(0.045, 0.06, 0.24, 16), white, at(wallX + 0.2, 0.84, wallZ - 1.2));
+  kit.add(new THREE.CylinderGeometry(0.14, 0.16, 0.24, 24, 1, true), paint('shade', '#fff0cf', 1, { emissive: '#ffd596', emissiveIntensity: 1.1, side: THREE.DoubleSide }), at(wallX + 0.2, 1.06, wallZ - 1.2));
+  const lamp = new THREE.PointLight('#ffcf8f', 0.9, 3.5, 2);
+  lamp.position.set(wallX + 0.24, 1.1, wallZ - 1.2);
+  scene.add(lamp);
+}
+
+// ---------------------------------------------------------------------------------------------
 // The window: three panes, a deep sill, white sheers and dark green drapes
 // ---------------------------------------------------------------------------------------------
 
@@ -5653,7 +5758,7 @@ const TRANSITION = 1.6; // seconds for day to become evening when the room is li
 //   invalidateShadows: call it when something that casts a shadow has been moved, and after
 //            the browser has restored a lost graphics context
 // site: `views` is new, see the note above. The first one is the wide view.
-export function buildCorner({ light = 'day', still = false, quality = 'high', content = EMPTY_CONTENT, onChange = null, onPictureError = null, views = [] } = {}) {
+export function buildCorner({ light = 'day', still = false, quality = 'high', content = EMPTY_CONTENT, onChange = null, onPictureError = null, views = [], kitchen = false } = {}) {
   if (!views.length) throw new Error('buildRoom needs its views (the wide view, then the stops)');
   const Q = QUALITY[quality] || QUALITY.high;
   textureScale = Q.textureScale || 1;
@@ -5680,6 +5785,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
 
   // The shell and what is outside it.
   buildShell(kit, M, ao);
+  if (kitchen) buildKitchen(kit, M, scene);
   buildWindow(kit, M, ao);
   const curtains = buildCurtains(kit, M, ao, scene);
   const sill = buildSill(kit, M, ao, scene);
