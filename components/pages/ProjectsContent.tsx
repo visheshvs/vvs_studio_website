@@ -12,6 +12,11 @@ export default function ProjectsContent({ page }: { page?: boolean }) {
     <Sheet tint="projects" title="Projects" line={projectsLine} page={page}>
       <div className={styles.cards}>
         <ProjectCard
+          title="Studia Medio"
+          description="This site. A personal studio on the web, built as a 3D room you can walk through: the computer holds the projects, the notebook the journal, the shelf the photobooks, the turntable the music and the projector the films. The idea is to grow it into a studio for artists, builders and creatives of all kinds, where anyone can make a digital version of their own studio and show work in every medium, whether it is in progress, incomplete or finished."
+          tags={["Three.js", "Next.js", "React", "TypeScript", "Cloudflare R2", "GitHub Pages"]}
+        />
+        <ProjectCard
           title="ConTech Landscape"
           description="An open, weekly-updated directory of technology companies across the AECO ecosystem (architecture, engineering, construction and operations), covering construction and property tech companies (with a focus on North America). Browse companies by category, customer and project phase, from design and preconstruction to field operations, supply chain and smart buildings."
           liveUrl="https://visheshvs.github.io/contech-landscape/"

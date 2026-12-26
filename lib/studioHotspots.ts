@@ -54,7 +54,7 @@ export const stops: RoomStop[] = [
 // newest real entries when the site is built (see lib/studioNotes.ts).
 export const hotspots = [
   { id: 'about', stop: 'computer' as StopId, label: 'About', line: 'Who I am', items: ['A diary page about me'], href: '/about' },
-  { id: 'projects', stop: 'computer' as StopId, label: 'Projects', line: 'Things built', items: ['ConTech Landscape', 'Nexportify', 'Chat with P6 Schedule'], href: '/projects' },
+  { id: 'projects', stop: 'computer' as StopId, label: 'Projects', line: 'Things built', items: ['Studia Medio', 'ConTech Landscape', 'Nexportify', 'Chat with P6 Schedule'], href: '/projects' },
   { id: 'journal', stop: 'notebook' as StopId, label: 'Journal', line: 'Thoughts and reflections', items: [] as string[], href: '/journal' },
   { id: 'photobooks', stop: 'shelf' as StopId, label: 'Photobooks', line: 'Visual stories', items: [], href: '/photobooks' },
   { id: 'music', stop: 'turntable' as StopId, label: 'Music', line: 'Sounds, lists and listening bars', items: [], href: '/music' },
