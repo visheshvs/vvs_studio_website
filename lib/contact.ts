@@ -9,7 +9,8 @@ export const socials = [
   { label: 'GitHub', href: 'https://github.com/visheshvs', why: 'side projects I never finish' },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/visheshvikram/', why: 'mostly a yearly update' },
   { label: 'Active Estimating', href: 'https://activeestimating.com/', why: 'current career focus' },
-  { label: 'Work Portfolio', href: 'https://visheshvsingh.notion.site/', why: 'passions that also pay my bills' },
+  { label: 'Resume', href: 'https://visheshvsingh.notion.site/Resume-bd6d671b429d423c959d41f1e32056a3', why: 'the long version, on Notion' },
+  { label: 'Notion Portfolio', href: 'https://visheshvsingh.notion.site/', why: 'passions that also pay my bills' },
   { label: 'Google Scholar', href: 'https://scholar.google.com/citations?user=NvQJp9IAAAAJ&hl=en&oi=ao', why: 'research' },
   { label: 'ResearchGate', href: 'https://www.researchgate.net/profile/Vishesh-Singh-3', why: 'more research' },
 ];
