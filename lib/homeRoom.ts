@@ -6,4 +6,5 @@ import { createContext } from 'react';
 export const HomeRoom = createContext<{
   onPages: () => void; // the visitor wants the Pages view
   onFail: () => void;  // the 3D room gave up
+  pictureIn: boolean;  // the opening picture had already arrived when the room took the page over
 } | null>(null);
