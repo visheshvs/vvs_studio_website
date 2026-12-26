@@ -138,6 +138,9 @@ html.roomPage body { background: #15120f; }
 /* Under 900 px: the name and the settings (as small signs) on a strip of glass at the top, the
    place the camera is at on another at the foot. */
 @media (max-width: 899px) {
+  /* Here the bars lie over the moving room, and a phone has to blur what is under them anew for
+     every picture it draws. So they are plain dark glass, without the frost. */
+  .root { --glass: rgba(21, 23, 28, 0.74); --frost: none; }
   .bar { width: auto; right: 0; bottom: auto; display: block; padding: 0; height: 0; }
   .haze { display: none; }
   .site { position: fixed; z-index: 1; left: max(16px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top) + 2px); height: 44px; }
