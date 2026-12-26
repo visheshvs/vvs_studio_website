@@ -1,12 +1,4 @@
 {
-  "wallpaper": {
-    "file": "wallpaper-my3qql9j.jpg",
-    "original": "wallpaper-my3qql9j.jpg",
-    "at": [
-      0.516,
-      0.496
-    ]
-  },
   "shelfPrint": {
     "file": "shelfPrint-my3p13t6.jpg",
     "original": "shelfPrint-my3p13t6.jpg",
@@ -24,11 +16,19 @@
     ]
   },
   "shelfSmall": {
-    "file": "shelfSmall-my3q5wcx.jpg",
-    "original": "shelfSmall-my3q5wcx.jpg",
+    "file": "shelfSmall-my3r5z2d.jpg",
+    "original": "shelfSmall-my3r5z2d.jpg",
     "at": [
-      0.677,
-      0.853
+      0.634,
+      0.724
+    ]
+  },
+  "wallpaper": {
+    "file": "wallpaper-my3r8ybg.jpg",
+    "original": "wallpaper-my3r8ybg.jpg",
+    "at": [
+      0.5,
+      0.5
     ]
   }
 }
