@@ -3,6 +3,7 @@
 // here, in the 3D room's bar and on the Pages view, so they cannot come apart.
 import type { ReactNode } from 'react';
 import { hotspots, type StopId } from '@/lib/studioHotspots';
+import PhoneBar from './PhoneBar';
 import RoomPanel from './pages/RoomPanel';
 import SectionNames from './pages/SectionNames';
 import LivePanel from './pages/LivePanel';
@@ -25,6 +26,7 @@ export default function SectionPage({ tint, inside, title, line, meta, stop, chi
   const hash = section ? '#' + section.href.slice(1) + (section.stop === 'computer' ? '/open' : '') : '';
   return (
     <div className={styles.page}>
+      <PhoneBar hash={hash} />
       <RoomPanel stop={at} title={title} line={line} meta={meta} hash={hash} live={<LivePanel stop={at} hash={hash} />} />
       {section && !inside && <ToPages place={section.href.slice(1)} />}
       <div className={styles.main}>

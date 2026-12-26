@@ -1,12 +1,14 @@
 'use client';
 
 // The index rail down the left edge of the room: the site's name, the six places numbered as
-// their keys, and the settings as words (small signs on a phone). It must not import three.js.
+// their keys, and the settings as words. On a phone the settings are a menu
+// (PhoneMenu.tsx). It must not import three.js.
 import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { PAGES_SITE, type Hotspot } from '@/lib/studioHotspots';
 import { stopIndex } from '@/lib/roomRoute';
 import type { Light } from './scene/room.js';
 import LightToggle from '../LightToggle';
+import PhoneMenu from '../PhoneMenu';
 import Mark from './Mark';
 import { HouseIcon, MoonIcon, PageIcon, SunIcon } from './Icons';
 import styles from './room3d.module.css';
@@ -30,10 +32,14 @@ type Props = {
   covered: boolean;                 // something open fills the window: the bar is out of reach
   slim?: boolean;                   // the notebook is open beside the rail: the frost keeps off its pages
   playing?: ReactNode;              // what the record player has on, at the foot of the rail
+  sound: boolean;
+  onSound: () => void;
+  onRecord: () => void;             // the name of the record that plays was tapped
+  open: boolean;                    // something is open in the room
   children?: ReactNode;             // more round buttons, between the moon and the Pages view
 };
 
-export default function TopBar({ nav, sections, isHere, stop, onStep, onName, onNameFocus, live, busy, lights, light, onLight, away, onBack, onLeave, covered, slim, playing, children }: Props) {
+export default function TopBar({ nav, sections, isHere, stop, onStep, onName, onNameFocus, live, busy, lights, light, onLight, away, onBack, onLeave, covered, slim, playing, sound, onSound, onRecord, open, children }: Props) {
   const [asking, setAsking] = useState(false);
   if (asking && covered) setAsking(false); // or its Esc would be taken from what is in front
   const card = useRef<HTMLDivElement>(null);
@@ -123,6 +129,8 @@ export default function TopBar({ nav, sections, isHere, stop, onStep, onName, on
             <i aria-hidden="true">/</i>
             <button ref={button} id="room-pages" type="button" className={styles.round} aria-label="Pages view" title="Pages view" aria-expanded={asking} aria-controls="room-pages-card" onClick={() => setAsking((was) => !was)}><PageIcon /><span className={styles.say} aria-hidden="true">Pages view</span></button>
           </div>
+          {/* On a narrow window the menu stands for the two above. */}
+          <PhoneMenu view="room" pages={{ href: PAGES_SITE, onClick: (e) => onLeave(e, PAGES_SITE) }} light={light} sound={sound} onSound={onSound} onRecord={onRecord} covered={covered || open} />
         </div>
         {playing}
         {asking && (

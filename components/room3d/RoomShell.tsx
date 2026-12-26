@@ -11,11 +11,11 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState, type Mou
 import { LEAVE_ROOM } from '@/components/RoomVeil';
 import { ROUTE, sectionForKey, sectionsAtStop, stopIndex } from '@/lib/roomRoute';
 import { openInfo, parseHash, type DeskWindow, type OpenId } from '@/lib/roomOpen';
-import { soundChoice, SOUND_KEY } from '@/lib/roomSound';
 import type { WinId } from '@/lib/roomWindows';
 import type { Album, RoomContent } from '@/lib/roomContent';
 import { eveningMedia, lightChoice } from '@/lib/light';
-import { pause, play, useNowPlaying, load, mute } from '@/lib/nowPlaying';
+import { pause, play, useNowPlaying, load } from '@/lib/nowPlaying';
+import { useSoundSwitch } from '@/lib/useSoundSwitch';
 import { DESKTOP } from '@/lib/roomDesktop';
 import { openedName, track as count } from '@/lib/analytics';
 import { HomeRoom } from '@/lib/homeRoom';
@@ -99,7 +99,7 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
   const [room, setRoom] = useState<RoomState>({ stop: 0, lap: 0, open: null, depth: 0, window: null, near: null, onScreen: false, light: 'day', away: false, top: true, hover: null, ready: false });
   const [askedLight, setAskedLight] = useState<'day' | 'evening' | null>(null);
   const [live, setLive] = useState('');
-  const [sound, setSound] = useState(true);
+  const [sound, toggleSound] = useSoundSwitch(); // (leaving the room gives the music its sound back)
   // On the home page the room can start at a stop (an address like /#music, or Back from a page).
   // That stop's close-up then covers the wait instead of the wide view. (On the home page this
   // component is only ever made in the browser.)
@@ -258,17 +258,9 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
 
   // ---- sound: the music, and the computer's clicks with the mouse and soft taps for the keys ----
   const muted = useRef(false);
-  useEffect(() => {
-    try { setSound(soundChoice(localStorage.getItem(SOUND_KEY))); } catch { /* no storage: on */ }
-  }, []);
-  // (Leaving the room gives the music its sound back: the switch is only here.)
-  useEffect(() => { muted.current = !sound; mute(!sound); return () => mute(false); }, [sound]);
+  useEffect(() => { muted.current = !sound; }, [sound]);
   // The first record lies on the turntable from the start, not playing.
   useEffect(() => { if (tracks[0]) load(tracks[0], tracks); }, [tracks]);
-  const toggleSound = useCallback(() => setSound((was) => {
-    try { localStorage.setItem(SOUND_KEY, was ? 'off' : 'on'); } catch { /* it is only not remembered */ }
-    return !was;
-  }), []);
   useEffect(() => {
     if (mode !== 'on') return;
     const sounds = createSounds();
@@ -388,6 +380,7 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
         nav={dock} sections={hotspots} stop={live3d ? room.stop : 0} onStep={step} onName={dockClick} onNameFocus={focusGoes} live={live3d} busy={live3d && !room.ready} lights={live3d && room.ready}
         isHere={(s) => live3d && room.stop === stopIndex(s.stop) && (!room.window || room.window === s.id)}
         covered={behind} slim={!!room.open?.startsWith('journal')} light={room.light} onLight={(light) => handle.current?.setLight(light)} away={room.away} onBack={() => handle.current?.goToStop(0)} onLeave={follow}
+        sound={sound} onSound={toggleSound} onRecord={() => handle.current?.open('music/now-playing')} open={!!room.open}
         playing={live3d && onPlayer && (
           <div className={styles.playing} data-player data-open={!!room.open || undefined}>
             <button type="button" onClick={() => (playing ? pause() : play(onPlayer, tracks))}>{playing ? 'Pause' : 'Play'}</button>

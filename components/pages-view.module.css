@@ -24,7 +24,7 @@
 @media (max-width: 899px) {
   .layer + .layer, .words > div + div { display: none; }
   .layer, .words > div { opacity: 1 !important; visibility: visible !important; transform: none !important; }
-  .section + .section { padding-top: 4rem; }
+  .section + .section { padding-top: calc(4rem + 48px + env(safe-area-inset-top)); } /* the bar and the names lie over it */
   .section { padding-bottom: 0.5rem; }
   .section:first-child { scroll-snap-align: none; }
   .banner { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: max(38vh, 15rem); margin: 0 -1.25rem 2.25rem; padding: 1.25rem 1.25rem 1.5rem; box-sizing: border-box; overflow: hidden; color: #f4f4f1; background: #15171c; }
