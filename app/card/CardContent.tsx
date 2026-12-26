@@ -2,7 +2,11 @@
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
+import Logo from '@/components/Logo';
+import PanelPicture from '@/components/pages/PanelPicture';
+import { stills } from '@/lib/studioHotspots';
 import styles from './card.module.css';
 
 const contactInfo = {
@@ -51,45 +55,52 @@ export default function CardContent() {
     { label: 'Instagram', href: contactInfo.instagram },
     { label: 'GitHub', href: contactInfo.github },
     { label: 'Substack', href: contactInfo.substack },
-    { label: 'Active Estimating', href: contactInfo.activeEstimating },
-    { label: 'Visit Studia Medio', href: contactInfo.studiaMedio },
   ];
 
+  // A card of its own, not a page of the site: the room across its top, the portrait framed like
+  // the pictures on the room's wall, then the lines of a business card under thin rules.
   return (
-    <div className={styles.card}>
-      <Image
-        className={styles.photo}
-        src="https://media.visheshvs.com/about/headshot.webp"
-        alt="Vishesh Vikram Singh"
-        width={300}
-        height={300}
-      />
-      <div className={styles.parts}>
-        <section>
-          <h2>Contact</h2>
-          <ul>
-            <li><a href={`mailto:${contactInfo.emailPersonal}`}>{contactInfo.emailPersonal}</a></li>
-            <li><a href={`mailto:${contactInfo.emailWork}`}>{contactInfo.emailWork}</a></li>
-          </ul>
-        </section>
-        <section>
-          <h2>Find Me Online</h2>
-          <ul>
-            {online.map((l) => (
-              <li key={l.label}><a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a></li>
-            ))}
-          </ul>
-        </section>
-        <section>
-          <h2>Scan to save contact</h2>
-          <div className={styles.code}>
-            {vcfContent && <QRCodeSVG value={vcfContent} size={160} fgColor="#15171c" bgColor="#ffffff" level="M" />}
+    <main className={styles.desk}>
+      <Link href="/" className={styles.home}><Logo />Studia Medio</Link>
+      <article className={styles.card}>
+        <header className={styles.top}>
+          <div className={styles.room}><PanelPicture day={stills.wide.day} evening={stills.wide.evening} at="50% 62%" /></div>
+          <div className={styles.frame}>
+            <Image src="https://media.visheshvs.com/about/headshot.webp" alt="" width={300} height={300} priority />
           </div>
-          <button className={styles.button} onClick={() => downloadVcf(vcfContent)} disabled={!vcfContent}>
-            Download Contact (.vcf)
-          </button>
+          <h1>{contactInfo.name}</h1>
+          <p>{contactInfo.location}</p>
+        </header>
+
+        <dl className={styles.lines}>
+          <div><dt>Personal</dt><dd><a href={`mailto:${contactInfo.emailPersonal}`}>{contactInfo.emailPersonal}</a></dd></div>
+          <div><dt>Work</dt><dd><a href={`mailto:${contactInfo.emailWork}`}>{contactInfo.emailWork}</a></dd></div>
+          <div>
+            <dt>Online</dt>
+            <dd className={styles.online}>
+              {online.map((l) => <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>)}
+            </dd>
+          </div>
+        </dl>
+
+        <section className={styles.save} aria-label="Save my contact">
+          <div className={styles.code}>
+            {vcfContent && <QRCodeSVG value={vcfContent} size={132} fgColor="#15171c" bgColor="#ffffff" level="M" />}
+          </div>
+          <div>
+            <h2>Scan to save my contact</h2>
+            <p>Or keep it as a file for your address book.</p>
+            <button className={styles.button} title="Downloads a .vcf contact file" onClick={() => downloadVcf(vcfContent)} disabled={!vcfContent}>Save contact</button>
+          </div>
         </section>
-      </div>
-    </div>
+
+        <div className={styles.doors}>
+          <a href={contactInfo.activeEstimating} target="_blank" rel="noopener noreferrer">Active Estimating</a>
+          <Link href="/">Visit Studia Medio</Link>
+        </div>
+
+        <footer className={styles.foot}><Logo size={16} />Between ideas and form</footer>
+      </article>
+    </main>
   );
 }
