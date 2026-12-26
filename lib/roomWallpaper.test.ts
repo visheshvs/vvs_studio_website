@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { paintWallpaper } from './roomWallpaper.ts';
+import { paintWallpaper, WALLPAPERS } from './roomWallpaper.ts';
 
 // A stand-in for a canvas's drawing tools: it writes down every call and every value set.
 function recorder() {
@@ -14,6 +14,17 @@ function recorder() {
     set: (_, name: string, value) => { calls.push({ name: 'set ' + name, args: [value] }); return true; },
   });
   return { calls, ctx: ctx as unknown as CanvasRenderingContext2D };
+}
+
+for (const name of Object.keys(WALLPAPERS)) {
+  test(`the "${name}" wallpaper draws with finite numbers and leaves the canvas as it found it`, () => {
+    const { calls, ctx } = recorder();
+    paintWallpaper(ctx, 1280, 720, name);
+    assert.ok(calls.some((c) => c.name === 'fillRect' || c.name === 'fill'));
+    for (const call of calls) for (const value of call.args) if (typeof value === 'number') assert.ok(Number.isFinite(value), call.name);
+    const count = (n: string) => calls.filter((c) => c.name === n).length;
+    assert.equal(count('save'), count('restore'));
+  });
 }
 
 for (const [w, h] of [[1280, 720], [2560, 1080], [390, 844]]) {
