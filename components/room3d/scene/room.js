@@ -3847,6 +3847,18 @@ function buildMonitor(kit, M, ao, content, picture, x, y, z, yaw) {
   });
   screenMaterial.userData.castShadow = false;
   buildStickyNotes(kit, M, head);
+  // The webcam clipped to the top edge: what the Camera on this computer looks through. A small
+  // black body with a clip down the back, a glass lens in a metal ring and a green light beside it.
+  const camY = (SH + 0.026) / 2 + 0.013, camZ = 0.004;
+  kit.add(rbox(0.088, 0.03, 0.032, 0.013, 4), M.blackPlastic, inside(head, 0, camY, camZ));
+  kit.add(rbox(0.036, 0.04, 0.006, 0.002, 2), M.blackPlastic, inside(head, 0, camY - 0.03, -HD / 2 - 0.0035));
+  const faceZ = camZ + 0.016, disc = (r, d) => new THREE.CylinderGeometry(r, r, d, 28).rotateX(Math.PI / 2);
+  kit.add(disc(0.0115, 0.003), M.aluminium, inside(head, 0, camY, faceZ));
+  kit.add(disc(0.0092, 0.0036), M.make('webcam-lens', { color: '#07080c', roughness: 0.08, metalness: 0.6 }), inside(head, 0, camY, faceZ + 0.0002));
+  kit.add(disc(0.0034, 0.004), M.make('webcam-glass', { color: '#2a3a66', roughness: 0.05, metalness: 0.9 }), inside(head, 0, camY, faceZ + 0.0003));
+  const camLight = M.make('webcam-light', { color: '#0c2a12', roughness: 0.4, emissive: '#56e07a', emissiveIntensity: 1.4 });
+  camLight.userData.castShadow = false;
+  kit.add(new THREE.SphereGeometry(0.0022, 10, 8), camLight, inside(head, 0.03, camY, faceZ - 0.0006));
   kit.add(new THREE.PlaneGeometry(SW, SH), screenMaterial, inside(head, 0, 0.003, HD / 2 + 0.0011));
   ao.flat(x, y, z - 0.02, 0.3, 0.2, { turn: yaw, r: 0.02, soft: 0.03, o: 0.5 });
   ao.flat(x, y, z - 0.03, 0.62, 0.1, { turn: yaw, r: 0.05, soft: 0.12, o: 0.2 });
