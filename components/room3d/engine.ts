@@ -100,7 +100,8 @@ export type RoomHandle = {
   noteWindow: (window: DeskWindow | null) => void; // another window is in front on the computer
   hoverBook: (slug: string | null) => void; // the keyboard is on a photobook's button
   setLight: (mode: Light) => void;
-  setRecord: (art: string | null) => void; // the artwork on the record that turns
+  setRecord: (art: string | null) => void; // the artwork on the record
+  setPlaying: (on: boolean) => void;       // the record turns while music plays
   saveWideView: () => void;
   stopNow: () => number;
   dispose: () => void;
@@ -1630,6 +1631,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     hoverBook: (slug) => { if (opened === 'shelf' && !mouse.over) { room.setHover(slug ? 'photobooks' : null, slug, { instant: calm() }); woke(); } },
     setLight,
     setRecord: (art) => { room.setRecord(art); wanted = Math.max(wanted, 2); },
+    setPlaying: (on) => { room.setPlaying(on); woke(); },
     saveWideView,
     stopNow,
     dispose() {
