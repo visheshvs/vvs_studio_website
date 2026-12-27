@@ -91,6 +91,11 @@ html:has(.page) { scrollbar-gutter: stable; }
    not), and told it lies on a light page, or a browser paints white behind it in the evening. */
 .text iframe { display: block; width: 100%; max-width: 100%; border: 0; border-radius: 0; color-scheme: light; }
 .text iframe[src*='spotify'] { border-radius: 12px; }
+/* Under a DJ set: the recording itself, for the studio's record player (PutOn.tsx). */
+.sheet .text .putOn { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin: 0.875rem 0 0; }
+.putOn button { min-height: 2.75rem; padding: 0 1.125rem; border: 1px solid var(--text); background: var(--text); color: var(--surface); font: 500 1rem/1 var(--grotesk); cursor: pointer; }
+.putOn button:hover { background: var(--mark); border-color: var(--mark); }
+.putOn a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 /* A music post opened: its words, then its players. Side by side only where the sheet is very wide. */
 .post { display: grid; gap: 2.125rem; }
 .post > * { min-width: 0; }
