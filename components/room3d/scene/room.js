@@ -6186,6 +6186,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
 
   // Day and evening are two ends of one dial: 0 is day, 1 is evening.
   let dial = light === 'evening' ? 1 : 0, goal = dial, lastTime = null, lastMinute = -1, lastSecond = -1;
+  const spin = { now: 0, goal: 0 }; // the record: 0 stands still, 1 turns at its full speed
   const state = {};
   const look = { glow: 0, vignette: 0, saturation: 1, contrast: 1 };
   function show() {
@@ -6239,6 +6240,8 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     // Switches day and evening without rebuilding anything.
     // site: `instant` switches at once, for the button that saves the wide view in both lights.
     setRecord: turntable.setRecord,
+    // site: the record turns only while music plays. It takes a moment to get going and to stop.
+    setPlaying(on) { spin.goal = on ? 1 : 0; },
     setLight(mode, { instant = false } = {}) {
       goal = mode === 'evening' ? 1 : 0;
       if (still || instant) { dial = goal; show(); }
@@ -6275,7 +6278,9 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
       // movements hold where they are, so a picture drawn for another reason does not show
       // them jumped to a new place.
       if (ambient) {
-        turntable.record.rotation.y = -seconds * (100 / 3 / 60) * Math.PI * 2; // 33 1/3 turns a minute
+        spin.now += (spin.goal - spin.now) * Math.min(1, dt * 4);
+        if (Math.abs(spin.goal - spin.now) < 0.01) spin.now = spin.goal;
+        turntable.record.rotation.y -= spin.now * dt * (100 / 3 / 60) * Math.PI * 2; // 33 1/3 turns a minute
         dust.drift(seconds);
         steam.material.uniforms.uTime.value = seconds;
         projection.sway(seconds);

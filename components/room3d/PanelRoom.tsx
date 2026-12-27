@@ -11,10 +11,12 @@ import { DESKTOP } from '@/lib/roomDesktop';
 import type { RoomContent } from '@/lib/roomContent';
 import { ROUTE, stopIndex } from '@/lib/roomRoute';
 import { DARK, lightChoice, onLightChange } from '@/lib/light';
+import { useNowPlaying } from '@/lib/nowPlaying';
 import { onViewChange, pagesKept } from '@/lib/useViewMode';
 import { runsRoom } from '@/lib/roomSupport';
 import { CLOSE_UP_RATIO, stills, stops, wideView, type StopId } from '@/lib/studioHotspots';
 import { keep } from '@/components/pages/panelCrop';
+import type { RoomHandle } from './engine';
 import { pictures, recordPicture } from './pictures';
 import styles from './panel.module.css';
 
@@ -24,6 +26,11 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
   const [shown, setShown] = useState(false);
   const plain = useSyncExternalStore(onViewChange, pagesKept, () => false);
   const router = useRouter();
+  // The record wears the artwork of what is on the player, and turns while it plays.
+  const handle = useRef<RoomHandle | null>(null);
+  const art = useNowPlaying((s) => s.track?.artSrc ?? null) ?? content.tracks[0]?.artSrc ?? null, playing = useNowPlaying((s) => s.playing);
+  useEffect(() => { if (shown) handle.current?.setRecord(art); }, [art, shown]);
+  useEffect(() => { if (shown) handle.current?.setPlaying(playing); }, [playing, shown]);
   // Without loading the site again, so that music goes on playing.
   const toRoom = (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -66,7 +73,8 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
           dev: false,
         });
         const unsubscribe = onLightChange(() => { const light = lightChoice() ?? (window.matchMedia(DARK).matches ? 'evening' : 'day'); room.setLight(light); });
-        dispose = () => { unsubscribe(); room.dispose(); };
+        handle.current = room;
+        dispose = () => { handle.current = null; unsubscribe(); room.dispose(); };
         if (gone) dispose();
       } catch { box.replaceChildren(); }
     };
