@@ -37,7 +37,7 @@ test('the list beside the entry: newest first, Substack entries link out, the re
     { date: '28 Nov 2024', title: 'c', href: '/journal/c', external: false },
   ]);
   assert.equal(latelyList(readEntries(), 7).length, 7);
-  assert.equal(latelyList(readEntries(), 7)[0].title, 'agency');
+  assert.equal(latelyList(readEntries(), 7)[0].date, shortDate(readEntries().map((e) => e.date).sort().pop()!)); // the newest there is
 });
 
 test('the notebook lists every entry, newest first, and says which ones live elsewhere', () => {
