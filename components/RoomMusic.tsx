@@ -2,7 +2,7 @@
 // The Designer's music page: records for the turntable and Vishesh's DJ sets. Drop files on it (an
 // MP3 brings its own title, artist and artwork), complete what is missing, upload them.
 import { useState } from 'react';
-import { isWav, LOCAL_MUSIC, PUBLIC_MUSIC, whyNot, type Track } from '@/lib/musicTracks';
+import { inOrder, isWav, LOCAL_MUSIC, PUBLIC_MUSIC, whyNot, type Track } from '@/lib/musicTracks';
 import styles from './room-pictures.module.css';
 
 const URL = '/api/music';
@@ -12,6 +12,7 @@ export default function RoomMusic({ start, online }: { start: Track[]; online: b
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
+  const [held, setHeld] = useState<string | null>(null); // the record being dragged to another place
 
   async function ask(method: string, body: BodyInit | undefined, done: string) {
     setBusy(true);
@@ -30,8 +31,17 @@ export default function RoomMusic({ start, online }: { start: Track[]; online: b
       setNote((isWav(file.name) ? 'Converting ' : 'Taking in ') + file.name);
       const form = new FormData();
       form.set('file', file);
-      if (!(await ask('POST', form, `${file.name}: in. It is on the turntable on this Mac.`))) return;
+      if (!(await ask('POST', form, `${file.name}: in. Its place is in the order below, on this Mac.`))) return;
     }
+  }
+  // Moves one to another place, here at once and then in the list on this Mac.
+  async function move(file: string, to: number) {
+    const files = tracks.map((t) => t.file), from = files.indexOf(file);
+    if (from < 0 || to < 0 || to >= files.length || to === from) return;
+    files.splice(to, 0, ...files.splice(from, 1));
+    const before = tracks;
+    setTracks(inOrder(tracks, files));
+    if (!(await ask('PATCH', JSON.stringify({ order: files }), `${tracks[from].title}: now number ${to + 1}`))) setTracks(before);
   }
   // Any picture, made into a square web copy first.
   async function takeArt(track: string, file: File | undefined) {
@@ -68,6 +78,29 @@ export default function RoomMusic({ start, online }: { start: Track[]; online: b
         Drop recordings here, or choose them
         <input type="file" multiple accept=".mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; take(files); }} />
       </label>
+      {tracks.length > 1 && <section>
+        <h2>The order</h2>
+        <p>Drag a record to its place, or use the buttons. The first is on the turntable when the room opens, and they play from the top down. A new recording goes to the end. The live site follows after an upload and a push.</p>
+        <ol className={styles.order}>
+          {tracks.map((t, i) => (
+            <li key={t.file} draggable={!busy} data-held={held === t.file || undefined}
+              onDragStart={(e) => { setHeld(t.file); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.title); }}
+              onDragEnd={() => setHeld(null)} onDragOver={(e) => { if (held) e.preventDefault(); }}
+              onDrop={(e) => { e.preventDefault(); if (held) move(held, i); setHeld(null); }}>
+              <span className={styles.place}>{i + 1}</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {t.art ? <img src={`${LOCAL_MUSIC}/${t.art}`} alt="" draggable={false} onError={(e) => { const at = `${PUBLIC_MUSIC}/${t.art}`; if (e.currentTarget.src !== at) e.currentTarget.src = at; }} /> : <span className={styles.noArt} />}
+              <span className={styles.what}><b>{t.title}</b>{t.artist && <small>{t.artist}</small>}</span>
+              <span className={styles.row}>
+                {i > 0 && <button type="button" disabled={busy} aria-label={`${t.title}: to the top`} onClick={() => move(t.file, 0)}>To the top</button>}
+                <button type="button" disabled={busy || i === 0} aria-label={`${t.title}: up`} onClick={() => move(t.file, i - 1)}>Up</button>
+                <button type="button" disabled={busy || i === tracks.length - 1} aria-label={`${t.title}: down`} onClick={() => move(t.file, i + 1)}>Down</button>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <h2>About each one</h2>
+      </section>}
       <ul className={styles.tracks}>
         {tracks.map((t) => (
           <li key={t.file}>

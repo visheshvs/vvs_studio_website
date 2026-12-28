@@ -8,7 +8,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { deletePublic, putPublic, r2Ready } from './photobook/r2.ts';
 import { imageKind, readTags } from './id3.ts';
-import { audioType, fromName, isArtFile, isLink, isTrackFile, isWav, LOCAL_MUSIC, PUBLIC_MUSIC, sameAlbum, trackFile, whyNot, withTrack, type Playable, type Track } from './musicTracks.ts';
+import { audioType, fromName, inOrder, isArtFile, isLink, isTrackFile, isWav, LOCAL_MUSIC, PUBLIC_MUSIC, sameAlbum, trackFile, whyNot, withTrack, type Playable, type Track } from './musicTracks.ts';
 
 const LOCAL = path.join(process.cwd(), 'studio-music');
 const LIST = path.join(LOCAL, 'tracks.json');
@@ -96,6 +96,9 @@ export async function nameTrack({ file, title, artist, note, link, set }: { file
     return to && !t.link && sameAlbum(t, track) ? { ...t, link: to } : t;
   }));
 }
+
+// The order they stand and play in. The first is on the turntable when the room opens.
+export const orderTracks = async (files: string[]) => write(inOrder(await readTracks(), files));
 
 // Off the list. The file itself stays in studio-music/.
 export const dropTrack = async (file: string) => write((await readTracks()).filter((t) => t.file !== file));
