@@ -1,13 +1,12 @@
 'use client';
 
 // The menu of the bar at the top of a narrow window, the same in the room (TopBar.tsx) and on the
-// pages (PhoneBar.tsx): the two views as pictures, the music and the sound. Starting the music from
-// it shows the record in a strip under the bar; put away, the music goes on, and a dot on the
+// pages (PhoneBar.tsx): the two views as pictures, the music and the sound. The record
+// on the player shows in a strip under the bar from the start; put away, the music goes on, and a dot on the
 // button says so. It must not import three.js.
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from 'next/link';
-import kept from '@/content/music-tracks.json';
-import { PUBLIC_MUSIC, type Playable, type Track } from '@/lib/musicTracks';
+import { records } from '@/lib/musicPublished';
 import { play, toggle, useNowPlaying } from '@/lib/nowPlaying';
 import { stills } from '@/lib/studioHotspots';
 import { CloseIcon, HouseIcon, MenuIcon, NoteIcon, PageIcon, PauseIcon, PlayIcon, SoundIcon } from './room3d/Icons';
@@ -25,9 +24,7 @@ type Props = {
   covered?: boolean;          // something open lies over the bar: no menu, no strip
 };
 
-// What to play where nothing is on the record player yet (the pages, opened before the room).
-const records: Playable[] = (kept as Track[]).map((t) => ({ ...t, src: `${PUBLIC_MUSIC}/${t.file}`, artSrc: t.art && `${PUBLIC_MUSIC}/${t.art}` }));
-let shown = false; // whether the strip is out: remembered from one page to the next
+let shown = true; // whether the strip is out, as it is on arrival: remembered from one page to the next
 
 export default function PhoneMenu({ view, room, pages, able = true, light, sound, onSound, onRecord, covered }: Props) {
   const [open, setOpen] = useState(false);
@@ -86,7 +83,7 @@ export default function PhoneMenu({ view, room, pages, able = true, light, sound
                 ))}
               </div>
             )}
-            <button type="button" className={styles.row} data-row="music" onClick={music}><NoteIcon />Music<span>{playing ? 'Playing' : 'Play'}</span></button>
+            <button type="button" className={styles.row} data-row="music" data-player onClick={music}><NoteIcon />Music<span>{playing ? 'Playing' : 'Play'}</span></button>
             <button type="button" className={styles.row} data-row="sound" role="switch" aria-checked={sound} onClick={onSound}><SoundIcon on={sound} />Sound<span>{sound ? 'On' : 'Off'}</span></button>
           </div>
         </>

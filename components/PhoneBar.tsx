@@ -6,6 +6,8 @@ import { useEffect, useState, useSyncExternalStore, type MouseEvent } from 'reac
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { chooseLight } from '@/lib/light';
+import { records } from '@/lib/musicPublished';
+import { arrive } from '@/lib/nowPlaying';
 import { runsRoom } from '@/lib/roomSupport';
 import { PAGES_SITE, ROOM_SITE } from '@/lib/studioHotspots';
 import { useLight } from '@/lib/useLight';
@@ -18,7 +20,7 @@ import styles from './phone-menu.module.css';
 
 type Props = {
   hash?: string;                      // the page's place in the room, for the way there
-  home?: { onRoom?: () => void; onTop: (e: MouseEvent) => void }; // it is the Pages view itself
+  home?: { active: boolean; onRoom?: () => void; onTop: (e: MouseEvent) => void }; // it is the Pages view itself
 };
 
 const NARROW = '(max-width: 899px)';
@@ -32,6 +34,10 @@ export default function PhoneBar({ hash = '', home }: Props) {
   const kept = useSyncExternalStore(onViewChange, pagesKept, () => false);
   const [able, setAble] = useState(true);
   useEffect(() => setAble(runsRoom()), []);
+  // The first record starts on every page a visitor can arrive on. (Not in the Pages view while the
+  // room is what is shown: the room does it there.)
+  const seen = home?.active ?? true;
+  useEffect(() => { if (seen) arrive(records); }, [seen]);
   const plain = !!home || kept;
   // Without loading the site again, so that music goes on playing.
   const toRoom = (e: MouseEvent) => {

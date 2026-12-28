@@ -11,7 +11,7 @@ export type SiteEvent =
   | 'opened'         // something opened in the room: `what`
   | 'view_changed'   // Room view or Pages view: `view`, and `why` (chosen, no_3d, room_stopped)
   | 'light_changed'  // Day or Evening was chosen: `light`
-  | 'music_started'  // a track began: `title`
+  | 'music_started'  // a track began: `title`, and `on_arrival` when it was not chosen
   | 'card'           // on the contact card: `action` (save_contact)
   | 'email_copied'   // the address was copied (the address is not sent)
   | 'left_site'      // a link to another site was followed: `site`
