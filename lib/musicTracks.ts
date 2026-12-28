@@ -17,16 +17,27 @@ export const FIRST_RECORD = { title: 'Sketches.23', album: 'Sketches.23', artist
 const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') === b.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 export const sameAlbum = (a: Pick<Track, 'album'>, b: Pick<Track, 'album'>) => same(a.album, b.album);
 
-// The newest stands first, but an album stays together, in its own order. What one of its tracks
-// already knows (the link, the artwork), the new one gets too.
+// A new record goes to the end, so it never takes the first one's place on the turntable; an album
+// stays together, in its own order. What one of its tracks already knows (the link, the artwork),
+// the new one gets too. The order can then be changed by hand (inOrder).
 export function withTrack(tracks: Track[], added: Track): Track[] {
   const album = tracks.filter((t) => sameAlbum(t, added));
   const known = [...album, ...(sameAlbum(FIRST_RECORD, added) ? [FIRST_RECORD as Partial<Track>] : [])];
   const track = { ...added, link: added.link ?? known.find((t) => t.link)?.link, art: added.art ?? known.find((t) => t.art)?.art, note: added.note || known.find((t) => t.note)?.note || '' };
-  if (!album.length) return [track, ...tracks];
+  if (!album.length) return [...tracks, track];
   const whole = [...album, track].sort((a, b) => (a.number ?? 999) - (b.number ?? 999)), first = tracks.indexOf(album[0]);
   return [...tracks.slice(0, first), ...whole, ...tracks.slice(first).filter((t) => !album.includes(t))];
 }
+
+// The list in the order asked for. Anything the order leaves out keeps its place at the end, so a
+// record is never lost by it.
+export function inOrder(tracks: Track[], files: string[]): Track[] {
+  const place = (t: Track) => { const at = files.indexOf(t.file); return at < 0 ? files.length : at; };
+  return [...tracks].sort((a, b) => place(a) - place(b));
+}
+
+// Whether a frame on the page is another site's player, by its address.
+export const isOtherPlayer = (src: string): boolean => /^https:\/\/([\w-]+\.)*(spotify|soundcloud|youtube|youtube-nocookie|vimeo|bandcamp)\.com\//.test(src);
 
 // "Listen on Bandcamp", from the link's address.
 export function linkWords(link: string): string {

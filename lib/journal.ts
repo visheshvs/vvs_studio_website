@@ -31,6 +31,7 @@ export async function getAllJournalEntries(): Promise<JournalEntry[]> {
         date: data.date,
         excerpt: data.excerpt,
         externalLink: data.externalLink,
+        image: data.image,
         content,
       } as JournalEntry;
     });
@@ -65,6 +66,7 @@ export async function getJournalEntry(slug: string): Promise<JournalEntry | null
       date: data.date,
       excerpt: data.excerpt,
       externalLink: data.externalLink,
+      image: data.image,
       content,
     };
   } catch (error) {

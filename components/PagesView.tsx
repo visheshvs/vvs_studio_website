@@ -143,7 +143,7 @@ export default function PagesView({ active, notes, sections, onRoom }: Props) {
 
   return (
     <div ref={root} className={`${pages.page} ${styles.view}`}>
-      <PhoneBar hash={here < 0 ? '' : '#' + sections[here].place} home={{ onRoom, onTop: (e) => go(e, -1) }} />
+      <PhoneBar hash={here < 0 ? '' : '#' + sections[here].place} home={{ active, onRoom, onTop: (e) => go(e, -1) }} />
       <header className={panel.panel}>
         <div className={panel.picture}>
           <div data-layer className={styles.layer}><Picture /></div>

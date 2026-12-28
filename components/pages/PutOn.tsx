@@ -12,7 +12,7 @@ const stopEmbeds = () => document.querySelectorAll<HTMLIFrameElement>('iframe[sr
 export default function PutOn({ track, tracks }: { track: Playable; tracks: Playable[] }) {
   const on = useNowPlaying((s) => s.track?.file === track.file), playing = useNowPlaying((s) => s.playing) && on;
   return (
-    <p className={styles.putOn}>
+    <p className={styles.putOn} data-player>
       <button type="button" onClick={() => { if (playing) return pause(); stopEmbeds(); play(track, tracks); }}>{playing ? 'Pause the turntable' : 'Put this on the turntable'}</button>
       {playing && <Link href="/music/now-playing">Now Playing</Link>}
     </p>

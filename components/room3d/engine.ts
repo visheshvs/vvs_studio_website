@@ -533,10 +533,13 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   let wheel: Wheel = wheelAt(0, -1e9);
   let lastWheel = -1e9; // when the last wheel event came
   let fingers = 0;
+  // Once another page of the site has taken the room's place, the scrolling is that page's: the room
+  // may still run for a moment, and would push it down.
+  const holdScroll = () => { if (track.isConnected) window.scrollTo(0, ownY); };
   function setGoal(p: number) {
     pGoal = p;
     ownY = yOf(p);
-    window.scrollTo(0, ownY);
+    holdScroll();
   }
 
   type Tween = { from: number; to: number; start: number; duration: number }; // places on the route
@@ -546,10 +549,10 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // fall in either order, and reading it there keeps the camera exactly one frame behind at most.
   function followScroll(now: number) {
     const y = window.scrollY, before = pGoal;
-    if (tween || Math.abs(y - ownY) < 1.5) return;
+    if (!track.isConnected || tween || Math.abs(y - ownY) < 1.5) return;
     // What is left of a flick, after the finger let go: the page stays where the room put it.
-    if (fingers === 0 && now < pinUntil) { window.scrollTo(0, ownY); return; }
-    if (opened) { window.scrollTo(0, ownY); return; } // with something open the page behind it stays put
+    if (fingers === 0 && now < pinUntil) { holdScroll(); return; }
+    if (opened) { holdScroll(); return; } // with something open the page behind it stays put
     ownY = y;
     pGoal = readScroll();
     // From here the same rule as for the wheel: left standing, it goes on to a stop.

@@ -14,7 +14,7 @@ import { openInfo, parseHash, type DeskWindow, type OpenId } from '@/lib/roomOpe
 import type { WinId } from '@/lib/roomWindows';
 import type { Album, RoomContent } from '@/lib/roomContent';
 import { eveningMedia, lightChoice } from '@/lib/light';
-import { pause, play, useNowPlaying, load } from '@/lib/nowPlaying';
+import { arrive, pause, play, useNowPlaying } from '@/lib/nowPlaying';
 import { useSoundSwitch } from '@/lib/useSoundSwitch';
 import { DESKTOP } from '@/lib/roomDesktop';
 import { openedName, track as count } from '@/lib/analytics';
@@ -259,8 +259,8 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
   // ---- sound: the music, and the computer's clicks with the mouse and soft taps for the keys ----
   const muted = useRef(false);
   useEffect(() => { muted.current = !sound; }, [sound]);
-  // The first record lies on the turntable from the start, not playing.
-  useEffect(() => { if (tracks[0]) load(tracks[0], tracks); }, [tracks]);
+  // The first record is on the turntable, and starts when the visitor arrives.
+  useEffect(() => arrive(tracks), [tracks]);
   useEffect(() => {
     if (mode !== 'on') return;
     const sounds = createSounds();
@@ -322,7 +322,7 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
   };
 
   // ---- the record player: the record in the room wears the artwork of what is on it, and the music
-  // goes on while the visitor walks about. It stops when they leave the room. ----
+  // goes on while the visitor walks about, and on the pages. ----
   const onPlayer = useNowPlaying((s) => s.track), playing = useNowPlaying((s) => s.playing);
   const art = (onPlayer ?? tracks[0])?.artSrc ?? null;
   useEffect(() => { if (room.ready) handle.current?.setRecord(art); }, [art, room.ready]);

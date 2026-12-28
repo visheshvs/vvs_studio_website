@@ -48,7 +48,7 @@ export default function PanelSettings({ hash = '', onRoom, pagesOnly }: Props) {
         <span aria-hidden="true">/</span>
         <button type="button" aria-pressed={light === 'evening'} onClick={() => chooseLight('evening')}>Evening</button>
       </div>
-      {track && <div className={styles.player} role="group" aria-label="Music">
+      {track && <div className={styles.player} data-player role="group" aria-label="Music">
         <button type="button" onClick={toggle}>{playing ? 'Pause' : 'Play'}</button>
         <Link href="/music/now-playing" title="Now Playing">{track.title}</Link>
       </div>}

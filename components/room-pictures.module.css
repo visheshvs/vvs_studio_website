@@ -36,3 +36,13 @@
 .artwork { display: block; width: 9rem; aspect-ratio: 1; object-fit: cover; }
 .tracks form > .tick { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; color: var(--text); }
 .tracks form > .tick input { width: 1.125rem; min-height: 1.125rem; padding: 0; accent-color: var(--mark); }
+/* The order of the records: each one can be dragged to another place. */
+.order { margin: 1.25rem 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
+.order li { display: grid; grid-template-columns: 1.5rem 3.5rem minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; padding: 0.5rem 0; border-top: 1px solid var(--line); cursor: grab; }
+.order li[data-held] { opacity: 0.4; }
+.order li:hover { background: var(--raised); }
+.order :is(img, .noArt) { display: block; width: 3.5rem; aspect-ratio: 1; object-fit: cover; background: var(--raised); }
+.place { text-align: right; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.what b { display: block; font-weight: 500; }
+.what small { font-size: 0.9375rem; color: var(--text-soft); }
+@media (max-width: 599px) { .order li { grid-template-columns: 1.5rem 3.5rem minmax(0, 1fr); } .order .row { grid-column: 3; } }
