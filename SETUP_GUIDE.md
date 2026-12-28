@@ -67,6 +67,7 @@ title: "Your Substack Post Title"
 date: "2024-12-17"
 excerpt: "Brief preview that appears in the journal list"
 externalLink: "https://yourname.substack.com/p/your-post-slug"
+image: "/images/previews/your-post-slug.jpg" # optional: a wide picture (16:9)
 ---
 
 This body content won't be displayed since clicking opens the external link.
