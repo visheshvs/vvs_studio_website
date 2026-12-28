@@ -1,6 +1,8 @@
 'use client';
-// The record on the turntable: its artwork, its name, where it comes from, and the player. Under it
-// everything else that can be put on.
+// Now Playing, as a catalogue: the sleeve of the record that is on, which can be turned round by
+// hand, its name and the player, and under them every record, numbered. The 3D is CSS only, so it
+// also runs in the computer's window and over the room.
+import { useRef, useState } from 'react';
 import { FIRST_RECORD, linkWords, type Playable } from '@/lib/musicTracks';
 import { pause, play, seek, useNowPlaying } from '@/lib/nowPlaying';
 import styles from './now-playing.module.css';
@@ -9,6 +11,7 @@ const clock = (s: number) => {
   const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, rest = String(Math.floor(s % 60)).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${rest}` : `${m}:${rest}`;
 };
+const catalogue = (i: number) => 'SM ' + String(i + 1).padStart(3, '0');
 
 function Time() {
   const at = useNowPlaying((s) => s.at), length = useNowPlaying((s) => s.length);
@@ -20,43 +23,71 @@ function Time() {
   );
 }
 
+const REST = -24; // degrees: how the sleeve stands when nobody holds it
+function Sleeve({ record, number, out }: { record: Partial<Playable> & { title: string }; number: string; out: boolean }) {
+  const [turn, setTurn] = useState(REST), [held, setHeld] = useState(false), grip = useRef({ x: 0, turn: 0, moved: false });
+  const { title, artist, album, note, number: place, artSrc: art } = record;
+  const over = () => setTurn((t) => (Math.round((t - REST) / 180) + 1) * 180 + REST);
+  // The disc comes out on one side, so sleeve and disc move over to stay in the middle together.
+  const aside = out ? -20 * Math.cos((turn * Math.PI) / 180) : 0;
+  return (
+    <div className={styles.show}>
+      <div className={styles.stage} role="img" aria-label={art ? `Artwork: ${album || title}` : `The sleeve of ${title}`}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); grip.current = { x: e.clientX, turn, moved: false }; setHeld(true); }}
+        onPointerMove={(e) => { if (!held) return; const by = e.clientX - grip.current.x; if (Math.abs(by) > 4) grip.current.moved = true; if (grip.current.moved) setTurn(grip.current.turn + by * 0.6); }}
+        onPointerUp={() => { setHeld(false); if (!grip.current.moved) over(); }} onPointerCancel={() => setHeld(false)}>
+        <div className={styles.sleeve} data-held={held || undefined} data-out={out || undefined} style={{ transform: `translateX(${aside.toFixed(2)}%) rotateX(4deg) rotateY(${turn.toFixed(1)}deg)` }}>
+          <span className={styles.front}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {art ? <img src={art} alt="" draggable={false} /> : <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" /><circle cx="50" cy="50" r="29" /><circle cx="50" cy="50" r="13" /><circle cx="50" cy="50" r="1.2" /></svg>}
+          </span>
+          <span className={styles.edge} /><span className={styles.edge} data-right />
+          <span className={styles.back}>
+            <b>{title}</b>
+            {artist && <i>{artist}</i>}
+            {album && album !== title && <i>{album}{place ? `, track ${place}` : ''}</i>}
+            {note && <i>{note}</i>}
+            <small>{number}<br />Studia Medio</small>
+          </span>
+          <span className={styles.disc}><i style={art ? { backgroundImage: `url("${art}")` } : undefined} /></span>
+        </div>
+      </div>
+      <p className={styles.turn}><button type="button" onClick={over}>Turn it over</button>, or drag it round</p>
+    </div>
+  );
+}
+
 // The music goes on when this is put away or left: every page has the way to pause it.
 export default function NowPlaying({ tracks }: { tracks: Playable[] }) {
   const loaded = useNowPlaying((s) => s.track), playing = useNowPlaying((s) => s.playing), failed = useNowPlaying((s) => s.failed);
-  const track = tracks.find((t) => t.file === loaded?.file) ?? tracks[0];
-  const { title, artist, note, link } = track ?? FIRST_RECORD, art = track?.artSrc, album = track?.album;
+  const at = Math.max(0, tracks.findIndex((t) => t.file === loaded?.file)), track = tracks[at];
+  const record = track ?? FIRST_RECORD, { title, artist, album, note, link } = record;
   return (
     <div className={styles.now}>
-      <div className={styles.record}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {art ? <img className={styles.art} src={art} alt={`Artwork: ${album || title}`} /> : (
-          <svg className={styles.art} viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" /><circle cx="50" cy="50" r="29" /><circle cx="50" cy="50" r="13" /><circle cx="50" cy="50" r="1.2" /></svg>
+      <Sleeve key={track?.file} record={record} number={catalogue(at)} out={playing} />
+      <div className={styles.about}>
+        <p>{catalogue(at)}</p>
+        <h2>{title}</h2>
+        <p>{[artist, album !== title && album].filter(Boolean).join(', ')}</p>
+        {note && <p>{note}</p>}
+        {track && <div className={styles.player} data-player>
+          <button type="button" className={styles.play} onClick={() => (playing ? pause() : play(track, tracks))}>{playing ? 'Pause' : 'Play'}</button>
+          <Time />
+        </div>}
+        <p role="status">{failed ? 'This recording could not be loaded. Press Play to try again.' : ''}</p>
+        {link && <p><a href={link} target="_blank" rel="noopener noreferrer">{linkWords(link)}</a></p>}
+        {tracks.length > 1 && (
+          <ol className={styles.list} aria-label="Every record: choose one to play it" data-player>
+            {tracks.map((t, i) => (
+              <li key={t.file}>
+                <button type="button" aria-current={i === at || undefined} onClick={() => { if (i !== at || !playing) play(t, tracks); }}>
+                  <small>{catalogue(i)}</small><span>{t.title}</span><small>{[t.artist, t.set && 'DJ set'].filter(Boolean).join(', ')}</small>
+                </button>
+              </li>
+            ))}
+          </ol>
         )}
-        <div className={styles.about}>
-          <h2>{title}</h2>
-          {artist && <p className={styles.artist}>{artist}</p>}
-          {album && album !== title && <p>{album}</p>}
-          {note && <p>{note}</p>}
-          {link && <p><a href={link} target="_blank" rel="noopener noreferrer">{linkWords(link)}</a></p>}
-          {track && <>
-            <button type="button" className={styles.play} onClick={() => (playing ? pause() : play(track, tracks))}>{playing ? 'Pause' : 'Play'}</button>
-            <Time />
-          </>}
-          <p role="status">{failed ? 'This recording could not be loaded. Press Play to try again.' : ''}</p>
-        </div>
       </div>
-      {tracks.length > 1 && <section className={styles.others} aria-label="Put on something else">
-        <h3>Put on something else</h3>
-        <ol>
-          {tracks.map((t) => (
-            <li key={t.file}>
-              <button type="button" aria-current={t === track || undefined} onClick={() => play(t, tracks)}>
-                <span>{t.title}</span><small>{[t.artist, t.set && 'DJ set'].filter(Boolean).join(', ')}</small>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </section>}
     </div>
   );
 }
