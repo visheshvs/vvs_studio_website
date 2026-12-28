@@ -41,12 +41,12 @@ html:has(.page) { scrollbar-gutter: stable; }
 .sheet .more { margin-top: 2.5rem; font-size: 0.9375rem; color: var(--text-soft); }
 .back { display: inline-flex; align-items: center; min-height: 2.75rem; margin-bottom: 1.5rem; font-size: 0.9375rem; }
 
-/* ---- a grid of things under rules (Projects, Music) ---- */
+/* ---- a grid of things under rules (Music) ---- */
 .cards { display: grid; gap: 2.5rem 1.5rem; }
 @container (min-width: 34rem) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 50rem) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .card { min-width: 0; padding-top: 0.875rem; border-top: 1px solid var(--line); }
-/* Cards in named groups (Projects). */
+/* Projects in named groups. */
 .group + .group { margin-top: 4rem; }
 .sheet .groupName { margin-bottom: 1.25rem; font-weight: 500; font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 .sheet .card :is(h2, h3) { font-weight: 500; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
@@ -58,17 +58,47 @@ html:has(.page) { scrollbar-gutter: stable; }
 .outs { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: 0.375rem; font-size: 0.9375rem; line-height: 1.4; }
 .outs a { display: inline-flex; align-items: center; min-height: 2.5rem; }
 
+/* ---- pictures of projects and journal entries (Preview.tsx) ---- */
+.preview { display: flex; align-items: flex-end; box-sizing: border-box; aspect-ratio: 16 / 9; overflow: hidden; padding: 0.875rem; background: var(--raised); color: var(--text-soft); font-weight: 500; font-size: 1.125rem; line-height: 1.15; letter-spacing: -0.01em; }
+.preview:has(img) { padding: 0; }
+.preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- Projects: one to a ruled row, as the journal's entries (ProjectRow.tsx) ---- */
+.projects { border-bottom: 1px solid var(--line); }
+.project { position: relative; display: grid; align-items: start; gap: 0.75rem 1.75rem; padding: 1.125rem 0; border-top: 1px solid var(--line); }
+.project > a { display: block; text-decoration: none; }
+.project > div { display: flex; flex-direction: column; min-width: 0; height: 100%; }
+.sheet .project h3 { font-weight: 500; font-size: 1.6875rem; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.project p { font-size: 0.9375rem; line-height: 1.5; color: var(--text-soft); }
+.project .years { font-variant-numeric: tabular-nums; }
+.sheet .project .tags { margin-top: 0.5rem; font-size: 0.8125rem; color: var(--text); }
+/* (At the foot of the row, on the right.) */
+.project .outs { justify-content: flex-end; margin-top: auto; padding-top: 0.25rem; }
+.project .outs button { min-height: 2.5rem; padding: 0; border: 0; background: none; color: var(--mark); font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; cursor: pointer; }
+@container (min-width: 34rem) { .project { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); } }
+/* What it is about has no height until it opens. */
+.story { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.35s ease-out, visibility 0s 0.35s; }
+.story > div { min-height: 0; overflow: hidden; }
+.sheet .story p { padding-top: 0.5rem; }
+.project[data-open] .story { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+/* The mouse has to rest a moment first, so that only passing over does not move the page. */
+@media (hover: hover) {
+  .project:not([data-open]):hover .story { grid-template-rows: 1fr; visibility: visible; transition-delay: 0.15s; }
+  .project .outs button:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+}
+@media (prefers-reduced-motion: reduce) { .story { transition: none; } }
+
 /* ---- the journal: its entries as a ruled list ---- */
 .entries { list-style: none; padding: 0; border-bottom: 1px solid var(--line); }
-.entry { display: grid; gap: 0.125rem 1rem; padding: 0.9375rem 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; transition: none; }
+.entry { display: grid; gap: 0.75rem 1.75rem; padding: 1.125rem 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; transition: none; }
 .entry time, .entry small { font-size: 0.9375rem; line-height: 1.5; color: var(--text-soft); }
 .sheet .entry h2 { font-weight: 500; font-size: 1.6875rem; line-height: 1.15; letter-spacing: -0.02em; }
 .entry:hover h2 { color: var(--mark); }
 .sheet .entry p { font-size: 0.9375rem; line-height: 1.5; color: var(--text-soft); }
-.entry small { display: block; width: fit-content; color: var(--mark); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-@container (min-width: 44rem) {
-  .entry { grid-template-columns: 9rem minmax(0, 5fr) minmax(0, 4fr); align-items: baseline; }
-}
+/* (At the foot of the entry, on the right.) */
+.entry > div { display: flex; flex-direction: column; min-width: 0; }
+.entry small { align-self: flex-end; margin-top: auto; padding-top: 0.5rem; color: var(--mark); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+@container (min-width: 34rem) { .entry { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); } }
 .signup { max-width: 30rem; margin: 3rem auto 0; }
 .signup iframe { display: block; width: 100%; height: 320px; border: 0; background: #fff; color-scheme: light; filter: var(--embed); mix-blend-mode: var(--embed-mix); }
 

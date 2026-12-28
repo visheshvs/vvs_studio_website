@@ -9,10 +9,12 @@ export type Project = {
   liveUrl?: string;
   githubUrl?: string;
   links?: { label: string; href: string }[]; // papers and the like
+  image?: string;        // a wide picture (16:9) in public/images/previews/; without one, a plate with its title
 };
 
 export const nexportify: Project = {
   title: 'Nexportify',
+  image: '/images/previews/nexportify.jpg',
   years: '2025 to 2026',
   description: 'An open-source fork of Exportify that turns your Spotify into data. Export any playlist to CSV and analyze its genres, artists, labels, release years and audio features, or load your Extended Streaming History to explore years of listening habits, skips and obsessions. Everything runs in your browser.',
   liveUrl: 'https://visheshvs.github.io/nexportify/',
@@ -23,12 +25,14 @@ export const nexportify: Project = {
 export const tools: Project[] = [
   {
     title: 'Studia Medio',
+    image: '/images/previews/studia-medio.jpg',
     years: '2025 to now',
     description: 'This site. A personal studio on the web, built as a 3D room you can walk through: the computer holds the projects, the notebook the journal, the shelf the photobooks, the turntable the music and the projector the films. The computer opens into a desktop of its own, with windows for every section, a Terminal that answers a few commands and a Camera that takes you out of your own background and stands you in the room. That happens inside your browser, so no picture leaves your device. The idea is to grow it into a studio for artists, builders and creatives of all kinds, where anyone can make a digital version of their own studio and show work in every medium, whether it is in progress, incomplete or finished.',
     tags: ['Three.js', 'Next.js', 'React', 'TypeScript', 'MediaPipe', 'Cloudflare R2', 'GitHub Pages'],
   },
   {
     title: 'ConTech Landscape',
+    image: '/images/previews/contech-landscape.jpg',
     years: '2026 to now',
     description: 'An open, weekly-updated directory of technology companies across the AECO ecosystem (architecture, engineering, construction and operations), covering construction and property tech companies (with a focus on North America). Browse companies by category, customer and project phase, from design and preconstruction to field operations, supply chain and smart buildings.',
     liveUrl: 'https://visheshvs.github.io/contech-landscape/',
@@ -63,6 +67,7 @@ export const research: Project[] = [
   },
   {
     title: 'Full-Cycle Estimating',
+    image: '/images/previews/active-estimating.jpg',
     years: '2023 to 2025',
     description: 'Keeping cost and time predictions up to date from early concept through the maturity of design, with probabilistic and parametric methods. This work led to Active Estimating, where I am co-founder and head of product.',
     links: [{ label: 'Active Estimating', href: 'https://www.activeestimating.com/' }],
@@ -97,3 +102,7 @@ export const research: Project[] = [
     tags: ['Lean Construction', 'IGLC 2021'],
   },
 ];
+
+// Where a project leads, in the order its links stand.
+export const outsOf = ({ liveUrl, links = [], githubUrl }: Pick<Project, 'liveUrl' | 'links' | 'githubUrl'>) =>
+  [...(liveUrl ? [{ label: 'View Project', href: liveUrl }] : []), ...links, ...(githubUrl ? [{ label: 'GitHub', href: githubUrl }] : [])];

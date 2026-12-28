@@ -19,7 +19,7 @@ export default function MusicContent({ posts: allPosts, page }: { posts: MusicPo
           {/* The first post (lowest `order`, DJ Sets) leads, then the turntable and Nexportify */}
           <MusicCard entry={allPosts[0]} />
           <MusicCard entry={{ slug: 'now-playing', title: 'Now Playing', excerpt: 'What is on the turntable in the studio.' }} />
-          <ProjectCard {...nexportify} years={undefined} />
+          <ProjectCard project={nexportify} />
           {allPosts.slice(1).map((entry) => <MusicCard key={entry.slug} entry={entry} />)}
         </div>
       )}
