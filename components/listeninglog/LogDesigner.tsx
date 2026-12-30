@@ -10,7 +10,7 @@ import styles from './designer.module.css';
 
 type Draft = Omit<Partial<Release>, 'rating' | 'year' | 'tags'> & { rating: string; year: string; tags: string };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const blank = (): Draft => ({ artist: '', title: '', kind: 'album', year: '', genre: '', tags: '', rating: '', heart: false, rated: today(), thoughts: '', cover: '', links: {} });
+const blank = (): Draft => ({ artist: '', title: '', kind: 'album', year: '', genres: [], tags: '', rating: '', heart: false, rated: today(), thoughts: '', cover: '', links: {} });
 const toDraft = (r: Release): Draft => ({ ...r, rating: r.rating === null ? '' : r.rating.toFixed(1), year: String(r.year), tags: (r.tags ?? []).join(', '), thoughts: r.thoughts ?? '', cover: r.cover ?? '' });
 const toRelease = (d: Draft): Partial<Release> => ({ ...d, rating: d.rating.trim() === '' ? null : Number(d.rating), year: Number(d.year), tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean) });
 
@@ -38,10 +38,10 @@ export default function LogDesigner({ start }: { start: Log }) {
     try {
       const answer = await fetch(`/api/listening-log?lookup=${encodeURIComponent(link.trim())}`);
       if (!answer.ok) throw new Error(await answer.text());
-      const { note, ...found }: Found = await answer.json();
+      const { note, genre, ...found }: Found = await answer.json();
       const colors = found.cover ? await colorsOfCover(found.cover) : undefined;
-      setDraft((d) => ({ ...d, ...found, year: found.year ? String(found.year) : d.year, genre: found.genre ?? d.genre, kind: found.kind ?? d.kind, colors, links: { ...d.links, ...found.links } }));
-      const missing = [!found.year && 'the year', !found.kind && 'the kind', !found.genre && 'the genre'].filter(Boolean).join(', ');
+      setDraft((d) => ({ ...d, ...found, year: found.year ? String(found.year) : d.year, genres: genre && !d.genres?.includes(genre) ? [...(d.genres ?? []), genre] : d.genres, kind: found.kind ?? d.kind, colors, links: { ...d.links, ...found.links } }));
+      const missing = [!found.year && 'the year', !found.kind && 'the kind', !genre && 'the genre'].filter(Boolean).join(', ');
       setSaid(note ?? (missing ? `Filled in. Still to add by hand: ${missing}.` : 'Filled in. Add your rating and save.'));
     } catch (error) { setSaid(error instanceof Error ? error.message : 'The link could not be read'); } finally { setBusy(''); }
   };
@@ -65,10 +65,10 @@ export default function LogDesigner({ start }: { start: Log }) {
 
   return (
     <main className={`${home.home} ${styles.page}`}>
-      <h1>Listening Log</h1>
+      <h1>Heard</h1>
       <nav className={home.links}>
         <Link href="/designer">Designer</Link>
-        <Link href="/music/log">See the log on this Mac</Link>
+        <Link href="/heard">See Heard on this Mac</Link>
       </nav>
       <p className={styles.note}>Saved in <code>content/listening-log.json</code>. It goes live with the next push of the site. Covers stay at their source and are never copied here.</p>
       <p className={styles.said} role="status">{busy ? `${busy}…` : said}</p>
@@ -86,7 +86,13 @@ export default function LogDesigner({ start }: { start: Log }) {
             <label>Title <input value={draft.title} onChange={(e) => set({ title: e.target.value })} /></label>
             <label>Kind <select value={draft.kind} onChange={(e) => set({ kind: e.target.value as Kind })}>{KINDS.map((k) => <option key={k} value={k}>{KIND_NAME[k]}</option>)}</select></label>
             <label>Year it came out <input inputMode="numeric" value={draft.year} onChange={(e) => set({ year: e.target.value })} /></label>
-            <label>Genre <select value={draft.genre} onChange={(e) => set({ genre: e.target.value })}><option value="">Choose</option>{GENRES.map((g) => <option key={g}>{g}</option>)}</select></label>
+            <fieldset className={styles.genres}>
+              <legend>Genres (one or more)</legend>
+              {GENRES.map((g) => {
+                const on = draft.genres?.includes(g) ?? false;
+                return <button key={g} type="button" aria-pressed={on} onClick={() => set({ genres: on ? draft.genres!.filter((x) => x !== g) : [...(draft.genres ?? []), g] })}>{g}</button>;
+              })}
+            </fieldset>
             <label>Tags, with commas <input value={draft.tags} onChange={(e) => set({ tags: e.target.value })} /></label>
             <label>Rating, 0 to 10 (empty: not rated yet) <input type="number" min={0} max={10} step={0.1} value={draft.rating} onChange={(e) => set({ rating: e.target.value })} /></label>
             <label>Rated on <input type="date" value={draft.rated} onChange={(e) => set({ rated: e.target.value })} /></label>
@@ -149,7 +155,7 @@ export default function LogDesigner({ start }: { start: Log }) {
           {releases.map((r) => (
             <li key={r.id}>
               {r.cover ? <img src={r.cover} alt="" loading="lazy" /> : <span />}
-              <span><b>{r.title}</b> {r.heart && '♥'}<br /><small>{r.artist}. {KIND_NAME[r.kind]}, {r.genre}, {r.year}. Rated {r.rated}.</small></span>
+              <span><b>{r.title}</b> {r.heart && '♥'}<br /><small>{r.artist}. {KIND_NAME[r.kind]}, {r.genres.join(' and ')}, {r.year}. Rated {r.rated}.</small></span>
               <strong>{ratingOf(r)}</strong>
               <button type="button" onClick={() => { setDraft(toDraft(r)); setLink(''); setSaid(''); scrollTo({ top: 0 }); }}>Change</button>
               <button type="button" onClick={() => confirm(`Take ${r.title} out of the log?`) && send('DELETE', { id: r.id }, `Took out ${r.title}.`)}>Remove</button>

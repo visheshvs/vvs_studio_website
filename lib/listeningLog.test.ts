@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { appleId, clean, cleanTops, EVERYTHING, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, idOf, inOrder, narrowing, pick, placeOf, plain, sameName, spotifyId, startTop, topOf, topsOf, UNRATED, whyNot, withoutRelease, withRelease, type Log, type Release } from './listeningLog.ts';
 
-const one = (over: Partial<Release> = {}): Release => ({ id: 'a', artist: 'Mira Vale', title: 'Slow Weather', kind: 'album', year: 2026, genre: 'Ambient', rating: 8.5, rated: '2026-12-01', links: {}, ...over });
+const one = (over: Partial<Release> = {}): Release => ({ id: 'a', artist: 'Mira Vale', title: 'Slow Weather', kind: 'album', year: 2026, genres: ['Ambient'], rating: 8.5, rated: '2026-12-01', links: {}, ...over });
 
 test('a rating has one decimal place and lies between 0 and 10', () => {
   assert.equal(clean(one({ rating: 8.449 }), []).rating, 8.4);
@@ -72,7 +72,7 @@ test('Bandcamp names the release from what its page tells search engines', () =>
   assert.deepEqual(fromBandcampAddress('https://kito.bandcamp.com/'), { artist: 'Kito', links: { bandcamp: 'https://kito.bandcamp.com/' } });
 });
 
-const a = one({ id: 'a', rating: 8.5, rated: '2026-12-01' }), b = one({ id: 'b', title: 'Glass Hours', rating: 9.1, rated: '2026-11-01', kind: 'ep', genre: 'House' });
+const a = one({ id: 'a', rating: 8.5, rated: '2026-12-01' }), b = one({ id: 'b', title: 'Glass Hours', rating: 9.1, rated: '2026-11-01', kind: 'ep', genres: ['House', 'Disco'] });
 const c = one({ id: 'c', title: 'Nine Rivers', rating: 8.5, rated: '2026-10-01', heart: true, kind: 'single' }), d = one({ id: 'd', title: 'Old One', rating: 9.6, rated: '2026-12-20', year: 2019 });
 
 test('the log is in the order asked for', () => {
@@ -87,6 +87,9 @@ test('a choice narrows the log', () => {
   assert.equal(ids({}), 'abcd');
   assert.equal(ids({ kind: 'ep' }), 'b');
   assert.equal(ids({ genres: ['House'] }), 'b');
+  assert.equal(ids({ genres: ['Disco'] }), 'b'); // a release can have several genres
+  assert.match(whyNot(one({ genres: [] }))!, /genre/);
+  assert.deepEqual(clean(one({ genres: ['Jazz', ' Jazz ', 'Funk'] }), []).genres, ['Jazz', 'Funk']);
   assert.equal(ids({ genres: ['House', 'Ambient'] }), 'abcd');
   const later = one({ id: 'n', rating: null, kind: 'compilation' });
   assert.equal(pick([a, later], EVERYTHING).map((r) => r.id).join(''), 'a'); // rated only, unless asked

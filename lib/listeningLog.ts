@@ -1,4 +1,4 @@
-// The Listening Log: music Vishesh has listened to and rated, owned or not (GLOSSARY.md). The log is
+// Heard, the listening log: music Vishesh has listened to and rated, owned or not (GLOSSARY.md). The log is
 // one file, content/listening-log.json, written by the Designer on the Mac and read by the site.
 // Covers are never kept here: each release has the address of its cover at its source.
 
@@ -6,7 +6,7 @@ export const KINDS = ['album', 'ep', 'single', 'compilation'] as const;
 export type Kind = (typeof KINDS)[number];
 export const KIND_NAME: Record<Kind, string> = { album: 'Album', ep: 'EP', single: 'Single', compilation: 'Compilation' };
 
-// Vishesh's own short list. A release has one of these, and any number of free tags.
+// Vishesh's own short list. A release has one or more of these, and any number of free tags.
 export const GENRES = ['Alt', 'Ambient', 'Classical', 'Country', 'Disco', 'Dub and Reggae', 'Electronic', 'Experimental', 'Folk', 'Funk', 'Hip-hop', 'House', 'Indie', 'Jazz', 'Pop', 'R&B and Soul', 'Rock', 'Techno', 'World', 'Others'];
 
 export const PLACES = ['bandcamp', 'spotify', 'apple', 'youtube'] as const;
@@ -19,7 +19,7 @@ export type Release = {
   title: string;
   kind: Kind;
   year: number;               // the year it came out
-  genre: string;
+  genres: string[];           // one or more of GENRES
   tags?: string[];
   rating: number | null;      // 0.0 to 10.0, one decimal place; null while it is not rated yet
   heart?: boolean;
@@ -66,7 +66,7 @@ export function whyNot(r: Partial<Release>): string | null {
   if (!r.title?.trim()) return 'It needs a title';
   if (!KINDS.includes(r.kind as Kind)) return 'Choose album, EP, single or compilation';
   if (!Number.isInteger(r.year) || r.year! < 1900 || r.year! > 2100) return 'The year it came out is missing';
-  if (!r.genre?.trim()) return 'Choose a genre';
+  if (!Array.isArray(r.genres) || !r.genres.some((g) => String(g).trim())) return 'Choose at least one genre';
   if (r.rating != null && (typeof r.rating !== 'number' || Number.isNaN(r.rating) || r.rating < 0 || r.rating > 10)) return 'The rating is a number from 0 to 10, or empty while it is not rated';
   if (!isDay(r.rated)) return 'The day it was rated is missing';
   if (r.cover && !hostOf(r.cover)) return 'The cover must be an https address';
@@ -83,7 +83,7 @@ export function clean(input: Partial<Release>, taken: string[]): Release {
   const tags = [...new Set((r.tags ?? []).map((t) => String(t).trim()).filter(Boolean))];
   return {
     id: r.id && /^[a-z0-9-]+$/.test(r.id) ? r.id : idOf(r.artist, r.title, taken),
-    artist: r.artist.trim(), title: r.title.trim(), kind: r.kind, year: r.year, genre: r.genre.trim(),
+    artist: r.artist.trim(), title: r.title.trim(), kind: r.kind, year: r.year, genres: [...new Set(r.genres.map((g) => String(g).trim()).filter(Boolean))],
     ...(tags.length ? { tags } : {}),
     rating: r.rating == null ? null : oneDecimal(r.rating), ...(r.heart ? { heart: true } : {}), rated: r.rated,
     ...(r.thoughts?.trim() ? { thoughts: r.thoughts.trim() } : {}),
@@ -119,12 +119,12 @@ export const UNRATED = -1;
 export type Choice = { kind: Kind | 'all'; genres: string[]; year: number; atLeast: number; hearts: boolean };
 export const EVERYTHING: Choice = { kind: 'all', genres: [], year: 0, atLeast: 0, hearts: false };
 export const pick = (list: Release[], c: Choice) => list.filter((r) =>
-  (c.kind === 'all' || r.kind === c.kind) && (!c.genres.length || c.genres.includes(r.genre)) && (!c.year || r.year === c.year)
+  (c.kind === 'all' || r.kind === c.kind) && (!c.genres.length || c.genres.some((g) => r.genres.includes(g))) && (!c.year || r.year === c.year)
   && (c.atLeast === UNRATED ? r.rating === null : r.rating !== null && r.rating >= c.atLeast) && (!c.hearts || r.heart));
 // How many of the choices are narrowing what is shown.
 export const narrowing = (c: Choice) => [c.kind !== 'all', c.genres.length, c.year, c.atLeast, c.hearts].filter(Boolean).length;
 export const yearsOf = (list: Release[]) => [...new Set(list.map((r) => r.year))].sort((a, b) => b - a);
-export const genresOf = (list: Release[]) => [...new Set(list.map((r) => r.genre))].sort((a, b) => a.localeCompare(b));
+export const genresOf = (list: Release[]) => [...new Set(list.flatMap((r) => r.genres))].sort((a, b) => a.localeCompare(b));
 
 // ---- The top of a year ----
 
@@ -152,7 +152,7 @@ export function cleanTops(input: unknown, releases: Release[]): Log['tops'] {
 
 // ---- What a pasted link says about a release ----
 
-export type Found = Partial<Pick<Release, 'artist' | 'title' | 'year' | 'kind' | 'cover' | 'genre'>> & { links: Release['links']; note?: string };
+export type Found = Partial<Pick<Release, 'artist' | 'title' | 'year' | 'kind' | 'cover'>> & { genre?: string; links: Release['links']; note?: string };
 
 const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
 export const plain = (html: string) => html.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, code: string) =>

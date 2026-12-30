@@ -117,12 +117,12 @@ _Avoid_: Caption card, tooltip
 
 ### Music
 
-**Listening Log**:
-The record of music Vishesh has listened to and rated, whether owned or not. It is a page inside Music, at `/music/log`.
+**Heard**:
+The listening log: the record of music Vishesh has listened to and rated, whether owned or not. It is a project of its own at `/heard`, reached from Music.
 _Avoid_: Catalogue, library, collection (those suggest music that is owned), reviews
 
 **Release**:
-One entry in the Listening Log: an album, an EP or a single.
+One entry in Heard: an album, an EP, a single or a compilation. It has one or more genres.
 _Avoid_: Record (that is one of Vishesh's own recordings in Now Playing), item
 
 **Rating**:
@@ -138,7 +138,7 @@ A year's best releases, chosen and ordered by hand. Each year has two: albums wi
 _Avoid_: Chart, ranking, best-of
 
 **Row view**, **Depth view**:
-The Listening Log's two 3D views on a wide window. In the Row the covers stand side by side; in Depth they stand one behind another. The List is the third view, and the only one on a phone. Changing view flies the covers from one to the next.
+Heard's two 3D views on a wide window. In the Row the covers stand side by side; in Depth they stand one behind another. The List is the third view, and the only one on a phone. Changing view flies the covers from one to the next.
 _Avoid_: Carousel, gallery, tunnel
 
 **Name plate**:

@@ -17,7 +17,7 @@ const releases: Release[] = TITLES.map((title, i) => {
   const year = i < 14 ? 2026 : 2025, month = 12 - Math.floor((i < 14 ? i : i - 14) / 2), day = 28 - ((i * 5) % 27);
   const rating = Math.round((5.6 + ((i * 37) % 43) / 10) * 10) / 10, h = (i * 47) % 360;
   return {
-    id: `sample-${i}`, title, artist: ARTISTS[(i * 5) % ARTISTS.length], kind: KINDS[i % KINDS.length], genre: GENRES[(i * 3) % GENRES.length], year, rating,
+    id: `sample-${i}`, title, artist: ARTISTS[(i * 5) % ARTISTS.length], kind: KINDS[i % KINDS.length], genres: i % 4 === 1 ? [GENRES[(i * 3) % GENRES.length], GENRES[(i * 3 + 5) % GENRES.length]] : [GENRES[(i * 3) % GENRES.length]], year, rating,
     ...(rating >= 9 ? { heart: true } : {}), rated: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
     ...(THOUGHTS[i % 4] ? { thoughts: THOUGHTS[i % 4] } : {}), colors: [hsl(h, 55, 46), hsl((h + 40 + (i % 5) * 35) % 360, 60, 30)] as [string, string],
     links: { bandcamp: 'https://bandcamp.com', spotify: 'https://open.spotify.com' },

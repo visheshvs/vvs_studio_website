@@ -17,7 +17,7 @@ Studio is not a portfolio or a feed. It is a room, drawn in code after a real st
 - **Projects**: Showcase of creative work and experiments
   - Reusable ProjectCard component
   - Live site and GitHub repository links
-- **Listening Log**: Music I have listened to and rated, in three views that fill the window (see [Listening Log](#listening-log))
+- **Heard**: A listening log of music I have listened to and rated, in three views that fill the window (see [Heard](#heard))
 - **Photobooks**: A shelf of hardcover books with page-turning, designed with a local-only Designer (see [Photobooks](#photobooks))
 - **Music**: what is on the turntable (Now Playing), DJ sets, digging, yearly lists and hifi bars, with players from Spotify and SoundCloud
 - **Automatic Deployment**: GitHub Actions workflow for static site generation
@@ -55,20 +55,20 @@ In the Designer choose **Music for the studio** and drop MP3, M4A or WAV files o
 - **Upload to Cloudflare** sends them to the public bucket (`music/`) and writes `content/music-tracks.json`. They go live when that is committed and pushed. It needs the same `R2_` values as the photobooks.
 - Anyone can play and download what is uploaded, so only upload what you may share.
 
-## Listening Log
+## Heard
 
-The music I have listened to and rated, owned or not, at `/music/log`. Each album, EP, single or compilation is a release, with a rating from 0.0 to 10.0, an optional heart, a kind, a genre, the year it came out, my thoughts and links to hear it.
+Heard is the listening log: the music I have listened to and rated, owned or not, at `/heard`. It is presented as a project of its own. (In the code it is still called the listening log: `lib/listeningLog.ts`, `components/listeninglog/`.) Each album, EP, single or compilation is a release, with a rating from 0.0 to 10.0, an optional heart, a kind, one or more genres, the year it came out, my thoughts and links to hear it.
 
-In the Designer choose **Listening Log** (`/designer/log`, only in `npm run dev`):
+In the Designer choose **Heard** (`/designer/log`, only in `npm run dev`):
 
 - Paste an album link from Spotify, Apple Music or Bandcamp and press **Fill in from link**. Apple Music gives everything. Spotify gives the title, artist and cover, and the year, kind and genre come from Apple's catalogue when the names match exactly. Bandcamp turns the server away with a robot check, which is left alone: the names come from the link's address and the rest from Apple's catalogue when it has the release, and the page says what to check or add by hand.
-- Add the rating, the heart, the genre, tags and thoughts, then **Save release**.
+- Add the rating, the heart, the genres, tags and thoughts, then **Save release**.
 - **Top of the year** holds two lists for each year, albums with EPs, and singles. Each is made by hand: **Start from the ratings** fills it, then add, remove and reorder.
 - Everything is saved in `content/listening-log.json` and goes live when that is committed and pushed. Nothing is uploaded.
 
 Covers are never copied: each release keeps the address of its cover at the store, and two colours read from it. A release without a cover, or whose cover does not come, shows a name plate in those colours.
 
-The log is a page of its own that fills the window, without the site's frame, like a small app. Its card on the Music page opens it in a new tab, and appears once the log has a release. It has three views, chosen with the three buttons at the top right, beside **Filters** (the order, kind, any number of genres, year, rating and hearts): **Row** (covers side by side), **Depth** (covers one behind another, in a room that takes the nearest cover's colours) and **List**. Changing view flies each cover from its place in one view to its place in the next, and the new view opens on the release that was in front. Every view has buttons to the first and the last release. In Row and Depth the release's words sit under the covers between the arrows, and open it as its cover does. The list eases as it scrolls on a wide window, and its covers tip with the scrolling and lift under the pointer. The **Filters** button shows how many filters are on. A release can be logged before it is rated: it shows as NR, and only under the **Not rated** choice. A phone, and anyone who asks for less motion, gets the list. `/music/log?top=2026` opens that year's list. While the log is empty, the page on this Mac shows made-up releases (`lib/listeningLogSample.ts`); the published site never does.
+The log is a page of its own that fills the window, without the site's frame, like a small app. Its card on the Music page opens it in a new tab, and appears once the log has a release. It has three views, chosen with the three buttons at the top right, beside **Filters** (the order, kind, any number of genres, year, rating and hearts): **Row** (covers side by side), **Depth** (covers one behind another, in a room that takes the nearest cover's colours) and **List**. Changing view flies each cover from its place in one view to its place in the next, and the new view opens on the release that was in front. Every view has buttons to the first and the last release. In Row and Depth the release's words sit under the covers between the arrows, and open it as its cover does. The list eases as it scrolls on a wide window, and its covers tip with the scrolling and lift under the pointer. The **Filters** button shows how many filters are on. A release can be logged before it is rated: it shows as NR, and only under the **Not rated** choice. A phone, and anyone who asks for less motion, gets the list. `/heard?top=2026` opens that year's list. While the log is empty, the page on this Mac shows made-up releases (`lib/listeningLogSample.ts`); the published site never does.
 
 - Rules and tests: `lib/listeningLog.ts`, `lib/listeningLog.test.ts`. Saving and link reading: `lib/listeningLogStore.ts`, `app/api/listening-log/route.dev.ts`.
 - The page: `components/listeninglog/` (`ListeningLog.tsx` for the list, filters and opened release, `Stage.tsx` for the covers in the three views and their flight between them).

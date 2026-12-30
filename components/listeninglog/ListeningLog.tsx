@@ -1,5 +1,5 @@
 'use client';
-// The Listening Log: a page of its own, filling the window like a small app, without the site's
+// Heard, the listening log: a page of its own, filling the window like a small app, without the site's
 // frame. It has three views. The list is always on the page (it is all a phone gets); on a wider
 // window the same covers also stand in a Row or in Depth, and fly from one view to the next
 // (Stage.tsx). The view, the order and what is shown are chosen under "View and filters".
@@ -131,7 +131,7 @@ export function Specs({ release: r, tags }: { release: Release; tags?: boolean }
   return (
     <dl className={styles.specs}>
       <div><dt>Kind</dt><dd>{KIND_NAME[r.kind]}</dd></div>
-      <div><dt>Genre</dt><dd>{r.genre}</dd></div>
+      <div><dt>Genre</dt><dd>{r.genres.join(', ')}</dd></div>
       <div><dt>Year</dt><dd>{r.year}</dd></div>
       <div><dt>Rated</dt><dd>{dayWords(r.rated)}</dd></div>
       {tags && r.tags && r.tags.length > 0 && <div><dt>Tags</dt><dd>{r.tags.join(', ')}</dd></div>}
@@ -153,7 +153,7 @@ export default function ListeningLog({ log, sample }: { log: Log; sample?: boole
     size(); media.addEventListener('change', size);
     const kept = localStorage.getItem('log-view') as View | null;
     setChosen(kept && kept in VIEW_NAME ? kept : matchMedia('(prefers-reduced-motion: reduce)').matches ? 'list' : 'row');
-    // A link such as /music/log?top=2026 opens that year's list.
+    // A link such as /heard?top=2026 opens that year's list.
     const asked = new URLSearchParams(location.search).get('top'), found = topsOf(log).find((t) => String(t.year) === asked);
     if (found) setTop(`${found.year}:${found.which}`);
     return () => media.removeEventListener('change', size);
@@ -177,7 +177,7 @@ export default function ListeningLog({ log, sample }: { log: Log; sample?: boole
       <div className={styles.room} aria-hidden="true"><i /><i /></div>
       <header className={styles.head}>
         <Link href="/music" className={styles.backLink}>All music</Link>
-        <h1 className={styles.mark}>Listening Log</h1>
+        <h1 className={styles.mark}>Heard</h1>
         {log.releases.length > 0 && <Settings wide={wide} view={chosen} setView={choose} order={order} setOrder={setOrder} choice={choice} setChoice={setChoice} top={top} setTop={setTop} log={log} />}
       </header>
 
@@ -193,7 +193,7 @@ export default function ListeningLog({ log, sample }: { log: Log; sample?: boole
                 <li key={r.id}>
                   <button type="button" onClick={() => setOpen(r.id)}>
                     <span className={styles.thumb} data-thumb><Cover release={r} /></span>
-                    <span className={styles.what}><b>{r.title}</b><span>{r.artist}</span><small>{KIND_NAME[r.kind]}, {r.genre}, {r.year}</small></span>
+                    <span className={styles.what}><b>{r.title}</b><span>{r.artist}</span><small>{KIND_NAME[r.kind]}, {r.genres.join(' and ')}, {r.year}</small></span>
                     <span className={styles.rate}>{r.heart && <i className={styles.heart} role="img" aria-label="Loved">♥</i>}{ratingOf(r)}</span>
                   </button>
                 </li>

@@ -3,9 +3,10 @@ import ListeningLog from '@/components/listeninglog/ListeningLog';
 import { readLog } from '@/lib/listeningLogStore';
 import { SAMPLE } from '@/lib/listeningLogSample';
 
-export const metadata: Metadata = { title: 'Listening Log', description: 'Music I have listened to and rated.' };
+export const metadata: Metadata = { title: 'Heard', description: 'Music I have listened to and rated.' };
 
-export default async function ListeningLogPage() {
+// Heard: the listening log, presented as a project of its own at /heard.
+export default async function HeardPage() {
   const log = await readLog();
   // On the Mac an empty log shows made-up releases, so the page can be looked at. Never on the site.
   const sample = process.env.NODE_ENV === 'development' && log.releases.length === 0;
