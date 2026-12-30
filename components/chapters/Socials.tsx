@@ -8,7 +8,7 @@ import styles from '@/components/pages-view.module.css';
 // The first ones, then those under "More places". Active Estimating is a link in
 // Vishesh's words above.
 const pick = (...labels: string[]) => labels.map((l) => socials.find((s) => s.label === l)!);
-const FIRST = pick('LinkedIn', 'Resume', 'GitHub', 'Google Scholar', 'Instagram'), MORE = pick('Email', 'Spotify', 'Letterboxd', 'Notion Portfolio', 'ResearchGate');
+const FIRST = pick('LinkedIn', 'Resume', 'GitHub', 'Google Scholar', 'Instagram'), MORE = pick('Email', 'Spotify', 'Letterboxd', 'Notion Portfolio', 'ResearchGate', 'ORCID');
 
 // Copies the address, and says so for a few seconds where its note stands.
 function Mail({ label, why }: { label: string; why: string }) {

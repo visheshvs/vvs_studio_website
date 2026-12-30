@@ -25,6 +25,7 @@ export const socials = [
   { label: 'Notion Portfolio', href: 'https://visheshvsingh.notion.site/', why: 'passions that also pay my bills' },
   { label: 'Google Scholar', href: 'https://scholar.google.com/citations?user=NvQJp9IAAAAJ&hl=en&oi=ao', why: 'research' },
   { label: 'ResearchGate', href: 'https://www.researchgate.net/profile/Vishesh-Singh-3', why: 'more research' },
+  { label: 'ORCID', href: 'https://orcid.org/0000-0002-6999-9727', why: 'my publication record' },
 ];
 
 // The Socials menu on the room's computer has one more, after Spotify.
