@@ -5,7 +5,7 @@
 // (Stage.tsx). The view, the order and what is shown are chosen under "View and filters".
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EVERYTHING, genresOf, inOrder, KIND_NAME, KINDS, ORDER_NAME, pick, PLACE_NAME, PLACES, topOf, topsOf, WHICH_NAME, yearsOf, type Choice, type Kind, type Log, type Order, type Release, type Which } from '@/lib/listeningLog';
+import { EVERYTHING, genresOf, inOrder, narrowing, ratingOf, UNRATED, KIND_NAME, KINDS, ORDER_NAME, pick, PLACE_NAME, PLACES, topOf, topsOf, WHICH_NAME, yearsOf, type Choice, type Kind, type Log, type Order, type Release, type Which } from '@/lib/listeningLog';
 import Cover from './Cover';
 import Stage, { Arrow, type Go } from './Stage';
 import styles from './log.module.css';
@@ -41,20 +41,18 @@ function Settings({ wide, view, setView, order, setOrder, choice, setChoice, top
   }, [open]);
   const tops = topsOf(log);
   // How many filters are on: the button says so.
-  const on = top ? 1 : [choice.kind !== 'all', choice.genre, choice.year, choice.atLeast, choice.hearts].filter(Boolean).length, narrowed = on > 0;
+  const on = top ? 1 : narrowing(choice), narrowed = on > 0;
+  const genre = (g: string) => setChoice({ ...choice, genres: choice.genres.includes(g) ? choice.genres.filter((x) => x !== g) : [...choice.genres, g] });
   return (
     <div className={styles.settings} ref={box}>
-      <button type="button" className={styles.toggle} aria-expanded={open} data-on={narrowed ? '' : undefined} onClick={() => setOpen(!open)}>View and filters{narrowed && <i aria-label={on === 1 ? '1 filter is on' : `${on} filters are on`}>{on}</i>}</button>
+      {wide && (
+        <div className={styles.views} role="group" aria-label="View">
+          {(['row', 'depth', 'list'] as View[]).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{VIEW_NAME[v]}</button>)}
+        </div>
+      )}
+      <button type="button" className={styles.toggle} aria-expanded={open} data-on={narrowed ? '' : undefined} onClick={() => setOpen(!open)}>Filters{narrowed && <i aria-label={on === 1 ? '1 filter is on' : `${on} filters are on`}>{on}</i>}</button>
       {open && (
         <div className={styles.panel} data-panel>
-          {wide && (
-            <fieldset>
-              <legend>View</legend>
-              <div className={styles.views}>
-                {(['row', 'depth', 'list'] as View[]).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{VIEW_NAME[v]}</button>)}
-              </div>
-            </fieldset>
-          )}
           {tops.length > 0 && (
             <label>Show
               <select value={top} onChange={(e) => setTop(e.target.value)}>
@@ -73,11 +71,12 @@ function Settings({ wide, view, setView, order, setOrder, choice, setChoice, top
               <option value="all">All kinds</option>{KINDS.map((k) => <option key={k} value={k}>{KIND_NAME[k]}</option>)}
             </select>
           </label>
-          <label>Genre
-            <select value={choice.genre} disabled={Boolean(top)} onChange={(e) => setChoice({ ...choice, genre: e.target.value })}>
-              <option value="">All genres</option>{genresOf(log.releases).map((g) => <option key={g}>{g}</option>)}
-            </select>
-          </label>
+          <fieldset disabled={Boolean(top)}>
+            <legend>Genre{choice.genres.length > 0 && `: ${choice.genres.length} chosen`}</legend>
+            <div className={styles.chips}>
+              {genresOf(log.releases).map((g) => <button key={g} type="button" aria-pressed={choice.genres.includes(g)} onClick={() => genre(g)}>{g}</button>)}
+            </div>
+          </fieldset>
           <label>Year
             <select value={choice.year} disabled={Boolean(top)} onChange={(e) => setChoice({ ...choice, year: Number(e.target.value) })}>
               <option value={0}>All years</option>{yearsOf(log.releases).map((y) => <option key={y}>{y}</option>)}
@@ -85,7 +84,7 @@ function Settings({ wide, view, setView, order, setOrder, choice, setChoice, top
           </label>
           <label>Rating
             <select value={choice.atLeast} disabled={Boolean(top)} onChange={(e) => setChoice({ ...choice, atLeast: Number(e.target.value) })}>
-              <option value={0}>Any rating</option>{[9, 8, 7, 6, 5].map((n) => <option key={n} value={n}>{n}.0 and above</option>)}
+              <option value={0}>Rated</option>{[9, 8, 7, 6, 5].map((n) => <option key={n} value={n}>{n}.0 and above</option>)}<option value={UNRATED}>Not rated</option>
             </select>
           </label>
           <label className={styles.check}><input type="checkbox" checked={choice.hearts} disabled={Boolean(top)} onChange={(e) => setChoice({ ...choice, hearts: e.target.checked })} /> Only the ones I loved</label>
@@ -114,7 +113,7 @@ function Sheet({ release: r, onClose }: { release: Release; onClose: () => void 
         <div className={styles.sheetCover}><Cover release={r} eager /></div>
         <p className={styles.artist}>{r.artist}</p>
         <h2 className={styles.title}>{r.title}</h2>
-        <p className={styles.score}><span>{r.rating.toFixed(1)}</span>{r.heart && <i className={styles.heart} role="img" aria-label="Loved">♥</i>}</p>
+        <p className={styles.score}><span>{ratingOf(r)}</span>{r.heart && <i className={styles.heart} role="img" aria-label="Loved">♥</i>}</p>
         <Specs release={r} tags />
         {r.thoughts && <div className={styles.thoughts}>{r.thoughts.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}</div>}
         {links.length > 0 && (
@@ -195,7 +194,7 @@ export default function ListeningLog({ log, sample }: { log: Log; sample?: boole
                   <button type="button" onClick={() => setOpen(r.id)}>
                     <span className={styles.thumb} data-thumb><Cover release={r} /></span>
                     <span className={styles.what}><b>{r.title}</b><span>{r.artist}</span><small>{KIND_NAME[r.kind]}, {r.genre}, {r.year}</small></span>
-                    <span className={styles.rate}>{r.heart && <i className={styles.heart} role="img" aria-label="Loved">♥</i>}{r.rating.toFixed(1)}</span>
+                    <span className={styles.rate}>{r.heart && <i className={styles.heart} role="img" aria-label="Loved">♥</i>}{ratingOf(r)}</span>
                   </button>
                 </li>
               ))}

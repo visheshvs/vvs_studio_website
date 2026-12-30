@@ -11,7 +11,7 @@
 // The covers are plain pictures moved with CSS 3D, so they need nothing from the stores but the
 // picture itself.
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { Release } from '@/lib/listeningLog';
+import { ratingOf, type Release } from '@/lib/listeningLog';
 import Cover, { tones } from './Cover';
 import { Specs, type View } from './ListeningLog';
 import styles from './log.module.css';
@@ -261,7 +261,7 @@ export default function Stage({ releases, view, heading, list, go, frozen, onOpe
         <div className={styles.world}>
           {releases.map((x, i) => (
             <button key={x.id} type="button" ref={(el) => { items.current[i] = el; }} className={styles.item} data-word="Go" tabIndex={staged && i === near ? 0 : -1}
-              aria-label={`${x.title} by ${x.artist}, rated ${x.rating.toFixed(1)}`} onPointerMove={lean} onPointerLeave={straighten}
+              aria-label={`${x.title} by ${x.artist}, ${x.rating === null ? 'not rated' : `rated ${ratingOf(x)}`}`} onPointerMove={lean} onPointerLeave={straighten}
               onClick={() => { if (at.current.dragged) return; if (i === near) onOpen(x.id); else at.current.to = i; }}>
               <span className={styles.art}><Cover release={x} eager={Math.abs(i - near) < 6} /></span>
             </button>
@@ -276,7 +276,7 @@ export default function Stage({ releases, view, heading, list, go, frozen, onOpe
           {/* The words open the release, as its cover does. */}
           <div className={styles.words} key={r.id} role="button" tabIndex={0} data-word="Open" aria-label={`Open ${r.title} by ${r.artist}`}
             onClick={() => onOpen(r.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(r.id); } }}>
-            <p className={styles.score}><span>{r.rating.toFixed(1)}</span>{r.heart && <i className={styles.heart} role="img" aria-label="Loved">♥</i>}</p>
+            <p className={styles.score}><span>{ratingOf(r)}</span>{r.heart && <i className={styles.heart} role="img" aria-label="Loved">♥</i>}</p>
             <p className={styles.artist}>{r.artist}</p>
             <h2 className={styles.title}>{r.title}</h2>
             <Specs release={r} />

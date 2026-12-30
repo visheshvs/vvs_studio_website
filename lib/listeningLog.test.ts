@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appleId, clean, cleanTops, EVERYTHING, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, idOf, inOrder, pick, placeOf, plain, sameName, spotifyId, startTop, topOf, topsOf, whyNot, withoutRelease, withRelease, type Log, type Release } from './listeningLog.ts';
+import { appleId, clean, cleanTops, EVERYTHING, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, idOf, inOrder, narrowing, pick, placeOf, plain, sameName, spotifyId, startTop, topOf, topsOf, UNRATED, whyNot, withoutRelease, withRelease, type Log, type Release } from './listeningLog.ts';
 
 const one = (over: Partial<Release> = {}): Release => ({ id: 'a', artist: 'Mira Vale', title: 'Slow Weather', kind: 'album', year: 2026, genre: 'Ambient', rating: 8.5, rated: '2026-12-01', links: {}, ...over });
 
@@ -10,12 +10,13 @@ test('a rating has one decimal place and lies between 0 and 10', () => {
   assert.equal(clean(one({ rating: 0 }), []).rating, 0);
   assert.match(whyNot(one({ rating: 10.1 }))!, /0 to 10/);
   assert.match(whyNot(one({ rating: NaN }))!, /0 to 10/);
+  assert.equal(clean(one({ rating: null }), []).rating, null); // not rated yet
 });
 
 test('a release says what it is missing', () => {
   assert.equal(whyNot(one()), null);
   assert.match(whyNot(one({ artist: ' ' }))!, /artist/);
-  assert.match(whyNot(one({ kind: 'lp' as never }))!, /album, EP or single/);
+  assert.match(whyNot(one({ kind: 'lp' as never }))!, /album, EP, single or compilation/);
   assert.match(whyNot(one({ rated: '12/01/2026' }))!, /day/);
   assert.match(whyNot(one({ cover: 'http://example.com/a.jpg' }))!, /https/);
   assert.match(whyNot(one({ links: { spotify: 'javascript:alert(1)' } }))!, /Spotify/);
@@ -85,7 +86,13 @@ test('a choice narrows the log', () => {
   const ids = (over: object) => pick([a, b, c, d], { ...EVERYTHING, ...over }).map((r) => r.id).join('');
   assert.equal(ids({}), 'abcd');
   assert.equal(ids({ kind: 'ep' }), 'b');
-  assert.equal(ids({ genre: 'House' }), 'b');
+  assert.equal(ids({ genres: ['House'] }), 'b');
+  assert.equal(ids({ genres: ['House', 'Ambient'] }), 'abcd');
+  const later = one({ id: 'n', rating: null, kind: 'compilation' });
+  assert.equal(pick([a, later], EVERYTHING).map((r) => r.id).join(''), 'a'); // rated only, unless asked
+  assert.equal(pick([a, later], { ...EVERYTHING, atLeast: UNRATED }).map((r) => r.id).join(''), 'n');
+  assert.equal(narrowing({ ...EVERYTHING, genres: ['House', 'Jazz'], hearts: true }), 2);
+  assert.deepEqual(startTop([a, later], 2026, 'albums'), ['a']);
   assert.equal(ids({ year: 2019 }), 'd');
   assert.equal(ids({ atLeast: 9 }), 'bd');
   assert.equal(ids({ hearts: true }), 'c');

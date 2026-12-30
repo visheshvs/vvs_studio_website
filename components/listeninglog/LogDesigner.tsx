@@ -4,15 +4,15 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import home from '@/components/photobook/designer.module.css';
-import { GENRES, inOrder, KIND_NAME, KINDS, PLACE_NAME, PLACES, startTop, whichOf, WHICH_NAME, whyNot, yearsOf, type Found, type Kind, type Log, type Release, type Which } from '@/lib/listeningLog';
+import { GENRES, inOrder, KIND_NAME, KINDS, PLACE_NAME, PLACES, startTop, whichOf, WHICH_NAME, whyNot, yearsOf, type Found, type Kind, type Log, type Release, type Which, ratingOf } from '@/lib/listeningLog';
 import { colorsOfCover } from './coverColors';
 import styles from './designer.module.css';
 
 type Draft = Omit<Partial<Release>, 'rating' | 'year' | 'tags'> & { rating: string; year: string; tags: string };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const blank = (): Draft => ({ artist: '', title: '', kind: 'album', year: '', genre: '', tags: '', rating: '', heart: false, rated: today(), thoughts: '', cover: '', links: {} });
-const toDraft = (r: Release): Draft => ({ ...r, rating: r.rating.toFixed(1), year: String(r.year), tags: (r.tags ?? []).join(', '), thoughts: r.thoughts ?? '', cover: r.cover ?? '' });
-const toRelease = (d: Draft): Partial<Release> => ({ ...d, rating: d.rating.trim() === '' ? NaN : Number(d.rating), year: Number(d.year), tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean) });
+const toDraft = (r: Release): Draft => ({ ...r, rating: r.rating === null ? '' : r.rating.toFixed(1), year: String(r.year), tags: (r.tags ?? []).join(', '), thoughts: r.thoughts ?? '', cover: r.cover ?? '' });
+const toRelease = (d: Draft): Partial<Release> => ({ ...d, rating: d.rating.trim() === '' ? null : Number(d.rating), year: Number(d.year), tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean) });
 
 export default function LogDesigner({ start }: { start: Log }) {
   const [log, setLog] = useState(start);
@@ -88,7 +88,7 @@ export default function LogDesigner({ start }: { start: Log }) {
             <label>Year it came out <input inputMode="numeric" value={draft.year} onChange={(e) => set({ year: e.target.value })} /></label>
             <label>Genre <select value={draft.genre} onChange={(e) => set({ genre: e.target.value })}><option value="">Choose</option>{GENRES.map((g) => <option key={g}>{g}</option>)}</select></label>
             <label>Tags, with commas <input value={draft.tags} onChange={(e) => set({ tags: e.target.value })} /></label>
-            <label>Rating, 0 to 10 <input type="number" min={0} max={10} step={0.1} value={draft.rating} onChange={(e) => set({ rating: e.target.value })} /></label>
+            <label>Rating, 0 to 10 (empty: not rated yet) <input type="number" min={0} max={10} step={0.1} value={draft.rating} onChange={(e) => set({ rating: e.target.value })} /></label>
             <label>Rated on <input type="date" value={draft.rated} onChange={(e) => set({ rated: e.target.value })} /></label>
             <label className={styles.check}><input type="checkbox" checked={Boolean(draft.heart)} onChange={(e) => set({ heart: e.target.checked })} /> Loved it (heart)</label>
             <label className={styles.wide}>Thoughts <textarea rows={4} value={draft.thoughts} onChange={(e) => set({ thoughts: e.target.value })} /></label>
@@ -118,7 +118,7 @@ export default function LogDesigner({ start }: { start: Log }) {
                     <ol>
                       {top[which].map((id, at) => (
                         <li key={id}>
-                          <span>{byId(id)?.title ?? id} <small>{byId(id)?.artist}, {byId(id)?.rating.toFixed(1)}</small></span>
+                          <span>{byId(id)?.title ?? id} <small>{byId(id)?.artist}, {byId(id) && ratingOf(byId(id)!)}</small></span>
                           <button type="button" aria-label="Move up" disabled={at === 0} onClick={() => move(which, at, -1)}>↑</button>
                           <button type="button" aria-label="Move down" disabled={at === top[which].length - 1} onClick={() => move(which, at, 1)}>↓</button>
                           <button type="button" aria-label="Take off the list" onClick={() => keep(which, top[which].filter((x) => x !== id))}>✕</button>
@@ -130,7 +130,7 @@ export default function LogDesigner({ start }: { start: Log }) {
                       {rest.length > 0 && (
                         <select value="" onChange={(e) => e.target.value && keep(which, [...top[which], e.target.value])} aria-label={`Add to the top ${WHICH_NAME[which]}`}>
                           <option value="">Add a release…</option>
-                          {rest.map((r) => <option key={r.id} value={r.id}>{r.title}, {r.artist} ({r.rating.toFixed(1)})</option>)}
+                          {rest.map((r) => <option key={r.id} value={r.id}>{r.title}, {r.artist} ({ratingOf(r)})</option>)}
                         </select>
                       )}
                       <button type="button" onClick={() => (top[which].length === 0 || confirm('Replace this list with the year\'s releases in order of rating?')) && keep(which, startTop(log.releases, year, which))}>Start from the ratings</button>
@@ -150,7 +150,7 @@ export default function LogDesigner({ start }: { start: Log }) {
             <li key={r.id}>
               {r.cover ? <img src={r.cover} alt="" loading="lazy" /> : <span />}
               <span><b>{r.title}</b> {r.heart && '♥'}<br /><small>{r.artist}. {KIND_NAME[r.kind]}, {r.genre}, {r.year}. Rated {r.rated}.</small></span>
-              <strong>{r.rating.toFixed(1)}</strong>
+              <strong>{ratingOf(r)}</strong>
               <button type="button" onClick={() => { setDraft(toDraft(r)); setLink(''); setSaid(''); scrollTo({ top: 0 }); }}>Change</button>
               <button type="button" onClick={() => confirm(`Take ${r.title} out of the log?`) && send('DELETE', { id: r.id }, `Took out ${r.title}.`)}>Remove</button>
             </li>
