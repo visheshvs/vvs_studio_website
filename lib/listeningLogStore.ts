@@ -13,22 +13,25 @@ export async function readLog(): Promise<Log> {
     throw error;
   }
 }
+// One change at a time: two saves pressed together each start from what the other has written.
+let last: Promise<unknown> = Promise.resolve();
+const inTurn = <T>(work: () => Promise<T>): Promise<T> => { const mine = last.then(work, work); last = mine.catch(() => {}); return mine; };
 const write = async (log: Log) => { await fs.writeFile(FILE, JSON.stringify(log, null, 2) + '\n'); return log; };
 
 // Said when a release is in the log already, so that nothing is ever kept twice.
 export class AlreadyThere extends Error {
   constructor(there: Release) { super(`${there.title} by ${there.artist} is in Heard already`); }
 }
-export async function saveRelease(input: Partial<Release>) {
+export const saveRelease = (input: Partial<Release>) => inTurn(async () => {
   const log = await readLog(), there = alreadyThere(input, log.releases);
   if (there) throw new AlreadyThere(there);
   return write(withRelease(log, clean(input, log.releases.map((r) => r.id))));
-}
-export const dropRelease = async (id: string) => write(withoutRelease(await readLog(), id));
-export async function saveTops(tops: unknown) {
+});
+export const dropRelease = (id: string) => inTurn(async () => write(withoutRelease(await readLog(), id)));
+export const saveTops = (tops: unknown) => inTurn(async () => {
   const log = await readLog();
   return write({ ...log, tops: cleanTops(tops, log.releases) });
-}
+});
 
 // ---- A pasted link ----
 

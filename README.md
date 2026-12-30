@@ -62,8 +62,9 @@ Heard is the listening log: the music I have listened to and rated, owned or not
 In the Designer choose **Heard** (`/designer/log`, only in `npm run dev`):
 
 - Paste an album link from Spotify, Apple Music or Bandcamp and press **Fill in from link**. Apple Music gives everything. Spotify gives the title, artist and cover, and the year, kind and genre come from Apple's catalogue when the names match exactly. Bandcamp turns the server away with a robot check, which is left alone: the names come from the link's address and the rest from Apple's catalogue when it has the release, and the page says what to check or add by hand.
-- Add the rating, the heart, the genres, tags and thoughts, then **Save release**.
-- **Top of the year** holds two lists for each year, albums with EPs, and singles. Each is made by hand: **Start from the ratings** fills it, then add, remove and reorder.
+- The form is in two groups: what the link fills in, which can still be changed, and what is yours to add (rating, heart, day, tags and thoughts). Then **Save release**.
+- **Top of the year** holds two lists for each year, albums with EPs, and singles. Each is made by hand: tick any number of releases and press **Add to the list** (they join in the order they were ticked), or **Start from the ratings**, then remove and reorder.
+- The list of releases has each one's rating, heart, day, tags and thoughts in place. A changed row is amber until its **Save** is pressed, and green when it is saved. **Save all** saves every changed row.
 - Everything is saved in `content/listening-log.json` and goes live when that is committed and pushed. Nothing is uploaded.
 
 **Rate what is waiting** (`/designer/log/rate`) goes through the releases that are not rated yet, one at a time: type a rating and press Enter, and it is saved with today's date and the next one comes. **Skip for now** sends one to the back of the pile. The pile can be narrowed by kind and genre, and the last one rated can be brought back. The list of releases in the Designer can also show all, rated or not rated.

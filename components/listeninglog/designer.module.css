@@ -1,67 +1,136 @@
-/* The Designer's Listening Log page. It sits on the Designer's own plain look (photobook/designer.module.css). */
+/* Heard in the Designer. It sits on the Designer's own plain look (photobook/designer.module.css), always light. */
+main.page { color-scheme: light; padding: 2rem clamp(1rem, 3vw, 3rem) 5rem; }
+.page p { font-size: 0.8125rem; line-height: 1.45; margin: 0; }
 .page h1 { font-size: 1.5rem; margin: 0 0 0.75rem; }
 .page h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
-.page h3 { font-size: 0.875rem; margin: 1rem 0 0.5rem; }
-.note { max-width: 44rem; margin: 0.75rem 0 0; color: #57534e; }
-.said { min-height: 1.4em; margin: 0.5rem 0 0; font-weight: 600; }
-.box { max-width: 52rem; margin-top: 1rem; padding: 1rem 1.25rem; background: #fafaf9; border: 1px solid #d6d3d1; border-radius: 10px; }
-.box label { display: grid; gap: 0.2rem; font-size: 0.75rem; color: #57534e; }
-.box input, .box select, .box textarea { font: inherit; font-size: 0.8125rem; color: #1c1917; }
+.page h3 { font-size: 0.9375rem; font-weight: 600; margin: 0 0 0.5rem; }
+.page .note { margin: 0.75rem 0 0; color: #57534e; }
+.page .said { min-height: 1.4em; margin: 0.5rem 0 0; font-weight: 600; }
+.page .hint { margin: 0 0 0.75rem; color: #57534e; }
+.page .main { background: #1c1917; color: #fff; border-color: #1c1917; }
+.page :focus-visible { outline: 2px solid #1c1917; outline-offset: 1px; }
+
+.box { margin-top: 1rem; padding: 1rem 1.25rem; background: #fafaf9; border: 1px solid #d6d3d1; border-radius: 10px; }
+.box label { display: grid; gap: 0.2rem; min-width: 0; font-size: 0.75rem; color: #57534e; }
+.box input, .box select, .box textarea { min-width: 0; font: inherit; font-size: 0.8125rem; color: #1c1917; }
+.box label input:not([type='checkbox']):not([type='range']), .box label select { min-height: 1.9rem; }
 .box textarea { background: #fff; border: 1px solid #d6d3d1; border-radius: 6px; padding: 0.25rem 0.5rem; resize: vertical; }
 .box button:disabled { opacity: 0.45; }
-.paste { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: end; margin-bottom: 1rem; }
-.form { display: grid; grid-template-columns: 9rem 1fr; gap: 1.25rem; margin-bottom: 1rem; }
-.cover { width: 9rem; height: 9rem; object-fit: cover; background: #e7e5e4; border-radius: 4px; }
-.fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; }
-.wide { grid-column: 1 / -1; }
-.box label.check { display: flex; align-items: center; gap: 0.4rem; align-self: end; padding-bottom: 0.3rem; }
-.page .main { background: #1c1917; color: #fff; border-color: #1c1917; }
-.tops { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-.tops ol { margin: 0; padding-left: 1.5rem; }
-.tops li { margin-bottom: 0.35rem; }
-.tops li > span { display: inline-block; min-width: 55%; margin-right: 0.5rem; }
-.tops li button { margin-left: 0.25rem; }
-.tops small, .list small { color: #57534e; }
-.list { list-style: none; margin: 0; padding: 0; }
-.list li { display: grid; grid-template-columns: 2.75rem 1fr auto auto auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid #e7e5e4; margin: 0; }
-.list img, .list li > span:first-child { width: 2.75rem; height: 2.75rem; object-fit: cover; background: #e7e5e4; border-radius: 3px; }
-.list strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
-@media (max-width: 700px) { .form, .tops { grid-template-columns: 1fr; } .fields { grid-template-columns: 1fr 1fr; } }
-
-/* A release's genres: any number of them, pressed in or out. */
-.genres { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0; padding: 0; border: 0; }
-.genres legend { width: 100%; padding: 0; margin-bottom: 0.375rem; }
-.genres button { padding: 0.3rem 0.7rem; border: 1px solid currentColor; border-radius: 99px; background: none; color: inherit; font: inherit; font-size: 0.875rem; opacity: 0.6; cursor: pointer; }
-.genres button[aria-pressed='true'] { opacity: 1; background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
-
-/* Bring in a playlist: how far the looking up has got, and the releases found, each with a tick. */
-.progress { display: grid; gap: 0.35rem; margin: 0; font-size: 0.8125rem; color: #57534e; }
-.progress progress { width: 100%; height: 0.5rem; accent-color: #1c1917; }
+.box label.check { display: flex; align-items: center; gap: 0.4rem; }
 .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0 0 0.75rem; }
-.bar small, .found small { color: #57534e; }
-.found { list-style: none; margin: 0; padding: 0; }
-.found li { display: grid; grid-template-columns: auto 3.5rem minmax(0, 1fr) auto; gap: 0.75rem; align-items: start; padding: 0.6rem 0; border-top: 1px solid #e7e5e4; margin: 0; }
-.found li[data-had] { opacity: 0.55; }
-.found input[type='checkbox'] { width: 1.1rem; height: 1.1rem; margin-top: 0.2rem; }
-.found img, .found li > span:nth-child(2) { width: 3.5rem; height: 3.5rem; object-fit: cover; background: #e7e5e4; border-radius: 3px; }
-.found small { overflow-wrap: anywhere; }
-.found small.flag { color: #9a3412; font-weight: 600; }
+.bar small { color: #57534e; }
+.bar button[aria-pressed='true'] { background: #1c1917; color: #fff; border-color: #1c1917; }
+.bar input[type='search'] { flex: 0 1 14rem; }
 
-/* The rating page: one release at a time, with its cover large beside the rating. */
-.rate { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-.rate > img, .rate > span { width: 100%; aspect-ratio: 1; object-fit: cover; background: #e7e5e4; border-radius: 4px; }
-.rate > div { display: grid; gap: 0.75rem; }
-.rate h2, .rate p, .rate .bar { margin: 0; }
-.rate h2 { overflow-wrap: anywhere; }
+/* The form in two groups: what a link fills in, and what only Vishesh can add. */
+.form { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(17rem, 1fr); gap: 1rem; }
+.group { min-width: 0; margin: 0; padding: 0.75rem 1rem 1rem; border: 1px solid #d6d3d1; border-radius: 8px; }
+.group > legend { padding: 0 0.4rem; margin-left: -0.4rem; font-size: 0.875rem; font-weight: 600; }
+.yours { display: flex; flex-direction: column; gap: 0.75rem; background: #fff; border-color: #a8a29e; }
+.yours .hint, .yours .bar { margin: 0; }
+.yours .grow { flex: 1; grid-template-rows: auto 1fr; }
+.paste { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: end; margin-bottom: 1rem; }
+.paste button { min-height: 1.9rem; }
+.details { display: grid; grid-template-columns: clamp(7rem, 14vw, 13rem) minmax(0, 1fr); gap: 1.25rem; }
+.cover { width: 100%; aspect-ratio: 1; object-fit: cover; background: #e7e5e4; border-radius: 4px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; align-content: start; }
+.genres { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0; padding: 0; border: 0; }
+.genres legend { width: 100%; padding: 0; margin-bottom: 0.375rem; font-size: 0.75rem; color: #57534e; }
+.page .genres button { padding: 0.25rem 0.7rem; border: 1px solid #a8a29e; border-radius: 99px; background: none; color: #57534e; }
+.page .genres button[aria-pressed='true'] { background: #1c1917; color: #fff; border-color: #1c1917; }
 .score { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: end; }
 .box .score input[type='number'] { width: 7rem; font-size: 1.75rem; font-variant-numeric: tabular-nums; }
 .score input[type='range'] { width: 100%; margin-bottom: 0.9rem; padding: 0; accent-color: #1c1917; }
 .score input[data-empty] { opacity: 0.4; }
-.said button { margin-left: 0.5rem; font-weight: 400; }
+.score .love { justify-self: start; margin-bottom: 0.35rem; padding: 0.4rem 0.8rem; }
+.page .love[aria-pressed='true'], .page .heart[aria-pressed='true'] { color: #be123c; border-color: #be123c; background: #fff1f2; }
+.page .repeat { margin: 0 0 1rem; color: #9a3412; font-weight: 600; }
+.repeat button, .said button { margin-left: 0.5rem; font-weight: 400; }
 
-/* The list of releases: all, rated or not rated, and a search. */
-.bar button[aria-pressed='true'] { background: #1c1917; color: #fff; border-color: #1c1917; }
-.bar input[type='search'] { min-width: 14rem; }
-.repeat { margin: 0 0 1rem; color: #9a3412; font-weight: 600; }
-.repeat button { margin-left: 0.5rem; }
-@media (max-width: 700px) { .rate { grid-template-columns: 1fr; } }
+/* What was just done, at the foot of the window, so that it is seen wherever the page stands. */
+.page .toast { position: fixed; z-index: 5; left: 50%; bottom: 1.25rem; max-width: min(40rem, calc(100vw - 2rem)); padding: 0.6rem 1rem; border-radius: 8px; background: #166534; color: #fff; font-weight: 600; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); transform: translate(-50%, 1rem); opacity: 0; visibility: hidden; transition: opacity 0.2s, transform 0.2s, visibility 0.2s; }
+.page .toast[data-on] { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.page .toast[data-bad] { background: #7c2d12; }
+.toast button { margin-left: 0.75rem; color: #1c1917; font-weight: 400; }
+
+/* A release's name, wherever a list shows one. */
+.name { display: grid; min-width: 0; line-height: 1.3; }
+.name b, .name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name small { color: #57534e; }
+.noCover { display: block; background: #e7e5e4; }
+
+/* The top of the year: each list, and beneath it the releases that can join, any number ticked at once. */
+.tops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+.top { list-style: none; margin: 0 0 1rem; padding: 0; }
+.top li { display: grid; grid-template-columns: 1.5rem 2.25rem minmax(0, 1fr) auto auto auto; gap: 0.5rem; align-items: center; margin: 0; padding: 0.3rem 0; border-top: 1px solid #e7e5e4; }
+.top li > b { text-align: right; font-variant-numeric: tabular-nums; }
+.top img, .top .noCover { width: 2.25rem; height: 2.25rem; object-fit: cover; border-radius: 3px; }
+.picker { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; max-height: 23rem; margin: 0; padding: 0.5rem; overflow-y: auto; background: #f5f5f4; border: 1px solid #e7e5e4; border-radius: 8px; }
+.picker li { min-width: 0; margin: 0; }
+.page .picker button { display: grid; grid-template-columns: 3rem minmax(0, 1fr) 1.5rem; gap: 0.6rem; align-items: center; width: 100%; padding: 0.35rem 0.5rem 0.35rem 0.35rem; text-align: left; cursor: pointer; }
+.page .picker button:hover { border-color: #78716c; }
+.page .picker button[aria-pressed='true'] { border-color: #1c1917; box-shadow: inset 0 0 0 1px #1c1917; }
+.picker img, .picker .noCover { width: 3rem; height: 3rem; object-fit: cover; border-radius: 3px; }
+.picker i { display: grid; place-items: center; height: 1.5rem; border: 1px solid #a8a29e; border-radius: 99px; font-style: normal; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.picker button[aria-pressed='true'] i { background: #1c1917; border-color: #1c1917; color: #fff; }
+
+/* Every release, with its boxes. A changed row is amber until it is saved, then green. */
+.stick { position: sticky; top: 0; z-index: 2; margin: 0 -1.25rem; padding: 0.6rem 1.25rem; background: #fafaf9; border-bottom: 1px solid #e7e5e4; }
+.unsaved { margin-left: auto; color: #92400e; font-weight: 600; }
+.unsaved button { margin-left: 0.5rem; }
+.list { list-style: none; margin: 0 -1.25rem; padding: 0; }
+.list li { margin: 0; padding: 0.5rem 1.25rem; border-bottom: 1px solid #e7e5e4; box-shadow: inset 0 0 0 0 transparent; transition: background-color 0.3s, box-shadow 0.3s; content-visibility: auto; contain-intrinsic-size: auto 4.5rem; }
+.list li[data-state='changed'] { background: #fffbeb; box-shadow: inset 4px 0 0 #d97706; }
+.list li[data-state='saved'] { background: #f0fdf4; box-shadow: inset 4px 0 0 #16a34a; }
+.list li[data-state='bad'] { background: #fef2f2; box-shadow: inset 4px 0 0 #dc2626; }
+.row { display: grid; grid-template-columns: 3.25rem minmax(10rem, 1.3fr) 4.75rem 2.25rem 8.5rem minmax(7rem, 0.8fr) minmax(10rem, 1.6fr) 13rem; gap: 0.6rem; align-items: center; }
+.row img, .row .noCover { width: 3.25rem; height: 3.25rem; object-fit: cover; border-radius: 3px; }
+.row input, .row textarea, .row button { min-height: 2rem; }
+.row .rating { font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.row .heart { padding: 0; font-size: 1.1rem; line-height: 1; }
+.row .thoughts { field-sizing: content; max-height: 10rem; line-height: 1.4; }
+.acts { display: flex; gap: 0.35rem; }
+.acts .save { min-width: 4.75rem; }
+.acts button:nth-child(2) { min-width: 4rem; }
+.page li[data-state='changed'] .save, .page li[data-state='bad'] .save { background: #1c1917; border-color: #1c1917; color: #fff; }
+.page li[data-state='saved'] .save { background: #16a34a; border-color: #16a34a; color: #fff; opacity: 1; }
+.bad { grid-column: 2 / -1; color: #b91c1c; font-weight: 600; }
+
+/* Bring in a playlist: how far the looking up has got, and the releases found, each with a tick. */
+.progress { display: grid; gap: 0.35rem; margin: 0; font-size: 0.8125rem; color: #57534e; }
+.page .progress { margin-top: 0.75rem; }
+.progress progress { width: 100%; height: 0.5rem; accent-color: #1c1917; }
+.found { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr)); column-gap: 2rem; margin: 0; padding: 0; }
+.found li { display: grid; grid-template-columns: auto 3.5rem minmax(0, 1fr) auto; gap: 0.75rem; align-items: start; padding: 0.6rem 0; border-top: 1px solid #e7e5e4; margin: 0; }
+.found li[data-had] { opacity: 0.55; }
+.found input[type='checkbox'] { width: 1.1rem; height: 1.1rem; margin-top: 0.2rem; }
+.found img, .found li > span:nth-child(2) { width: 3.5rem; height: 3.5rem; object-fit: cover; background: #e7e5e4; border-radius: 3px; }
+.found small { color: #57534e; overflow-wrap: anywhere; }
+.found small.flag { color: #9a3412; font-weight: 600; }
+
+/* The rating page: one release at a time, with its cover large beside the rating. */
+.rate { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 44rem); gap: 1.5rem; align-items: start; }
+.rate > img, .rate > span { width: 100%; aspect-ratio: 1; object-fit: cover; background: #e7e5e4; border-radius: 4px; }
+.rate > div { display: grid; gap: 0.75rem; }
+.rate h2, .rate .bar { margin: 0; }
+.rate h2 { overflow-wrap: anywhere; }
+
+@media (max-width: 1250px) {
+  /* A row in two lines: the name, rating, heart, day and buttons, then the tags and the thoughts. */
+  .row { grid-template-columns: 3.25rem minmax(0, 1fr) 4.75rem 2.25rem 8.5rem 13rem; }
+  .row > img, .row > .noCover { grid-row: 1 / 3; align-self: start; }
+  .row .acts { grid-area: 1 / 6; }
+  .row .tags { grid-area: 2 / 2; }
+  .row .thoughts { grid-area: 2 / 3 / auto / -1; }
+}
+@media (max-width: 1000px) { .form, .tops { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .rate, .details { grid-template-columns: minmax(0, 1fr); }
+  .details .cover { width: 8rem; }
+  .row { grid-template-columns: 3.25rem 4.75rem 2.25rem minmax(0, 1fr); }
+  .row > img, .row > .noCover { grid-row: auto; }
+  .row .name { grid-area: 1 / 2 / auto / -1; }
+  .row .rating { grid-area: 2 / 2; } .row .heart { grid-area: 2 / 3; } .row .day { grid-area: 2 / 4; }
+  .row .tags, .row .thoughts, .row .acts { grid-column: 1 / -1; grid-row: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .page .toast, .list li { transition: none; } }
