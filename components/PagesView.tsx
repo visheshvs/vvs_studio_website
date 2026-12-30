@@ -1,114 +1,81 @@
 'use client';
 // The Pages view: the home page without the room, for people who chose it (lib/useViewMode.ts) and
-// for devices that cannot run the 3D room. One long page: the index of the seven sections, then the
-// sections themselves. Beside it, on a wide window, the room panel stays in place and changes with
-// the scroll: each section's picture fades in over the last one while it drifts slowly, and the
-// titles pass one another. On a narrow window each section opens with its own picture instead.
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+// for devices that cannot run the 3D room. One long page in chapters: a first picture of the room that
+// moves a little (components/chapters/Cover.tsx), then the seven sections, each on a paper of its own
+// colour, with a large title that runs into the window beside it. At the left stand seven marks; pointed
+// at, they open to all the names. On a narrow window a button in the bar opens the same list.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import Logo from '@/components/Logo';
-import PhoneBar from '@/components/PhoneBar';
 import PanelPicture from '@/components/pages/PanelPicture';
-import PanelSettings from '@/components/pages/PanelSettings';
-import SectionNames from '@/components/pages/SectionNames';
-import { keep } from '@/components/pages/panelCrop';
-import pages from '@/components/pages/pages.module.css';
-import panel from '@/components/pages/room-panel.module.css';
-import { arrival, sectionAt, nearStop, STOP, stillHeld, stopBetween } from '@/lib/pagesScroll';
-import { closeUp, hotspots, stills, type StopId } from '@/lib/studioHotspots';
-import type { StudioNotes } from '@/lib/studioNotes';
+import { sectionAt } from '@/lib/pagesScroll';
+import { closeUp, computerProjects } from '@/lib/studioHotspots';
+import Chapter from './chapters/Chapter';
+import Cover from './chapters/Cover';
+import Glyph from './chapters/Glyph';
+import Letters from './chapters/Letters';
+import Options, { Disc } from './chapters/Options';
+import { calm, glide, plainClick, topOf } from './chapters/screen';
+import type { PagesSection } from './chapters/types';
 import styles from './pages-view.module.css';
 
-// `place` is the section's name in the address: /#journal here, and the same in the room.
-export type PagesSection = { id: string; place: string; stop: StopId; title: string; line?: string; node: ReactNode };
+export type { PagesSection };
 type Props = {
   active: boolean;          // it is what the visitor sees, not only a part of the published page
-  notes: StudioNotes;
   sections: PagesSection[];
   onRoom?: () => void;      // none on a device that cannot run the room
 };
 
 const HOME = { title: 'Between ideas and form', line: 'The studio of Vishesh Vikram Singh: construction technology, photographs, music and writing.' };
-const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const Picture = ({ stop }: { stop?: StopId }) => (
-  <PanelPicture lazy day={stop ? closeUp(stop, 'day') : stills.wide.day} evening={stop ? closeUp(stop, 'evening') : stills.wide.evening} at={`${keep[stop ?? 'wide']}% 50%`} />
-);
+// The paper of the first picture and of each section, by day and in the evening.
+const PAPER = { home: ['#efeee9', '#15171c'], about: ['#eeebe3', '#1a1a1d'], projects: ['#e3e9ed', '#131a22'], journal: ['#f1eadb', '#1e1a15'], photobooks: ['#ece4df', '#1d1718'], music: ['#e7e3ee', '#19161f'], photos: ['#e6ebe4', '#141b18'], moving: ['#e2e2e1', '#0f1013'] } as Record<string, [string, string]>;
+const HEADSHOT = 'https://media.visheshvs.com/about/headshot.webp';
+const pictureOf = (s: PagesSection) => s.id === 'about' ? { day: HEADSHOT, evening: HEADSHOT, at: '50% 40%' }
+  : s.id === 'projects' ? { day: computerProjects.day, evening: computerProjects.evening, at: '94% 50%' }
+  : { day: closeUp(s.stop, 'day'), evening: closeUp(s.stop, 'evening'), at: '50% 50%' };
 
-export default function PagesView({ active, notes, sections, onRoom }: Props) {
-  const root = useRef<HTMLDivElement>(null);
-  const [here, setHere] = useState(-1); // the section being read, -1 at the index
-  const place = (i: number) => root.current?.querySelectorAll<HTMLElement>('[data-place]')[i + 1];
-
-  // The stops at the top of every section (lib/pagesScroll.ts). A finger's scroll cannot be held
-  // from here: for that the stops are in pages-view.module.css.
-  useEffect(() => {
-    if (!active) return;
-    document.documentElement.dataset.stops = '';
-    const tops = () => [0, ...[...(root.current?.querySelectorAll<HTMLElement>('[data-place]') ?? [])].slice(1).map((p) => p.offsetTop)];
-    const glide = (top: number) => window.scrollTo({ top, behavior: calm() ? 'instant' : 'smooth' });
-    let goal = 0, last = -1e9, arrived: number | null = null, timer = 0;
-    let least = 0, sizes: [number, number][] = []; // the pushes of the last moments, for telling a flick's end from a new push
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-      const by = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1);
-      const now = performance.now(), gap = now - last, size = Math.abs(by);
-      window.clearTimeout(timer);
-      sizes = sizes.filter(([at]) => now - at < 140);
-      const earlier = sizes.length ? sizes[0][1] : size;
-      sizes.push([now, size]);
-      if (arrived !== null && !stillHeld({ gap, held: now - arrived, size, earlier, least })) { arrived = null; goal = Math.abs(goal - window.scrollY) < 2 ? goal : window.scrollY; }
-      else if (arrived === null && gap > 280) goal = window.scrollY;
-      last = now; least = Math.min(least, size);
-      if (arrived !== null) return e.preventDefault();
-      const stop = stopBetween(goal, goal + by, tops());
-      if (stop !== null) { e.preventDefault(); goal = stop; arrived = now; least = size; return glide(stop); }
-      goal = Math.min(document.documentElement.scrollHeight - window.innerHeight, Math.max(0, goal + by));
-      timer = window.setTimeout(() => { const near = nearStop(window.scrollY, Math.sign(by), tops(), window.innerHeight); if (near !== null && !calm()) glide(near); }, 220);
-    };
-    window.addEventListener('wheel', onWheel, { passive: false });
-    return () => { window.clearTimeout(timer); window.removeEventListener('wheel', onWheel); delete document.documentElement.dataset.stops; };
-  }, [active]);
+export default function PagesView({ active, sections, onRoom }: Props) {
+  const root = useRef<HTMLDivElement>(null), map = useRef<HTMLElement>(null), opener = useRef<HTMLButtonElement>(null);
+  const [here, setHere] = useState(-1);         // the section being read, -1 at the first picture
+  const [met, setMet] = useState<string[]>([]); // the sections that have come in
+  const [open, setOpen] = useState(false);      // the list of names
+  const [wasOpen, setWasOpen] = useState(false), [ahead, setAhead] = useState(0); // the name pointed at in it
+  if (open && !wasOpen) setWasOpen(true);
+  const id = here < 0 ? 'home' : sections[here].id, hash = here < 0 ? '' : '#' + sections[here].place;
+  if (here >= 0 && !met.includes(id)) setMet([...met, id]);
+  const chapter = (i: number) => root.current?.querySelectorAll<HTMLElement>('[data-chapter]')[i + 1];
 
   // An address like /#journal starts at that section, before anything is painted.
   useLayoutEffect(() => {
     if (!active) return;
     const asked = window.location.hash.slice(1).split('/')[0], i = sections.findIndex((s) => s.place === asked);
-    window.scrollTo({ top: i < 0 ? 0 : place(i)!.offsetTop, behavior: 'instant' });
+    window.scrollTo({ top: i < 0 ? 0 : topOf(chapter(i)!), behavior: 'instant' });
   }, [active, sections]);
 
   useEffect(() => {
     const el = root.current;
     if (!active || !el) return;
-    const places = [...el.querySelectorAll<HTMLElement>('[data-place]')];
-    const layers = [...el.querySelectorAll<HTMLElement>('[data-layer]')], words = [...el.querySelectorAll<HTMLElement>('[data-words]')];
-    let tops: number[] = [], heights: number[] = [], tall = 1;
-    let shown = window.scrollY, last = 0, raf = 0, drawn = NaN;
+    const chapters = [...el.querySelectorAll<HTMLElement>('[data-chapter]')], still = calm();
+    let tops: number[] = [], tall = 1, raf = 0, at = -2;
+    // Inside the window lies a second, light copy of the title, exactly over the first. `sizes` also
+    // says how far down the title reaches into the window, so that an entry's picture keeps clear of it.
+    const fit = (c: HTMLElement, sizes: boolean) => {
+      const over = c.querySelector<HTMLElement>('[data-over]'), title = c.querySelector<HTMLElement>('h1, h2');
+      if (!over || !title) return;
+      const win = over.parentElement!, a = title.getBoundingClientRect(), b = win.getBoundingClientRect(), size = getComputedStyle(title).fontSize;
+      Object.assign(over.style, { left: `${a.left - b.left}px`, top: `${a.top - b.top}px`, width: `${a.width}px`, fontSize: size });
+      if (sizes) win.style.setProperty('--clear', title.firstElementChild!.getBoundingClientRect().right > b.left + 24 ? `${Math.max(0, a.bottom - b.top + parseFloat(size) * (/[gjpqy]/.test(title.textContent!) ? 0.17 : -0.06))}px` : '0px');
+    };
     const draw = () => {
-      const come = tops.map((top, i) => (i === 0 ? 1 : arrival(shown, top, tall)));
-      places.forEach((_, i) => {
-        const through = Math.min(1, Math.max(0, (shown + tall - tops[i]) / (heights[i] + tall))); // 0 as it comes in below, 1 as it leaves above
-        const next = come[i + 1] ?? 0;
-        layers[i].style.opacity = String(come[i]);
-        layers[i].style.visibility = come[i] === 0 || next === 1 ? 'hidden' : 'visible';
-        layers[i].style.transform = calm() ? '' : `translate3d(0, ${(1.5 - 3 * through).toFixed(3)}%, 0) scale(${(1.06 + 0.07 * through).toFixed(4)})`;
-        // The title that leaves is gone by the time the next one shows.
-        const comes = Math.max(0, come[i] * 2 - 1), leaves = Math.min(1, next * 2), seen = i === 0 ? 1 - leaves : Math.min(comes, 1 - leaves);
-        words[i].style.opacity = String(seen);
-        words[i].style.visibility = seen === 0 ? 'hidden' : 'visible';
-        words[i].style.transform = calm() ? '' : `translate3d(0, ${((1 - comes) * (i === 0 ? 0 : 2.5) - leaves * 2.5).toFixed(3)}rem, 0)`;
+      raf = 0;
+      chapters.forEach((c, i) => {
+        const top = tops[i] - window.scrollY;
+        if (top > tall || top + c.offsetHeight < 0) return;
+        if (!still) c.style.setProperty('--p', (top / tall).toFixed(3));
+        if (c.offsetHeight > tall + 2) fit(c, false); // its window stays while the title scrolls away
       });
     };
-    // Follows the scroll with a little smoothing, so the steps of a mouse wheel do not show.
-    const frame = (now: number) => {
-      const goal = window.scrollY, dt = Math.min(0.05, (now - last) / 1000 || 0.016);
-      last = now;
-      shown = calm() || Math.abs(goal - shown) < 0.4 ? goal : shown + (goal - shown) * (1 - Math.exp(-dt * 9));
-      if (shown !== drawn) { drawn = shown; draw(); }
-      raf = shown === goal ? 0 : requestAnimationFrame(frame);
-    };
-    const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
-    let at = -2;
     const onScroll = () => {
-      wake();
+      raf ||= requestAnimationFrame(draw);
       const now = sectionAt(window.scrollY, tops, tall) - 1;
       if (now === at) return;
       at = now;
@@ -116,82 +83,87 @@ export default function PagesView({ active, notes, sections, onRoom }: Props) {
       // The address follows, without a new entry in the browser's history.
       try { history.replaceState(history.state, '', window.location.pathname + window.location.search + (now < 0 ? '' : '#' + sections[now].place)); } catch { /* the address is a nicety */ }
     };
-    const measure = () => {
-      tall = window.innerHeight;
-      tops = places.map((p) => p.offsetTop); heights = places.map((p) => p.offsetHeight);
-      drawn = NaN;
-      onScroll();
-    };
-    measure();
+    const measure = () => { tall = window.innerHeight; tops = chapters.map(topOf); if (window.scrollY < 2 || tops.length) onScroll(); };
+    const whole = () => { measure(); chapters.forEach((c) => { if (Math.abs(topOf(c) - window.scrollY) < 2 || c.offsetHeight <= tall + 2 || !c.style.gridTemplateRows) fit(c, true); }); draw(); };
+    whole();
     const watcher = new ResizeObserver(measure);
-    for (const p of places) watcher.observe(p);
+    chapters.forEach((c) => watcher.observe(c));
+    let gone = false;
+    document.fonts.ready.then(() => { if (!gone) whole(); });
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', measure);
-    return () => { cancelAnimationFrame(raf); watcher.disconnect(); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', measure); };
+    window.addEventListener('resize', whole);
+    return () => { gone = true; cancelAnimationFrame(raf); watcher.disconnect(); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', whole); };
   }, [active, sections]);
 
-  // A name, in the header or in the index, scrolls to its section.
+  // ---- the names
+  const wait = useRef(0), shut = useRef(false); // shut: a name was just chosen, and the pointer still lies there
+  const close = useCallback(() => { shut.current = !!map.current?.matches(':hover'); window.clearTimeout(wait.current); setOpen(false); }, []);
+  const show = () => { setAhead(Math.max(0, here)); setOpen(true); };
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); if (opener.current?.offsetParent) opener.current.focus(); } };
+    // The names grow under a pointer that stands still: the one it ends up on is shown.
+    const grown = window.setTimeout(() => { const i = [...(map.current?.querySelectorAll('a') ?? [])].findIndex((a) => a.matches(':hover')); if (i >= 0) setAhead(i); }, 560);
+    window.addEventListener('keydown', onKey);
+    return () => { window.clearTimeout(grown); window.removeEventListener('keydown', onKey); };
+  }, [open, close]);
   const go = (e: MouseEvent, i: number) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    const to = place(i);
+    if (!plainClick(e)) return;
+    const to = chapter(i);
     if (!to) return;
     e.preventDefault();
-    window.scrollTo({ top: i < 0 ? 0 : to.offsetTop, behavior: calm() ? 'instant' : 'smooth' });
+    close();
+    glide(i < 0 ? 0 : topOf(to));
     to.focus({ preventScroll: true });
   };
-  const goTo = (e: MouseEvent, id: string) => go(e, sections.findIndex((s) => s.id === id));
 
+  const [day, evening] = PAPER[id] ?? PAPER.home;
   return (
-    <div ref={root} className={`${pages.page} ${styles.view}`}>
-      <PhoneBar hash={here < 0 ? '' : '#' + sections[here].place} home={{ active, onRoom, onTop: (e) => go(e, -1) }} />
-      <header className={panel.panel}>
-        <div className={panel.picture}>
-          <div data-layer className={styles.layer}><Picture /></div>
-          {sections.map((s) => <div key={s.id} data-layer className={styles.layer}><Picture stop={s.stop} /></div>)}
-        </div>
-        <div className={panel.shade} aria-hidden="true" />
-        <div className={panel.top}>
-          <a href="/" className={panel.name} onClick={(e) => go(e, -1)}><Logo />Studia Medio</a>
-          <PanelSettings hash={here < 0 ? '' : '#' + sections[here].place} onRoom={onRoom} pagesOnly={!onRoom} />
-        </div>
-        <div className={`${panel.words} ${styles.words}`}>
-          <div data-words><h1>{HOME.title}</h1><p>{HOME.line}</p></div>
-          {/* The sections' own headings are in the page beside it. */}
-          {sections.map((s) => <div key={s.id} data-words aria-hidden="true" style={{ visibility: 'hidden' }}><p className={styles.title}>{s.title}</p>{s.line && <p>{s.line}</p>}</div>)}
-        </div>
+    <div ref={root} className={styles.view} data-live={active || undefined} data-open={open || undefined} data-first={here < 0 || undefined} style={{ '--day': day, '--evening': evening } as CSSProperties}>
+      <header className={styles.head}>
+        <a href="/" className={styles.logo} onClick={(e) => go(e, -1)}><Logo />Studia Medio</a>
+        <Options active={active} hash={hash} onRoom={onRoom} />
+        <Disc />
+        <button ref={opener} type="button" className={styles.opener} aria-expanded={open} aria-controls="sections" onClick={() => (open ? close() : show())}>{open ? 'Close' : here < 0 ? 'Sections' : sections[here].title}</button>
       </header>
-      <div className={pages.main}>
-        <SectionNames tint={sections[here]?.id} onGo={goTo} />
-        <main>
-          <section data-place tabIndex={-1} className={`${styles.section} ${pages.index}`} aria-label="The sections">
-            <ol>
-              {hotspots.map((h, i) => {
-                const items = notes[h.id]?.length ? notes[h.id] : h.items;
-                return (
-                  <li key={h.id}>
-                    <a href={'#' + h.href.slice(1)} onClick={(e) => goTo(e, h.id)}>
-                      <span className={pages.n} aria-hidden="true">{i + 1}</span>
-                      <span className={pages.label}>{h.label}</span>
-                      <span className={pages.line}>{h.line}</span>
-                      <span className={pages.latest}>{items.join(', ')}</span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-          {sections.map((s) => (
-            <section key={s.id} id={s.place} data-place tabIndex={-1} className={styles.section} aria-label={s.title}>
-              <header className={styles.banner}>
-                <div aria-hidden="true"><Picture stop={s.stop} /></div>
-                <h2>{s.title}</h2>
-                {s.line && <p>{s.line}</p>}
-              </header>
-              {s.node}
-            </section>
-          ))}
-        </main>
+      <div className={styles.veil} aria-hidden="true">
+        <figure>
+          <div>{wasOpen && sections.map((s, i) => <div key={s.id} data-on={ahead === i || undefined}><PanelPicture {...pictureOf(s)} /></div>)}</div>
+          <figcaption>{sections[ahead]?.line || 'Who I am'}</figcaption>
+        </figure>
       </div>
+      <nav
+        ref={map} id="sections" className={styles.map} aria-label="Sections"
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse' && !shut.current) wait.current = window.setTimeout(show, 90); }}
+        onPointerLeave={(e) => { if (e.pointerType !== 'mouse') return; window.clearTimeout(wait.current); shut.current = false; if (!opener.current?.offsetParent) setOpen(false); }}
+        onFocus={(e) => { if (!open && e.target.matches(':focus-visible')) show(); }}
+        onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && !e.currentTarget.matches(':hover') && !opener.current?.offsetParent) setOpen(false); }}
+      >
+        <span aria-hidden="true">Sections</span>
+        <ol>
+          {sections.map((s, i) => (
+            <li key={s.id}><a href={'#' + s.place} aria-current={here === i ? 'true' : undefined} style={{ '--i': i } as CSSProperties} onPointerEnter={() => setAhead(i)} onFocus={() => setAhead(i)} onClick={(e) => go(e, i)}><span>{s.title}</span></a></li>
+          ))}
+        </ol>
+      </nav>
+      <main>
+        <section data-chapter tabIndex={-1} className={`${styles.ch} ${styles.cover}`} aria-label={HOME.title}>
+          <h1 aria-label={HOME.title}><Letters text={HOME.title} /></h1>
+          <div className={styles.side}>
+            <div className={styles.win} data-win>
+              <div className={styles.base}><Cover active={active} /></div>
+              <p className={styles.over} data-over aria-hidden="true"><Letters text={HOME.title} /></p>
+            </div>
+          </div>
+          <div className={styles.txt}><p className={styles.say}>{HOME.line}</p></div>
+        </section>
+        {sections.map((s, i) => (
+          <section key={s.id} id={s.place} data-chapter data-in={met.includes(s.id) || undefined} tabIndex={-1} className={`${styles.ch} ${s.node ? styles.about : ''}`} aria-label={s.title}>
+            {s.node ?? <Chapter section={s} picture={pictureOf(s)} here={active && here === i} />}
+          </section>
+        ))}
+      </main>
+      <footer className={styles.end}><button type="button" onClick={(e) => go(e, -1)}><Glyph name="up" />Back to top</button><span>Vishesh Vikram Singh</span></footer>
     </div>
   );
 }

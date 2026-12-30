@@ -89,6 +89,10 @@ export const stills: { wide: Still; tall: Still } = {
 export const CLOSE_UP_RATIO = 1600 / 1000;
 export const closeUp = (stop: StopId, light: 'day' | 'evening') => `/images/room/stop-${stop}-${light}.jpg`;
 
+// The computer with its Projects window open, for the Pages view: the close-up with a photograph of the
+// open desktop (/room?open=projects) set into its monitor. It is made by hand, so take it again with the others.
+export const computerProjects: Still = { ratio: CLOSE_UP_RATIO, day: '/images/room/computer-projects-day.jpg', evening: '/images/room/computer-projects-evening.jpg' };
+
 // ---- kept from before: the real studio photo ----
 
 // The photo the home page showed until the 3D room's stills replaced it, where each section's object sat in it
