@@ -146,7 +146,7 @@ html:has(.page) { scrollbar-gutter: stable; }
 .sheet .sub { font-weight: 600; font-size: 1.375rem; line-height: 1.3; letter-spacing: -0.01em; }
 @container (min-width: 44rem) { .sheet .films { grid-template-columns: 1fr 1fr; } }
 
-/* ---- the Pages view's home (components/PagesView.tsx): the six sections, numbered ---- */
+/* ---- the Pages view's home (components/PagesView.tsx): the seven sections, numbered ---- */
 .index { container-type: inline-size; }
 .index ol { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
 .index li a { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0.125rem 1rem; align-items: baseline; padding: 0.9375rem 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; transition: none; }
@@ -169,3 +169,12 @@ html:has(.page) { scrollbar-gutter: stable; }
 .tracks h3 { margin: 0; font: 500 1.125rem/1.3 var(--grotesk); }
 .tracks p { margin: 0.125rem 0 0; color: var(--text-soft); }
 .tracks audio { display: block; width: 100%; margin-top: 0.625rem; }
+
+/* ---- the photos of the gallery wall, one under another, each whole ---- */
+.photos { display: grid; gap: 4.5rem; }
+.photos figure { width: min(100%, 84vh * var(--shape)); }
+.photos img { display: block; width: 100%; height: auto; }
+.photos figcaption { max-width: 34em; margin-top: 0.875rem; font-size: 0.9375rem; line-height: 1.5; }
+.sheet .photos h2 { font-weight: 500; font-size: 1.1875rem; line-height: 1.35; }
+.sheet .photos h2 + p { margin-top: 0.25rem; }
+.photos .where { color: var(--text-soft); }

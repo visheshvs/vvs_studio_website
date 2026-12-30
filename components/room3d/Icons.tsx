@@ -178,3 +178,5 @@ export function AppIcon({ kind, art, turning }: { kind: AppKind; art?: string; t
   );
 }
 
+
+export const ArrowIcon = ({ way }: { way: 1 | -1 }) => <Icon><path d={way > 0 ? 'M9.5 5.5l6.5 6.5-6.5 6.5' : 'M14.5 5.5L8 12l6.5 6.5'} /></Icon>;

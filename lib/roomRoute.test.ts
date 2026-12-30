@@ -12,7 +12,7 @@ const progressOfStop = (index: number) => index / LEGS;
 
 const close = (a: number, b: number, by = 1e-9) => Math.abs(a - b) <= by;
 
-test('each stop is a sixth of a lap on, and half way between two is no stop', () => {
+test('each stop is a seventh of a lap on, and half way between two is no stop', () => {
   for (let lap = -3; lap <= 3; lap++) {
     for (let i = 0; i < LEGS; i++) {
       assert.equal(stopNear(lap + progressOfStop(i)), i);
@@ -29,16 +29,16 @@ test('places run on without end: laps, legs and the way round', () => {
   assert.equal(wrap01(-1e-18), 0);
   assert.ok(close(wrap01(-0.25), 0.75));
   assert.equal(lapOf(-0.25), -1);
-  assert.deepEqual(legOf(5.5 / 6), { leg: 5, local: legOf(5.5 / 6).local });
-  assert.ok(close(legOf(5.5 / 6).local, 0.5, 1e-9));
-  assert.ok(close(legsFrom(0.99, 0), 0.06, 1e-9));
-  assert.ok(close(legsFrom(3 + 2 / 6, 2), 0, 1e-9));
+  assert.deepEqual(legOf(5.5 / LEGS), { leg: 5, local: legOf(5.5 / LEGS).local });
+  assert.ok(close(legOf(5.5 / LEGS).local, 0.5, 1e-9));
+  assert.ok(close(legsFrom(0.99, 0), 0.07, 1e-9));
+  assert.ok(close(legsFrom(3 + 2 / LEGS, 2), 0, 1e-9));
   // From the projector the nearest wide view is ahead; from the computer it is behind.
-  assert.equal(nearestCopy(5 / 6, 0), 1);
-  assert.equal(nearestCopy(1 / 6, 0), 0);
-  assert.ok(close(nearestCopy(0, 5), -1 / 6));
-  assert.equal(nearestCopy(0, 3), 0.5); // a tie goes forward
-  for (let lap = -9; lap < 9; lap++) for (let i = 0; i < LEGS; i++) assert.ok(close(nearestCopy(lap + i / 6, i), lap + i / 6, 1e-12));
+  assert.equal(nearestCopy(6 / LEGS, 0), 1);
+  assert.equal(nearestCopy(1 / LEGS, 0), 0);
+  assert.ok(close(nearestCopy(0, 6), -1 / LEGS));
+  assert.equal(nearestCopy(0, 3.5), 0.5); // a tie goes forward
+  for (let lap = -9; lap < 9; lap++) for (let i = 0; i < LEGS; i++) assert.ok(close(nearestCopy(lap + i / LEGS, i), lap + i / LEGS, 1e-12));
   // The page only ever moves by whole laps, and only when it is far from the middle.
   assert.equal(recentreBy(7.9, 8), 0);
   assert.equal(recentreBy(-7, 8), 0);
@@ -157,23 +157,23 @@ test('the camera never passes its goal, however the goal moves', () => {
 });
 
 test('more than a leg and a half is a cross-fade', () => {
-  assert.equal(isJump(0, 1 / 6), false);
-  assert.equal(isJump(1 / 6, 2.4 / 6), false);
-  assert.equal(isJump(1 / 6, 2.7 / 6), true);
+  assert.equal(isJump(0, 1 / LEGS), false);
+  assert.equal(isJump(1 / LEGS, 2.4 / LEGS), false);
+  assert.equal(isJump(1 / LEGS, 2.7 / LEGS), true);
   assert.equal(isJump(1, 0), true);
 });
 
 test('less motion and the scroll keys: the nearest stop, and one stop on, without end', () => {
-  assert.equal(calmStop(0.4 / 6), 0);
-  assert.equal(calmStop(0.6 / 6), 1);
-  assert.equal(calmStop(5.9 / 6), 6);
-  assert.equal(calmStop(-0.9 / 6), -1);
+  assert.equal(calmStop(0.4 / LEGS), 0);
+  assert.equal(calmStop(0.6 / LEGS), 1);
+  assert.equal(calmStop(6.9 / LEGS), 7);
+  assert.equal(calmStop(-0.9 / LEGS), -1);
   assert.equal(stepFrom(0, 1), 1);
   assert.equal(stepFrom(0, -1), -1);
-  assert.equal(stepFrom(5 / 6, 1), 6);
-  assert.equal(stepFrom(2.4 / 6, 1), 3);
-  assert.equal(stepFrom(2.4 / 6, -1), 2);
-  assert.equal(stepFrom(-7 / 6, 1), -6);
+  assert.equal(stepFrom(6 / LEGS, 1), 7);
+  assert.equal(stepFrom(2.4 / LEGS, 1), 3);
+  assert.equal(stepFrom(2.4 / LEGS, -1), 2);
+  assert.equal(stepFrom(-7 / LEGS, 1), -6);
 });
 
 // ---- the wheel ----
@@ -267,8 +267,8 @@ test('turning round goes back to the stop it came from, and the end of a lap hol
   state = play(state, Array(20).fill(-60), clock, (s) => assert.ok(s.p * LEGS >= 3 - 1e-9));
   assert.equal(state.held, 3);
   state = quiet(state, clock, 500);
-  state = play(wheelAt(5 / LEGS, 0), flick(90), clock);
-  assert.equal(state.held, 6);
+  state = play(wheelAt(6 / LEGS, 0), flick(90), clock);
+  assert.equal(state.held, 7);
   assert.equal(stopNear(state.p), 0);
   assert.equal(state.p, 1);
 });
@@ -382,15 +382,15 @@ test('the lens widens only in windows narrower than 16:10, and never past 80 deg
 });
 
 test('addresses and keys find their sections and stops', () => {
-  assert.deepEqual(hotspots.map((h) => stopIndex(h.stop)), [1, 1, 2, 3, 4, 5]);
+  assert.deepEqual(hotspots.map((h) => stopIndex(h.stop)), [1, 1, 2, 3, 4, 5, 6]);
   assert.equal(sectionForHash('#nowhere'), undefined);
   assert.equal(sectionForHash(''), undefined);
-  assert.deepEqual(hotspots.map(hashForSection), ['about', 'projects', 'journal', 'photobooks', 'music', 'moving-images']);
+  assert.deepEqual(hotspots.map(hashForSection), ['about', 'projects', 'journal', 'photobooks', 'music', 'photos', 'moving-images']);
   assert.equal(sectionForHash('#projects')?.id, 'projects');
-  assert.deepEqual(['1', '2', '3', '4', '5', '6'].map((k) => sectionForKey(k)?.id), hotspots.map((h) => h.id));
-  assert.equal(sectionForKey('7'), undefined);
+  assert.deepEqual(['1', '2', '3', '4', '5', '6', '7'].map((k) => sectionForKey(k)?.id), hotspots.map((h) => h.id));
+  assert.equal(sectionForKey('8'), undefined);
   assert.equal(sectionForKey('a'), undefined);
-  assert.equal(stopIndex('projector'), 5);
+  assert.equal(stopIndex('projector'), 6);
   assert.deepEqual(sectionsAtStop(1).map((h) => h.id), ['about', 'projects']);
   assert.deepEqual(sectionsAtStop(4).map((h) => h.id), ['music']);
   assert.deepEqual(sectionsAtStop(0), []);
@@ -405,7 +405,7 @@ test('the lean is nothing at the middle and never past its limit', () => {
   assert.ok(ROUTE.lean <= 3);
 });
 
-test('the route table: six legs each way, every number finite', () => {
+test('the route table: seven legs each way, every number finite', () => {
   for (const name of ['wide', 'tall'] as const) {
     assert.equal(ROUTE[name].length, LEGS);
     assert.equal(ROUTE.screens[name].length, LEGS);

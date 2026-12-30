@@ -1,6 +1,6 @@
 'use client';
 // The Pages view: the home page without the room, for people who chose it (lib/useViewMode.ts) and
-// for devices that cannot run the 3D room. One long page: the index of the six sections, then the
+// for devices that cannot run the 3D room. One long page: the index of the seven sections, then the
 // sections themselves. Beside it, on a wide window, the room panel stays in place and changes with
 // the scroll: each section's picture fades in over the last one while it drifts slowly, and the
 // titles pass one another. On a narrow window each section opens with its own picture instead.

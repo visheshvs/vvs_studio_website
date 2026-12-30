@@ -87,7 +87,7 @@ export function run({ room, poseCamera, camera, tall }: Options) {
 
   const shape = tall ? 'tall' : 'wide';
   for (let leg = 0; leg < LEGS; leg++) walk(shape + ' leg ' + leg + ' to ' + ((leg + 1) % LEGS), 80, (cam, k) => poseCamera(cam, (leg + k) / LEGS, 0));
-  for (const [look, stop] of [['screen', 1], ['journal', 2], ['shelf', 3], ['projection', 5]] as const) walk(shape + ' moving close to the ' + look, 60, (cam, k) => poseCamera(cam, stop / LEGS, k, look));
+  for (const [look, stop] of [['screen', 1], ['journal', 2], ['shelf', 3], ['frame', 5], ['projection', 6]] as const) if (look !== 'frame' || room.handles.gallery.length) walk(shape + ' moving close to the ' + look, 60, (cam, k) => poseCamera(cam, stop / LEGS, k, look));
 
   // The buttons on the things to click are hidden with a quick test (room.hidden). Compare that
   // with the real shapes, for each target's point, at every stop, and ask at its own stop:

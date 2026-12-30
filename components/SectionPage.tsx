@@ -1,4 +1,4 @@
-// The frame of every page: the room panel with the page's title, then the names of the six
+// The frame of every page: the room panel with the page's title, then the names of the seven
 // sections over a rule, then the page. One list of sections (lib/studioHotspots.ts) names them
 // here, in the 3D room's bar and on the Pages view, so they cannot come apart.
 import type { ReactNode } from 'react';
@@ -11,7 +11,7 @@ import ToPages from './pages/ToPages';
 import styles from './pages/pages.module.css';
 
 type Props = {
-  tint?: string;        // a section's id in lib/studioHotspots.ts; none for a page outside the six
+  tint?: string;        // a section's id in lib/studioHotspots.ts; none for a page outside the seven
   inside?: boolean;     // a page inside the section (an entry), not the section's own
   title: string;        // the page's one h1, set on the room panel
   line?: string;        // a line under it

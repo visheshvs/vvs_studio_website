@@ -3,7 +3,7 @@
 // does what `act` asks for.
 
 export type TermWorld = {
-  places: { id: string; label: string }[]; // what `open` can open: the six sections
+  places: { id: string; label: string }[]; // what `open` can open: the seven sections
   projects: string[];
   track: string | null;                     // the record on the player
   playing: boolean;

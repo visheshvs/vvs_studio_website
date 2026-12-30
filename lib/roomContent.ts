@@ -6,6 +6,8 @@ import { getAllJournalEntries } from '@/lib/journal';
 import { publicPhotoBase, usedPhotoIds, type Photobook } from '@/lib/photobook/model';
 import { getTracks } from '@/lib/musicStore';
 import type { Playable } from '@/lib/musicTracks';
+import type { Hung } from '@/lib/galleryWall';
+import { getHung } from '@/lib/galleryWallStore';
 import { listDrafts, listPublished } from '@/lib/photobook/store';
 import { toRoomBook, type RoomBook } from '@/lib/roomBooks';
 import type { RoomPhotos } from '@/lib/roomPictures';
@@ -19,7 +21,7 @@ export const toAlbum = ({ book, photoBase }: { book: Photobook; photoBase: strin
   return { slug: book.slug, title: book.title, photos: book.photos.filter((p) => used.has(p.id)).map(({ id, width, height }) => ({ src: `${photoBase}/${id}.jpg`, width, height })) };
 };
 
-export type RoomContent = { entries: JournalItem[]; books: RoomBook[]; photos: RoomPhotos; tracks: Playable[] };
+export type RoomContent = { entries: JournalItem[]; books: RoomBook[]; photos: RoomPhotos; gallery: Hung[]; tracks: Playable[] };
 
 // The photobooks, by the same rule as the Photobooks page: drafts while running on the Mac, then
 // the published ones that are not among them.
@@ -33,11 +35,12 @@ export async function getRoomBooks(): Promise<{ book: Photobook; draft: boolean;
 }
 
 export async function getRoomContent(): Promise<RoomContent> {
-  const [entries, books, photos, tracks] = await Promise.all([getAllJournalEntries(), getRoomBooks(), getRoomPhotos(), getTracks()]);
+  const [entries, books, photos, gallery, tracks] = await Promise.all([getAllJournalEntries(), getRoomBooks(), getRoomPhotos(), getHung(), getTracks()]);
   return {
     entries: journalList(entries),
     books: books.map(({ book, photoBase }) => toRoomBook(book, photoBase)),
     photos,
+    gallery,
     tracks,
   };
 }

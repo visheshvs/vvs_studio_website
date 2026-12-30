@@ -6,7 +6,7 @@ import { closeUp, hotspots, stills, stops, wideView } from './studioHotspots.ts'
 test('the dock and the number keys follow the agreed order', () => {
   assert.deepEqual(
     hotspots.map((h) => h.label),
-    ['About', 'Projects', 'Journal', 'Photobooks', 'Music', 'Moving Images'],
+    ['About', 'Projects', 'Journal', 'Photobooks', 'Music', 'Photos', 'Moving Images'],
   );
 });
 
@@ -17,8 +17,8 @@ test('every section names a real stop', () => {
   for (const h of hotspots) assert.ok(ids.includes(h.stop), h.id + ' names ' + h.stop);
 });
 
-test('there are five stops in the agreed order', () => {
-  assert.deepEqual(stops.map((s) => s.id), ['computer', 'notebook', 'shelf', 'turntable', 'projector']);
+test('there are six stops in the agreed order', () => {
+  assert.deepEqual(stops.map((s) => s.id), ['computer', 'notebook', 'shelf', 'turntable', 'gallery', 'projector']);
 });
 
 test('every stop has at least one section', () => {

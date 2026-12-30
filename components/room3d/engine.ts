@@ -10,9 +10,9 @@
 //
 // Address options (all for testing; the page works without any):
 //   light=day|evening   without it, follows the system's light or dark setting
-//   stop=0..5           the stop to start at (0 the room, 1 computer, 2 notebook, 3 shelf,
-//                       4 turntable, 5 projector). A #section in the address does the same.
-//   p=0..1              the same as a place in the lap, for anywhere between: stop i is at i / 6
+//   stop=0..6           the stop to start at (0 the room, 1 computer, 2 notebook, 3 shelf,
+//                       4 turntable, 5 gallery wall, 6 projector). A #section in the address does the same.
+//   p=0..1              the same as a place in the lap, for anywhere between: stop i is at i / 7
 //   open=about|projects starts at the computer with that window open; open=<any id of lib/roomOpen.ts>
 //   step=journal        starts at the notebook, stepped in
 //   still=1             draws exactly that moment, moves nothing, hides the controls and the glows
@@ -37,12 +37,13 @@ import type { WinId } from '../../lib/roomWindows.ts';
 import { hashOf, lookOf, openChain, openInfo, parseHash, targetOf, type CloseLook, type DeskWindow, type OpenId } from '../../lib/roomOpen.ts';
 import { chooseLight, lightChoice } from '../../lib/light.ts';
 import { roomReading, track as count } from '../../lib/analytics.ts';
+import { nextId, type Hung } from '../../lib/galleryWall.ts';
 import { afterSlowReading, framesTooSlow } from '../../lib/roomSupport.ts';
 import { onePage } from '../../lib/roomJournal.ts';
 import type { RoomStop, RoomView } from '../../lib/studioHotspots.ts';
 
 export type RoomState = {
-  stop: number;               // 0 the wide view, 1 to 5 a stop, -1 on the way between two
+  stop: number;               // 0 the wide view, 1 to 6 a stop, -1 on the way between two
   lap: number;                // which time round: 0 is the lap the page opened on, -1 the one before it
   open: OpenId | null;        // what is open (lib/roomOpen.ts), or nothing
   depth: number;              // how many things are open, one inside the other: Back closes one
@@ -67,6 +68,7 @@ export type RoomElements = {
   journal: HTMLElement;               // the open pages laid over the notebook
   journalFocus: () => HTMLElement | null;
   shelf: HTMLElement;                 // one real button (data-book) per photobook, laid over the row, and the way back
+  frame: HTMLElement;                 // the gallery wall, one frame close up: its label (data-label), the arrows and the way back
   films: HTMLElement;                 // the projector's picture, over the whole window
   panel: HTMLElement;                 // holds the page that is open over the room, if one is
   targets: Partial<Record<TargetId, HTMLElement>>; // one real button per thing to click, for the keyboard and screen readers
@@ -83,7 +85,7 @@ export type RoomOptions = {
   stops: RoomStop[];
   route: Route;
   targets: { id: TargetId; stop: number }[]; // the things to click, in Tab order
-  onTarget: (id: TargetId, detail?: { book?: string }) => void; // one was clicked at its own stop
+  onTarget: (id: TargetId, detail?: { book?: string; frame?: string }) => void; // one was clicked at its own stop
   known: (id: OpenId) => boolean;     // is there such a thing to open? (an old address can name one that is gone)
   onWindow: (window: WinId) => void; // the computer is to show this window
   onState: (state: RoomState) => void;
@@ -97,6 +99,7 @@ export type RoomHandle = {
   choose: (id: TargetId) => void;     // the button on a thing in the room: goes to its stop, or chooses it there
   open: (id: OpenId, window?: DeskWindow) => void;
   close: (levels?: number) => void;   // one step back, as Esc and the browser's Back do
+  stepFrame: (way: 1 | -1) => void;   // to the next frame on the gallery wall, or the one before
   noteWindow: (window: DeskWindow | null) => void; // another window is in front on the computer
   hoverBook: (slug: string | null) => void; // the keyboard is on a photobook's button
   setLight: (mode: Light) => void;
@@ -129,7 +132,7 @@ export type DevApi = {
   poseCamera: (cam: THREE.PerspectiveCamera, p: number, z: number) => void;
   calm: () => boolean;
   elements: RoomElements;
-  state: () => { p: number; goal: number; stop: number; lap: number; held: number | null; open: OpenId | null; stack: OpenId[]; window: DeskWindow | null; near: CloseLook | null; onScreen: boolean; hover: TargetId | null; zoom: number; covered: boolean; light: Light; tall: boolean; pictures: number; wanted: number; tweening: boolean; locked: boolean; lean: { turn: number; tilt: number } };
+  state: () => { p: number; goal: number; stop: number; lap: number; held: number | null; open: OpenId | null; stack: OpenId[]; window: DeskWindow | null; near: CloseLook | null; onScreen: boolean; hover: TargetId | null; zoom: number; covered: boolean; walking: boolean; light: Light; tall: boolean; pictures: number; wanted: number; tweening: boolean; locked: boolean; lean: { turn: number; tilt: number } };
   goToStop: (index: number) => void;
   open: (id: OpenId, window?: DeskWindow) => void;
   close: () => void;
@@ -175,7 +178,7 @@ export function startRoom(options: RoomOptions): RoomHandle {
 
 function begin(options: RoomOptions, made: Made): RoomHandle {
   const { elements, params, words, route: ROUTE, onState, onFail, dev } = options;
-  const { root, mount, track, fader, poster, desk, journal, shelf, films: filmsEl, panel, readout } = elements;
+  const { root, mount, track, fader, poster, desk, journal, shelf, frame: frameEl, films: filmsEl, panel, readout } = elements;
   const off = new AbortController();
   made.off = off;
   const signal = off.signal;
@@ -344,7 +347,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // room) the page's own element is laid over, and the size that element is laid out at.
   const UP = new THREE.Vector3(0, 1, 0);
   const newClose = (): Close => ({ position: new THREE.Vector3(), target: new THREE.Vector3(), up: UP.clone(), fov: 40, quad: null, width: 800, height: 450 });
-  const closes: Record<CloseLook, Close> = { screen: newClose(), journal: newClose(), shelf: newClose(), projection: newClose() };
+  const closes: Record<CloseLook, Close> = { screen: newClose(), journal: newClose(), shelf: newClose(), projection: newClose(), frame: newClose() };
   let close = closes.screen; // the one in use (it stays while the camera pulls back)
 
   // Points one straight at a rectangle of the room, given its corners (top left, top right, bottom
@@ -363,12 +366,69 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // a narrow window, the rail at the left of a wide one (room3d.module.css).
   const pageRoom = (width: number) => (width < 900 ? { left: 0, top: 104, bottom: 66 } : { left: 244, top: 40, bottom: 40 });
 
+  // One frame on the gallery wall, square on. It stands in the middle of what the bars, its label (beside
+  // it, or under it in a narrow window) and the arrows leave free, with some wall round it.
+  const gallery = room.handles.gallery, frameIds = gallery.map((f) => f.id);
+  const frameOf = (id: OpenId | null | undefined) => (id?.startsWith('photos/') ? id.slice('photos/'.length) : null);
+  const LABEL = { width: 260, gap: 28, line: 21 };
+  function labelHeight({ title, caption, place, year }: Hung) { // about as high as it will be, for a narrow window
+    if (!title && !caption && !place && !year) return 0;
+    return 28 + LABEL.line * ((title ? 1.3 : 0) + Math.ceil((caption?.length ?? 0) / 40) + (place || year ? 1.2 : 0));
+  }
+  function aimFrame(id: string, c: { position: THREE.Vector3; target: THREE.Vector3 }) {
+    const corners = gallery.find((f) => f.id === id)?.corners, words = options.words.gallery?.find((f) => f.id === id);
+    if (!corners || !words) return;
+    const W = canvas.clientWidth || window.innerWidth, H = canvas.clientHeight || window.innerHeight, { fov, nearest, farthest } = ROUTE.frame;
+    const narrow = W < 900, label = labelHeight(words);
+    const x0 = narrow ? 16 : pageRoom(W).left + 32, x1 = W - (narrow ? 16 : 32 + (label ? LABEL.width + LABEL.gap : 0));
+    const y0 = narrow ? pageRoom(W).top : 40, y1 = Math.min(H, window.innerHeight) - (narrow ? 146 : 96) - (narrow ? Math.min(label, H * 0.3) : 0);
+    const w = corners[1][2] - corners[0][2], h = corners[0][1] - corners[3][1], half = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+    const most = Math.min((x1 - x0) * 0.94 / w, (y1 - y0) * 0.94 / h); // pixels to the metre
+    const shows = Math.min(farthest * 2 * half, Math.max(nearest, H / most)), metre = shows / H;
+    c.target.set(corners[0][0], (corners[0][1] + corners[3][1]) / 2 + ((y0 + y1) / 2 - H / 2) * metre, (corners[0][2] + corners[1][2]) / 2 - ((x0 + x1) / 2 - W / 2) * metre);
+    c.position.copy(c.target); c.position.x -= shows / 2 / half;
+  }
+  // The walk from one frame to the next: sideways along the wall, stepping back a little on the way.
+  type Spot = { position: THREE.Vector3; target: THREE.Vector3 };
+  const newSpot = (): Spot => ({ position: new THREE.Vector3(), target: new THREE.Vector3() });
+  let walk: { from: Spot; to: Spot; t: number; back: number } | null = null;
+  function goToFrame(id: string) {
+    const c = closes.frame;
+    room.showPhoto(id);
+    c.fov = ROUTE.frame.fov;
+    walk = null;
+    if (still || zoom === 0 || close !== c) return aimFrame(id, c);
+    if (calm()) return cut(() => aimFrame(id, c));
+    const from = newSpot(), to = newSpot();
+    from.position.copy(c.position); from.target.copy(c.target);
+    aimFrame(id, to);
+    walk = { from, to, t: 0, back: Math.min(0.6, from.target.distanceTo(to.target) * 0.3) };
+  }
+  function stepWalk(dt: number) {
+    if (!walk) return false;
+    walk.t = Math.min(1, walk.t + dt / ROUTE.frame.seconds);
+    const e = smooth(walk.t), { from, to, back } = walk, c = closes.frame;
+    c.target.lerpVectors(from.target, to.target, e);
+    c.position.lerpVectors(from.position, to.position, e);
+    c.position.x = Math.max(-1.6, c.position.x - Math.sin(Math.PI * e) * back);
+    if (walk.t === 1) walk = null;
+    cameraMoved = true;
+    return true;
+  }
+  function stepFrame(way: number) {
+    const now = frameOf(opened);
+    if (now && frameIds.length > 1) open('photos/' + nextId(frameIds, now, way));
+  }
+
   function buildClose() {
     const height = canvas.clientHeight || window.innerHeight, shape = tall ? 'tall' : 'wide', { aspect } = camera;
     const cover = (w: number, h: number) => coverHeight(w, h, aspect);
     const { screen, projector, photobooks, notebook } = room.handles;
     aimAt(closes.screen, screen.corners, new THREE.Vector3(...screen.normal), ROUTE.close[shape].fov, cover);
     aimAt(closes.projection, projector.corners, new THREE.Vector3(-1, 0, 0), ROUTE.films.fov, cover);
+    walk = null;
+    const hung = frameOf(opened) ?? frameIds[0];
+    if (hung) { closes.frame.fov = ROUTE.frame.fov; aimFrame(hung, closes.frame); }
     const bay = ROUTE.shelf[shape];
     aimAt(closes.shelf, photobooks.corners, new THREE.Vector3(...photobooks.normal), bay.fov, (w, h) => fitHeight(w, h, aspect, bay.fill));
     {
@@ -766,6 +826,14 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   function syncHistory() {
     if (still || ignorePop > 0) return;
     keepRouterState();
+    // From one frame on the gallery wall to the next: the same entry, so Back still leads out to the stop.
+    if (stack.length === 1 && entries.length === 1 && entries[0] !== stack[0] && frameOf(entries[0]) && frameOf(stack[0])) {
+      const hash = hashOf(closeStop(stack[0]), stack[0]);
+      try { history.replaceState({ ...(history.state || {}), roomOpen: [...stack] }, '', address(hash)); } catch { return; /* no history, no harm */ }
+      entries = [...stack];
+      lastHash = hash;
+      return;
+    }
     let same = 0;
     while (same < entries.length && same < stack.length && entries[same] === stack[same]) same++;
     if (entries.length > same) {
@@ -830,7 +898,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   function show(next: OpenId[], giveFocusBack = true) {
     const before = stack, was = lookOf(before), look = lookOf(next);
     const stop = closeStop(next[0] ?? before[0] ?? '');
-    const inside = [desk, journal, shelf, filmsEl, panel].some((el) => el.contains(document.activeElement));
+    const inside = [desk, journal, shelf, frameEl, filmsEl, panel].some((el) => el.contains(document.activeElement));
     const elsewhere = before.length > 0 && next.length > 0 && closeStop(before[0]) !== stop;
     stack = [...next];
     opened = stack[stack.length - 1] ?? null;
@@ -854,6 +922,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       }
       focusAsked = look !== null; // once it can be used, the keyboard is put inside it
     }
+    const hung = frameOf(opened);
+    if (hung && hung !== frameOf(before[0])) goToFrame(hung);
     if (next.length < before.length) {
       wheel = wheelAt(pGoal, lastWheel); // what is left of the push that closed it moves nothing
       if (!next.length) lockUntil = performance.now() + 450;
@@ -979,6 +1049,29 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     }
   }
 
+  // One frame close up: the arrows and the way back at the foot, and the label on the wall beside the frame
+  // (under it in a narrow window), which waits until the camera stands before it.
+  function layFrame(box: DOMRect) {
+    const id = lookOf(stack) === 'frame' ? frameOf(opened) : null, asked = id !== null;
+    const show = !bare && asked && close === closes.frame && zoom > 0.9;
+    if (frameEl.inert !== !asked) frameEl.inert = !asked;
+    if (frameEl.hidden !== !show) frameEl.hidden = !show;
+    if (!show) return;
+    const label = frameEl.querySelector<HTMLElement>('[data-label]'), corners = gallery.find((f) => f.id === id)?.corners;
+    if (label && corners) {
+      const a = toPage(projected.clone().set(...corners[0]), box), b = toPage(projected.clone().set(...corners[2]), box);
+      const ready = zoom === 1 && !walk && label.dataset.label === id && !!a && !!b;
+      if (label.dataset.on !== String(ready)) label.dataset.on = String(ready);
+      if (ready) {
+        const narrow = box.width < 900, w = label.offsetWidth, h = label.offsetHeight;
+        const x = narrow ? Math.max(16, Math.min(a[0], box.width - w - 16)) : Math.min(b[0] + LABEL.gap, box.width - w - 16);
+        const y = narrow ? Math.min(b[1] + 18, window.innerHeight - 136 - h) : Math.max(24, b[1] - h);
+        label.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+      }
+    }
+    if (focusAsked && !still) focusInside(() => frameEl.querySelector<HTMLElement>('[data-back]'));
+  }
+
   function layOnto(el: HTMLElement, c: Close, box: DOMRect, z: number, asked: boolean, focusOn: () => HTMLElement | null) {
     // While it is not the opened thing (fading in or out, or closed), it takes no click and no Tab.
     if (el.inert !== !asked) el.inert = !asked;
@@ -1056,11 +1149,12 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     layOver(desk, 'screen', 0.8, elements.deskFocus);
     layOver(filmsEl, 'projection', 0.7, () => filmsEl.querySelector('button'));
     layShelf(box);
+    layFrame(box);
     if (overlayAgain || focusAgain) overlayAsked = true;
     say();
   }
 
-  function choose(id: TargetId, detail?: { book?: string }, withFocus = false) {
+  function choose(id: TargetId, detail?: { book?: string; frame?: string }, withFocus = false) {
     const stop = stopOfTarget(id);
     chosen = id;
     if (stopNow() === stop && legsFrom(pGoal, stop) < 0.1) options.onTarget(id, detail);
@@ -1095,6 +1189,16 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     const target = event.target instanceof Element ? event.target : null;
     if (target && target.closest('input, textarea, select, [contenteditable="true"]')) return;
     const key = event.key.toLowerCase();
+    // On the gallery wall the arrows walk from frame to frame.
+    if (frameOf(opened)) {
+      const way = ['ArrowRight', 'ArrowDown', 'PageDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(event.key) ? -1 : 0;
+      const end = event.key === 'Home' ? frameIds[0] : event.key === 'End' ? frameIds[frameIds.length - 1] : null;
+      if (way || end) {
+        event.preventDefault();
+        if (end) open('photos/' + end); else if (!event.repeat || !walk) stepFrame(way);
+        return;
+      }
+    }
     // Keys that scroll the page: with a window open they close it first, and scroll nothing.
     if (SCROLL_KEYS.includes(event.key)) {
       if (event.key === ' ' && target && target.closest('button, a')) return;
@@ -1141,16 +1245,27 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     : (opened === 'films' ? filmsEl : openInfo(opened ?? '')?.kind === 'panel' ? panel : journal).querySelector<HTMLElement>('[data-scrolls]'));
   // The notebook's list and the shelf also close by one clear push of the wheel or a finger's
   // drag. Everything that fills the window closes only by its button, Esc or Back.
-  const pushCloses = () => opened === 'journal' || opened === 'shelf';
+  const pushCloses = () => opened === 'journal' || opened === 'shelf' || frameOf(opened) !== null;
   const scrollsItself = (page: HTMLElement | null) => !!page && page.scrollHeight > page.clientHeight + 1; // a long page scrolls itself
-  let touchY: number | null = null;
+  let touchY: number | null = null, touchX = 0;
+  let side = 0, sideAt = -1e9, sideHeld = false; // a trackpad's swipe sideways: one frame for each
   function syncLock() {
     const on = locked() && !disposed;
     if (root.dataset.locked !== String(on)) root.dataset.locked = String(on);
   }
   let closePush = 0; // with something open: how far the wheel has been pushed to close it
   window.addEventListener('wheel', (event) => {
-    if (event.ctrlKey || event.metaKey || still || !event.deltaY) return;
+    if (event.ctrlKey || event.metaKey || still) return;
+    if (frameOf(opened) && Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+      event.preventDefault();
+      const now = performance.now();
+      if (now - sideAt > 140) { side = 0; sideHeld = false; }
+      sideAt = now;
+      side += event.deltaX;
+      if (!sideHeld && Math.abs(side) > 40) { sideHeld = true; stepFrame(Math.sign(side)); }
+      return;
+    }
+    if (!event.deltaY) return;
     // Also while a long page scrolls itself, the time is noted: if that page closes under the glide of
     // a push, what is left of the push is known for what it is.
     const now = performance.now(), before = lastWheel, delta = wheelPixels(event, window.innerHeight);
@@ -1189,11 +1304,19 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     fingers = event.touches.length;
     pinUntil = 0;
     touchY = event.touches.length === 1 ? event.touches[0].clientY : null;
+    touchX = event.touches[0]?.clientX ?? 0;
     if (!opened && tween) { wheel = wheelAt(pGoal, performance.now(), Math.sign(tween.to - tween.from)); tween = null; tweenPush = null; }
   }, { passive: true, signal });
   window.addEventListener('touchmove', (event) => {
     if (!pushCloses() || event.touches.length !== 1 || touchY === null || scrollsItself(pageOf(event))) return;
-    if (Math.abs(event.touches[0].clientY - touchY) > 10) closeLevels();
+    const down = Math.abs(event.touches[0].clientY - touchY), across = event.touches[0].clientX - touchX;
+    // On the gallery wall a swipe sideways goes to the next frame, and only a clear drag up or down closes.
+    if (frameOf(opened)) {
+      if (Math.abs(across) > 36 && Math.abs(across) > down * 1.3) { touchY = null; stepFrame(across < 0 ? 1 : -1); }
+      else if (down > 70 && down > Math.abs(across) * 2) { touchY = null; closeLevels(); }
+      return;
+    }
+    if (down > 10) closeLevels();
   }, { passive: true, signal });
   for (const type of ['touchend', 'touchcancel'] as const) window.addEventListener(type, (event) => { const down = fingers; fingers = event.touches.length; if (down > 0 && fingers === 0 && !boxed) letGo(performance.now()); }, { passive: true, signal });
 
@@ -1230,6 +1353,12 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       if (hit?.target === 'photobooks' && hit.book) options.onTarget('photobooks', { book: hit.book });
       return;
     }
+    if (frameOf(opened) && zoom === 1 && !walk) {
+      // Close to one frame: a click on another goes there.
+      const hit = room.pick(toNdc(event), camera);
+      if (hit?.frame && hit.frame !== frameOf(opened)) open('photos/' + hit.frame);
+      return;
+    }
     if (opened || zoom > 0) return;
     const hit = room.pick(toNdc(event), camera);
     if (!hit) return;
@@ -1239,7 +1368,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       if (icon === 'about' || icon === 'projects') { chosen = 'screen'; open('desk', icon); return; }
       if (icon === 'music') { chosen = 'screen'; options.onWindow(icon); open('desk'); return; }
     }
-    choose(hit.target, hit.book ? { book: hit.book } : undefined);
+    choose(hit.target, hit.book || hit.frame ? { book: hit.book, frame: hit.frame } : undefined);
   }, { signal });
 
   // The room's own reactions to the mouse: the thing under it glows a little more, and plants,
@@ -1250,10 +1379,11 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   function styleCursor() { canvas.style.cursor = onScreen ? 'none' : hover ? 'pointer' : ''; }
   function lookUnderMouse() {
     pickAsked = false;
-    const atShelf = opened === 'shelf' && zoom === 1;
-    const may = mouse.over && (atShelf || (!opened && zoom === 0)) && !tween && pShown === pGoal;
+    const atShelf = opened === 'shelf' && zoom === 1, atFrame = frameOf(opened) !== null && zoom === 1 && !walk;
+    const may = mouse.over && (atShelf || atFrame || (!opened && zoom === 0)) && !tween && pShown === pGoal;
     let hit = may ? room.pick(mouse, camera) : null;
     if (atShelf && !hit?.book) hit = null; // there, only the books can be chosen
+    if (atFrame && (!hit?.frame || hit.frame === frameOf(opened))) hit = null; // and here, only another frame
     const next = hit?.target ?? null, book = hit?.book ?? null;
     if (next === hover && book === hoverBook) return;
     hover = next; hoverBook = book;
@@ -1498,6 +1628,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
         changing = stepScroll(dt, now) || changing;
       }
       changing = stepZoom(dt) || changing;
+      changing = stepWalk(dt) || changing;
+      if (zoom === 0 && !frameOf(opened)) room.showPhoto(null); // the big photos are let go of once the camera is out
       watchGlass();
       changing = stepLean(dt) || changing;
       if (pickAsked || (hover && (changing || opened))) lookUnderMouse();
@@ -1560,7 +1692,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   // is not handed over here: that would keep every part of it in the published page.)
   const api: DevApi = {
     room, camera, canvas, renderer, ROUTE, routeAt, closes, poseCamera, calm, elements,
-    state: () => ({ p: +pShown.toFixed(4), goal: +pGoal.toFixed(4), stop: stopNow(), lap: lapOf(pShown + 0.5 / LEGS) + lapsMoved, held: wheel.held, open: opened, stack: [...stack], window: opened === 'desk' ? deskWindow : null, near: lookNow(), onScreen, hover, zoom: +zoom.toFixed(3), covered: covered(), light, tall, pictures, wanted, tweening: !!tween, locked: locked(), lean: { ...lean } }),
+    state: () => ({ p: +pShown.toFixed(4), goal: +pGoal.toFixed(4), stop: stopNow(), lap: lapOf(pShown + 0.5 / LEGS) + lapsMoved, held: wheel.held, open: opened, stack: [...stack], window: opened === 'desk' ? deskWindow : null, near: lookNow(), onScreen, hover, zoom: +zoom.toFixed(3), covered: covered(), walking: !!walk, light, tall, pictures, wanted, tweening: !!tween, locked: locked(), lean: { ...lean } }),
     goToStop, open, close: () => closeLevels(), recentre, yOf, readScroll,
     sleepNow: () => { lastTouch = -1e9; },
     views,
@@ -1630,6 +1762,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     choose: (id) => { woke(); choose(id, undefined, true); },
     open: (id, window) => { woke(); open(id, window ?? null); },
     close: (levels) => closeLevels(levels),
+    stepFrame: (way) => { woke(); stepFrame(way); },
     noteWindow: (window) => { if (deskWindow !== window) { deskWindow = window; say(); } },
     hoverBook: (slug) => { if (opened === 'shelf' && !mouse.over) { room.setHover(slug ? 'photobooks' : null, slug, { instant: calm() }); woke(); } },
     setLight,
@@ -1653,7 +1786,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       canvas.remove();
       track.style.height = '';
       fader.style.opacity = '0';
-      for (const el of [desk, journal, shelf, filmsEl]) el.hidden = true;
+      for (const el of [desk, journal, shelf, frameEl, filmsEl]) el.hidden = true;
       for (const { el } of targets) { el.dataset.seen = 'false'; el.dataset.on = 'false'; }
       if (poster) { poster.style.transition = ''; poster.style.opacity = ''; poster.style.visibility = ''; }
       for (const key of ['still', 'ui', 'calm', 'locked', 'debug']) delete root.dataset[key];

@@ -53,7 +53,7 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
       const fail = () => { setShown(false); dispose(); dispose = () => {}; box.replaceChildren(); };
       try {
         const room = startRoom({
-          elements: { root: el(), mount: box, track: el(), fader: document.createElement('canvas'), poster: null, desk: el(), deskFocus: () => null, journal: el(), journalFocus: () => null, shelf: el(), films: el(), panel: el(), targets: {}, dock: el(), readout: null },
+          elements: { root: el(), mount: box, track: el(), fader: document.createElement('canvas'), poster: null, desk: el(), deskFocus: () => null, journal: el(), journalFocus: () => null, shelf: el(), frame: el(), films: el(), panel: el(), targets: {}, dock: el(), readout: null },
           // The same view as the still picture under it: a close-up (16:10), or the wide picture.
           params: new URLSearchParams({
             panel: '1', glow: '0', stop: String(stop ? stopIndex(stop) : 0), keep: String(keep[stop ?? 'wide'] / 100),
@@ -64,7 +64,7 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
             entries: content.entries.map(({ date, title, href: to, external }) => ({ date, title, href: to, external })),
             listHeading: 'journal', substack: 'Read on Substack',
             screen: { menu: 'Studio', layout: DESKTOP },
-            books: content.books, pictures: { ...pictures, ...content.photos, ...recordPicture(content.tracks[0]?.artSrc) },
+            books: content.books, gallery: content.gallery, pictures: { ...pictures, ...content.photos, ...recordPicture(content.tracks[0]?.artSrc) },
           },
           wideView, stops, route: ROUTE, targets: [],
           onTarget: () => {}, known: () => false, onWindow: () => {}, onEnter: () => {},

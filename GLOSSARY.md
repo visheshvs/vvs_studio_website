@@ -47,7 +47,7 @@ The home page: a room whose objects lead to the sections of the site.
 _Avoid_: Landing page, hero
 
 **Section**:
-One of the six parts of the site: About, Projects, Journal, Photobooks, Music, Moving Images.
+One of the seven parts of the site: About, Projects, Journal, Photobooks, Music, Photos, Moving Images.
 _Avoid_: Category, tab
 
 **3D room**:
@@ -59,7 +59,7 @@ A thing in the studio room that stands for one or more sections, such as the not
 _Avoid_: Hotspot, item
 
 **Stop**:
-A place where the camera settles in front of an object. There are five stops for six sections, because the computer serves two.
+A place where the camera settles in front of an object. There are six stops for seven sections, because the computer serves two.
 _Avoid_: Station, waypoint
 
 **Route**:
@@ -75,7 +75,7 @@ The picture of the room at the side of every page, at that section's stop, with 
 _Avoid_: Sidebar, hero
 
 **Pages view**:
-The home page without the room: one long page with an index and all six sections, beside a room panel that changes with the scroll. A visitor can choose it, and the choice is remembered. Devices that can't run the 3D room get it too.
+The home page without the room: one long page with an index and all seven sections, beside a room panel that changes with the scroll. A visitor can choose it, and the choice is remembered. Devices that can't run the 3D room get it too.
 _Avoid_: Plain view, plain site (its old names), menu, lo-fi, text mode
 
 **Room view**:
@@ -96,7 +96,7 @@ A flat picture taken from the 3D room. The pages' room panels and the Pages view
 ### The gallery wall
 
 **Photos**:
-The section that shows single photographs, one to a frame, on the gallery wall. It will be the seventh section, with its own name on the index rail and its own page.
+The section that shows single photographs, one to a frame, on the gallery wall. It has its own name on the index rail and its own page, `/photos`, where every photo is whole.
 _Avoid_: Gallery (as the section's name), portfolio
 
 **Gallery wall**:

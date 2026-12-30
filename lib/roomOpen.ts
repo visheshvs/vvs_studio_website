@@ -7,10 +7,11 @@ import { hashForSection, sectionForHash, sectionsAtStop, stopIndex } from './roo
 // shelf                   the photobooks close up, photobooks/<slug> one of them open
 // photobooks/none         the "Coming Soon" card, while there is no book
 // music/<name>            a page over the room: all (the Music page), now-playing (the turntable), dj-sets, or any post
+// photos/<id>             one frame on the gallery wall, close up; photos/none the card while no photo hangs there
 // films                   the projector's picture, filling the window
 export type OpenId = string;
 export type DeskWindow = 'about' | 'projects';
-export type CloseLook = 'screen' | 'journal' | 'shelf' | 'projection';
+export type CloseLook = 'screen' | 'journal' | 'shelf' | 'projection' | 'frame';
 export type OpenInfo = {
   stop: number;               // the stop it belongs to
   kind: 'close' | 'panel';    // close: the camera moves in. panel: it lies over the picture
@@ -18,15 +19,16 @@ export type OpenInfo = {
   parent: OpenId | null;      // what Back returns to: null is the stop
 };
 
-const NO_BOOKS = 'photobooks/none';
+const NO_BOOKS = 'photobooks/none', NO_PHOTOS = 'photos/none';
 const KNOWN: Record<OpenId, OpenInfo> = {
   desk: { stop: 1, kind: 'close', look: 'screen', parent: null },
   journal: { stop: 2, kind: 'close', look: 'journal', parent: null },
   shelf: { stop: 3, kind: 'close', look: 'shelf', parent: null },
   [NO_BOOKS]: { stop: 3, kind: 'panel', look: null, parent: null },
-  films: { stop: 5, kind: 'close', look: 'projection', parent: null },
+  [NO_PHOTOS]: { stop: 5, kind: 'panel', look: null, parent: null },
+  films: { stop: 6, kind: 'close', look: 'projection', parent: null },
 };
-const SLUG = /^(journal|photobooks|music)\/([a-z0-9][a-z0-9-]*)$/;
+const SLUG = /^(journal|photobooks|music|photos)\/([a-z0-9][a-z0-9-]*)$/;
 
 export function openInfo(id: OpenId): OpenInfo | null {
   if (Object.hasOwn(KNOWN, id)) return KNOWN[id];
@@ -34,6 +36,7 @@ export function openInfo(id: OpenId): OpenInfo | null {
   if (section === 'journal') return { stop: 2, kind: 'close', look: 'journal', parent: 'journal' };
   if (section === 'photobooks') return { stop: 3, kind: 'panel', look: null, parent: 'shelf' };
   if (section === 'music') return { stop: 4, kind: 'panel', look: null, parent: null };
+  if (section === 'photos') return { stop: 5, kind: 'close', look: 'frame', parent: null };
   return null;
 }
 
