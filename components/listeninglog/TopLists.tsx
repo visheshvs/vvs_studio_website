@@ -2,23 +2,27 @@
 // The top of a year in the Designer: two lists made by hand. Any number of releases are ticked at once,
 // and join the list in the order they were ticked. The lists are saved from the bar with everything else.
 import { useState } from 'react';
-import { byline, inOrder, ratingOf, startTop, topName, whichOf, WHICH_NAME, yearsOf, type Log, type Release, type Which } from '@/lib/listeningLog';
+import { byline, ratingOf, startTop, topName, whichOf, WHICH_NAME, yearsOf, type Log, type Release, type Which } from '@/lib/listeningLog';
+import { sortBy, SORT_NAME, type SortBy } from '@/lib/listSort';
 import KindChip from './KindChip';
 import styles from './designer.module.css';
 
+const SORTS = Object.keys(SORT_NAME) as SortBy[];
 type Keep = (tops: Log['tops']) => void;
 
 function TopList({ which, year, log, saved, keep }: { which: Which; year: number; log: Log; saved: Log['tops']; keep: Keep }) {
   const [ticked, setTicked] = useState<string[]>([]);
   const [words, setWords] = useState('');
+  const [by, setBy] = useState<SortBy>('rating');
   const [others, setOthers] = useState(false); // releases of other years too
   const top = log.tops[String(year)] ?? { albums: [], singles: [] }, list = top[which];
   const save = (ids: string[]) => keep({ ...log.tops, [String(year)]: { ...top, [which]: ids } });
   // On the site or not, as it will be and as it was last saved.
   const out = Boolean(list.length && top.published?.includes(which)), was = Boolean(saved[String(year)]?.published?.includes(which));
   const publish = () => keep({ ...log.tops, [String(year)]: { ...top, published: out ? top.published?.filter((w) => w !== which) : [...(top.published ?? []), which] } });
+  const sortList = (how: SortBy) => save(sortBy(list.flatMap((id) => log.releases.find((r) => r.id === id) ?? []), how).map((r) => r.id));
   const move = (at: number, by: number) => { const ids = [...list]; [ids[at], ids[at + by]] = [ids[at + by], ids[at]]; save(ids); };
-  const free = inOrder(log.releases.filter((r) => whichOf(r.kind) === which && !list.includes(r.id)), 'rating');
+  const free = sortBy(log.releases.filter((r) => whichOf(r.kind) === which && !list.includes(r.id)), by);
   const rest = free.filter((r) => others || r.year === year);
   const shown = rest.filter((r) => `${byline(r)} ${r.title}`.toLowerCase().includes(words.trim().toLowerCase()));
   const chosen = ticked.filter((id) => rest.some((r) => r.id === id));
@@ -39,6 +43,12 @@ function TopList({ which, year, log, saved, keep }: { which: Which; year: number
           <button type="button" disabled={!list.length} onClick={publish}>{out ? 'Unpublish' : 'Publish'}</button>
           {out && was && <a href={`/heard?top=${year}-${which}`} target="_blank" rel="noreferrer">See it in Heard</a>}
           <small>{out !== was ? 'Save to keep this.' : out ? 'It is in the filters of Heard. Saved changes to it show there too.' : 'Kept here only. Visitors do not see it.'}</small>
+        </div>
+      )}
+      {list.length > 1 && (
+        <div className={styles.bar} role="group" aria-label="Put this list in order of">
+          <small>Sort this list by</small>
+          {SORTS.map((s) => <button key={s} type="button" onClick={() => sortList(s)}>{SORT_NAME[s]}</button>)}
         </div>
       )}
       {list.length === 0 ? <p className={styles.hint}>Nothing on this list yet.</p> : (
@@ -68,6 +78,9 @@ function TopList({ which, year, log, saved, keep }: { which: Which; year: number
             <button type="button" disabled={!chosen.length} onClick={() => setTicked([])}>Clear selection</button>
             <input type="search" value={words} onChange={(e) => setWords(e.target.value)} placeholder="Artist or title" aria-label={`Search what can join the top ${WHICH_NAME[which]}`} />
             <button type="button" disabled={!rated.length} title={rated.length ? undefined : `No ${WHICH_NAME[which]} of ${year} are rated yet`} onClick={() => (list.length === 0 || confirm('Replace this list with the year\'s releases in order of rating?')) && save(rated)}>Start from the ratings</button>
+            <label className={styles.check}>Sort by
+              <select value={by} onChange={(e) => setBy(e.target.value as SortBy)}>{SORTS.map((s) => <option key={s} value={s}>{SORT_NAME[s]}</option>)}</select>
+            </label>
             <label className={styles.check}><input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} /> Show other years</label>
           </div>
           {groups.length > 0 && <div className={styles.picker}>{groups.map((g) => (
