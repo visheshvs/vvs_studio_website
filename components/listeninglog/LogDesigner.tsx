@@ -1,0 +1,162 @@
+'use client';
+// The Designer's Listening Log page (this Mac only): add a release from a pasted link, rate it, and
+// make the lists for the top of each year. Everything is kept in content/listening-log.json.
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import home from '@/components/photobook/designer.module.css';
+import { GENRES, inOrder, KIND_NAME, KINDS, PLACE_NAME, PLACES, startTop, whichOf, WHICH_NAME, whyNot, yearsOf, type Found, type Kind, type Log, type Release, type Which } from '@/lib/listeningLog';
+import { colorsOfCover } from './coverColors';
+import styles from './designer.module.css';
+
+type Draft = Omit<Partial<Release>, 'rating' | 'year' | 'tags'> & { rating: string; year: string; tags: string };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const blank = (): Draft => ({ artist: '', title: '', kind: 'album', year: '', genre: '', tags: '', rating: '', heart: false, rated: today(), thoughts: '', cover: '', links: {} });
+const toDraft = (r: Release): Draft => ({ ...r, rating: r.rating.toFixed(1), year: String(r.year), tags: (r.tags ?? []).join(', '), thoughts: r.thoughts ?? '', cover: r.cover ?? '' });
+const toRelease = (d: Draft): Partial<Release> => ({ ...d, rating: d.rating.trim() === '' ? NaN : Number(d.rating), year: Number(d.year), tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean) });
+
+export default function LogDesigner({ start }: { start: Log }) {
+  const [log, setLog] = useState(start);
+  const [draft, setDraft] = useState<Draft>(blank);
+  const [link, setLink] = useState('');
+  const [busy, setBusy] = useState('');
+  const [said, setSaid] = useState('');
+  const set = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }));
+  const releases = useMemo(() => inOrder(log.releases, 'new'), [log]);
+
+  const send = async (method: string, body: unknown, done: string) => {
+    setBusy(done); setSaid('');
+    try {
+      const answer = await fetch('/api/listening-log', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      if (!answer.ok) throw new Error(await answer.text());
+      setLog(await answer.json()); setSaid(done);
+      return true;
+    } catch (error) { setSaid(error instanceof Error ? error.message : 'Something went wrong'); return false; } finally { setBusy(''); }
+  };
+
+  const fill = async () => {
+    setBusy('Reading the link'); setSaid('');
+    try {
+      const answer = await fetch(`/api/listening-log?lookup=${encodeURIComponent(link.trim())}`);
+      if (!answer.ok) throw new Error(await answer.text());
+      const { note, ...found }: Found = await answer.json();
+      const colors = found.cover ? await colorsOfCover(found.cover) : undefined;
+      setDraft((d) => ({ ...d, ...found, year: found.year ? String(found.year) : d.year, genre: found.genre ?? d.genre, kind: found.kind ?? d.kind, colors, links: { ...d.links, ...found.links } }));
+      const missing = [!found.year && 'the year', !found.kind && 'the kind', !found.genre && 'the genre'].filter(Boolean).join(', ');
+      setSaid(note ?? (missing ? `Filled in. Still to add by hand: ${missing}.` : 'Filled in. Add your rating and save.'));
+    } catch (error) { setSaid(error instanceof Error ? error.message : 'The link could not be read'); } finally { setBusy(''); }
+  };
+
+  const save = async () => {
+    const release = toRelease(draft), why = whyNot(release);
+    if (why) return setSaid(why + '.');
+    // A cover typed in by hand has had no colours read from it yet.
+    if (release.cover && !release.colors) release.colors = await colorsOfCover(release.cover);
+    if (await send('POST', release, `Saved ${draft.title}.`)) { setDraft(blank()); setLink(''); }
+  };
+  const coverChanged = (cover: string) => set({ cover, colors: undefined });
+
+  // ---- The top of a year ----
+  const years = yearsOf(log.releases);
+  const [year, setYear] = useState(() => years[0] ?? new Date().getFullYear());
+  const top = log.tops[String(year)] ?? { albums: [], singles: [] };
+  const keep = (which: Which, ids: string[]) => send('PUT', { tops: { ...log.tops, [String(year)]: { ...top, [which]: ids } } }, `Saved the top ${WHICH_NAME[which]} of ${year}.`);
+  const move = (which: Which, at: number, by: number) => { const ids = [...top[which]]; [ids[at], ids[at + by]] = [ids[at + by], ids[at]]; keep(which, ids); };
+  const byId = (id: string) => log.releases.find((r) => r.id === id);
+
+  return (
+    <main className={`${home.home} ${styles.page}`}>
+      <h1>Listening Log</h1>
+      <nav className={home.links}>
+        <Link href="/designer">Designer</Link>
+        <Link href="/music/log">See the log on this Mac</Link>
+      </nav>
+      <p className={styles.note}>Saved in <code>content/listening-log.json</code>. It goes live with the next push of the site. Covers stay at their source and are never copied here.</p>
+      <p className={styles.said} role="status">{busy ? `${busy}…` : said}</p>
+
+      <section className={styles.box}>
+        <h2>{draft.id ? `Change ${draft.title}` : 'Add a release'}</h2>
+        <div className={styles.paste}>
+          <label>Album link <input type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Spotify, Apple Music or Bandcamp" /></label>
+          <button type="button" onClick={fill} disabled={!link.trim() || Boolean(busy)}>Fill in from link</button>
+        </div>
+        <div className={styles.form}>
+          {draft.cover ? <img className={styles.cover} src={draft.cover} alt="" /> : <span className={styles.cover} />}
+          <div className={styles.fields}>
+            <label>Artist <input value={draft.artist} onChange={(e) => set({ artist: e.target.value })} /></label>
+            <label>Title <input value={draft.title} onChange={(e) => set({ title: e.target.value })} /></label>
+            <label>Kind <select value={draft.kind} onChange={(e) => set({ kind: e.target.value as Kind })}>{KINDS.map((k) => <option key={k} value={k}>{KIND_NAME[k]}</option>)}</select></label>
+            <label>Year it came out <input inputMode="numeric" value={draft.year} onChange={(e) => set({ year: e.target.value })} /></label>
+            <label>Genre <select value={draft.genre} onChange={(e) => set({ genre: e.target.value })}><option value="">Choose</option>{GENRES.map((g) => <option key={g}>{g}</option>)}</select></label>
+            <label>Tags, with commas <input value={draft.tags} onChange={(e) => set({ tags: e.target.value })} /></label>
+            <label>Rating, 0 to 10 <input type="number" min={0} max={10} step={0.1} value={draft.rating} onChange={(e) => set({ rating: e.target.value })} /></label>
+            <label>Rated on <input type="date" value={draft.rated} onChange={(e) => set({ rated: e.target.value })} /></label>
+            <label className={styles.check}><input type="checkbox" checked={Boolean(draft.heart)} onChange={(e) => set({ heart: e.target.checked })} /> Loved it (heart)</label>
+            <label className={styles.wide}>Thoughts <textarea rows={4} value={draft.thoughts} onChange={(e) => set({ thoughts: e.target.value })} /></label>
+            <label className={styles.wide}>Cover address <input type="url" value={draft.cover} onChange={(e) => coverChanged(e.target.value)} /></label>
+            {PLACES.map((place) => (
+              <label key={place} className={styles.wide}>{PLACE_NAME[place]} link <input type="url" value={draft.links?.[place] ?? ''} onChange={(e) => set({ links: { ...draft.links, [place]: e.target.value } })} /></label>
+            ))}
+          </div>
+        </div>
+        <div className={home.links}>
+          <button type="button" className={styles.main} onClick={save} disabled={Boolean(busy)}>{draft.id ? 'Save changes' : 'Save release'}</button>
+          <button type="button" onClick={() => { setDraft(blank()); setLink(''); setSaid(''); }}>Clear</button>
+        </div>
+      </section>
+
+      <section className={styles.box}>
+        <h2>Top of the year</h2>
+        {years.length === 0 ? <p>Add a release first.</p> : (
+          <>
+            <label>Year <select value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y}>{y}</option>)}</select></label>
+            <div className={styles.tops}>
+              {(['albums', 'singles'] as Which[]).map((which) => {
+                const rest = releases.filter((r) => r.year === year && whichOf(r.kind) === which && !top[which].includes(r.id));
+                return (
+                  <div key={which}>
+                    <h3>Top {WHICH_NAME[which]} of {year}</h3>
+                    <ol>
+                      {top[which].map((id, at) => (
+                        <li key={id}>
+                          <span>{byId(id)?.title ?? id} <small>{byId(id)?.artist}, {byId(id)?.rating.toFixed(1)}</small></span>
+                          <button type="button" aria-label="Move up" disabled={at === 0} onClick={() => move(which, at, -1)}>↑</button>
+                          <button type="button" aria-label="Move down" disabled={at === top[which].length - 1} onClick={() => move(which, at, 1)}>↓</button>
+                          <button type="button" aria-label="Take off the list" onClick={() => keep(which, top[which].filter((x) => x !== id))}>✕</button>
+                        </li>
+                      ))}
+                    </ol>
+                    {top[which].length === 0 && <p>Nothing on this list yet.</p>}
+                    <div className={home.links}>
+                      {rest.length > 0 && (
+                        <select value="" onChange={(e) => e.target.value && keep(which, [...top[which], e.target.value])} aria-label={`Add to the top ${WHICH_NAME[which]}`}>
+                          <option value="">Add a release…</option>
+                          {rest.map((r) => <option key={r.id} value={r.id}>{r.title}, {r.artist} ({r.rating.toFixed(1)})</option>)}
+                        </select>
+                      )}
+                      <button type="button" onClick={() => (top[which].length === 0 || confirm('Replace this list with the year\'s releases in order of rating?')) && keep(which, startTop(log.releases, year, which))}>Start from the ratings</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className={styles.box}>
+        <h2>{releases.length} {releases.length === 1 ? 'release' : 'releases'}</h2>
+        <ul className={styles.list}>
+          {releases.map((r) => (
+            <li key={r.id}>
+              {r.cover ? <img src={r.cover} alt="" loading="lazy" /> : <span />}
+              <span><b>{r.title}</b> {r.heart && '♥'}<br /><small>{r.artist}. {KIND_NAME[r.kind]}, {r.genre}, {r.year}. Rated {r.rated}.</small></span>
+              <strong>{r.rating.toFixed(1)}</strong>
+              <button type="button" onClick={() => { setDraft(toDraft(r)); setLink(''); setSaid(''); scrollTo({ top: 0 }); }}>Change</button>
+              <button type="button" onClick={() => confirm(`Take ${r.title} out of the log?`) && send('DELETE', { id: r.id }, `Took out ${r.title}.`)}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}

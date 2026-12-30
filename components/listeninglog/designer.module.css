@@ -1,0 +1,29 @@
+/* The Designer's Listening Log page. It sits on the Designer's own plain look (photobook/designer.module.css). */
+.page h1 { font-size: 1.5rem; margin: 0 0 0.75rem; }
+.page h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
+.page h3 { font-size: 0.875rem; margin: 1rem 0 0.5rem; }
+.note { max-width: 44rem; margin: 0.75rem 0 0; color: #57534e; }
+.said { min-height: 1.4em; margin: 0.5rem 0 0; font-weight: 600; }
+.box { max-width: 52rem; margin-top: 1rem; padding: 1rem 1.25rem; background: #fafaf9; border: 1px solid #d6d3d1; border-radius: 10px; }
+.box label { display: grid; gap: 0.2rem; font-size: 0.75rem; color: #57534e; }
+.box input, .box select, .box textarea { font: inherit; font-size: 0.8125rem; color: #1c1917; }
+.box textarea { background: #fff; border: 1px solid #d6d3d1; border-radius: 6px; padding: 0.25rem 0.5rem; resize: vertical; }
+.box button:disabled { opacity: 0.45; }
+.paste { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: end; margin-bottom: 1rem; }
+.form { display: grid; grid-template-columns: 9rem 1fr; gap: 1.25rem; margin-bottom: 1rem; }
+.cover { width: 9rem; height: 9rem; object-fit: cover; background: #e7e5e4; border-radius: 4px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; }
+.wide { grid-column: 1 / -1; }
+.box label.check { display: flex; align-items: center; gap: 0.4rem; align-self: end; padding-bottom: 0.3rem; }
+.page .main { background: #1c1917; color: #fff; border-color: #1c1917; }
+.tops { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.tops ol { margin: 0; padding-left: 1.5rem; }
+.tops li { margin-bottom: 0.35rem; }
+.tops li > span { display: inline-block; min-width: 55%; margin-right: 0.5rem; }
+.tops li button { margin-left: 0.25rem; }
+.tops small, .list small { color: #57534e; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: grid; grid-template-columns: 2.75rem 1fr auto auto auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid #e7e5e4; margin: 0; }
+.list img, .list li > span:first-child { width: 2.75rem; height: 2.75rem; object-fit: cover; background: #e7e5e4; border-radius: 3px; }
+.list strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .form, .tops { grid-template-columns: 1fr; } .fields { grid-template-columns: 1fr 1fr; } }
