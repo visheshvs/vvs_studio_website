@@ -5,7 +5,7 @@
 // (Stage.tsx). The view, the order and what is shown are chosen under "View and filters".
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { byline, EVERYTHING, genresOf, inOrder, narrowing, ratingOf, UNRATED, KIND_NAME, KINDS, ORDER_NAME, pick, PLACE_NAME, PLACES, topOf, topsOf, WHICH_NAME, yearsOf, type Choice, type Kind, type Log, type Order, type Release, type Which } from '@/lib/listeningLog';
+import { ANY, byline, EVERYTHING, genresOf, inOrder, narrowing, ratingOf, UNRATED, KIND_NAME, KINDS, ORDER_NAME, pick, PLACE_NAME, PLACES, topOf, topsOf, WHICH_NAME, yearsOf, type Choice, type Kind, type Log, type Order, type Release, type Which } from '@/lib/listeningLog';
 import Cover from './Cover';
 import Stage, { Arrow, type Go } from './Stage';
 import styles from './log.module.css';
@@ -84,7 +84,7 @@ function Settings({ wide, view, setView, order, setOrder, choice, setChoice, top
           </label>
           <label>Rating
             <select value={choice.atLeast} disabled={Boolean(top)} onChange={(e) => setChoice({ ...choice, atLeast: Number(e.target.value) })}>
-              <option value={0}>Rated</option>{[9, 8, 7, 6, 5].map((n) => <option key={n} value={n}>{n}.0 and above</option>)}<option value={UNRATED}>Not rated</option>
+              <option value={ANY}>Rated or not</option><option value={0}>Rated</option>{[9, 8, 7, 6, 5].map((n) => <option key={n} value={n}>{n}.0 and above</option>)}<option value={UNRATED}>Not rated</option>
             </select>
           </label>
           <label className={styles.check}><input type="checkbox" checked={choice.hearts} disabled={Boolean(top)} onChange={(e) => setChoice({ ...choice, hearts: e.target.checked })} /> Only the ones I loved</label>
@@ -133,7 +133,7 @@ export function Specs({ release: r, tags }: { release: Release; tags?: boolean }
       <div><dt>Kind</dt><dd>{KIND_NAME[r.kind]}</dd></div>
       <div><dt>Genre</dt><dd>{r.genres.join(', ')}</dd></div>
       <div><dt>Year</dt><dd>{r.year}</dd></div>
-      <div><dt>Rated</dt><dd>{dayWords(r.rated)}</dd></div>
+      <div><dt>{r.rating === null ? 'Added' : 'Rated'}</dt><dd>{dayWords(r.rated)}</dd></div>
       {tags && r.tags && r.tags.length > 0 && <div><dt>Tags</dt><dd>{r.tags.join(', ')}</dd></div>}
     </dl>
   );

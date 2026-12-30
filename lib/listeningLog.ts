@@ -118,15 +118,16 @@ export const inOrder = (list: Release[], order: Order) =>
   [...list].sort(order === 'rating' ? best : order === 'year' ? (a, b) => b.year - a.year || newest(a, b) : newest);
 
 // What a visitor chooses to see. `genres` is any number of genres (none means all of them).
-// `atLeast` is the lowest rating shown: 0 for everything rated, and UNRATED for what is not rated yet.
-export const UNRATED = -1;
+// `atLeast` is the lowest rating shown: 0 for everything rated, UNRATED for
+// what is not rated yet, and ANY (where the page starts) for both.
+export const UNRATED = -1, ANY = -2;
 export type Choice = { kind: Kind | 'all'; genres: string[]; year: number; atLeast: number; hearts: boolean };
-export const EVERYTHING: Choice = { kind: 'all', genres: [], year: 0, atLeast: 0, hearts: false };
+export const EVERYTHING: Choice = { kind: 'all', genres: [], year: 0, atLeast: ANY, hearts: false };
 export const pick = (list: Release[], c: Choice) => list.filter((r) =>
   (c.kind === 'all' || r.kind === c.kind) && (!c.genres.length || c.genres.some((g) => r.genres.includes(g))) && (!c.year || r.year === c.year)
-  && (c.atLeast === UNRATED ? r.rating === null : r.rating !== null && r.rating >= c.atLeast) && (!c.hearts || r.heart));
+  && (c.atLeast === ANY || (c.atLeast === UNRATED ? r.rating === null : r.rating !== null && r.rating >= c.atLeast)) && (!c.hearts || r.heart));
 // How many of the choices are narrowing what is shown.
-export const narrowing = (c: Choice) => [c.kind !== 'all', c.genres.length, c.year, c.atLeast, c.hearts].filter(Boolean).length;
+export const narrowing = (c: Choice) => [c.kind !== 'all', c.genres.length, c.year, c.atLeast !== ANY, c.hearts].filter(Boolean).length;
 export const yearsOf = (list: Release[]) => [...new Set(list.map((r) => r.year))].sort((a, b) => b - a);
 export const genresOf = (list: Release[]) => [...new Set(list.flatMap((r) => r.genres))].sort((a, b) => a.localeCompare(b));
 

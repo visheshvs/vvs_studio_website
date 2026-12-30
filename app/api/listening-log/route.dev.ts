@@ -1,4 +1,4 @@
-import { dropRelease, fetchCover, lookUp, saveRelease, saveTops } from '@/lib/listeningLogStore';
+import { AlreadyThere, dropRelease, fetchCover, lookUp, saveRelease, saveTops } from '@/lib/listeningLogStore';
 import { refuseOutsiders } from '@/lib/photobook/guard';
 
 // The Designer's Listening Log page. GET reads a pasted link (?lookup=) or fetches a cover to read
@@ -8,7 +8,7 @@ const answer = async (request: Request, work: () => Promise<unknown>) => {
   if (refused) return refused;
   try { const done = await work(); return done instanceof Response ? done : Response.json(done ?? {}); } catch (error) {
     console.error(error);
-    return new Response(error instanceof Error ? error.message : 'Something went wrong', { status: 400 });
+    return new Response(error instanceof Error ? error.message : 'Something went wrong', { status: error instanceof AlreadyThere ? 409 : 400 });
   }
 };
 

@@ -3,6 +3,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { appleId, clean, cleanTops, EMPTY, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, placeOf, sameName, spotifyId, withoutRelease, withRelease, type Found, type Log, type Release } from './listeningLog.ts';
+import { alreadyThere } from './sameRelease.ts';
 
 const FILE = path.join(process.cwd(), 'content', 'listening-log.json');
 
@@ -14,8 +15,13 @@ export async function readLog(): Promise<Log> {
 }
 const write = async (log: Log) => { await fs.writeFile(FILE, JSON.stringify(log, null, 2) + '\n'); return log; };
 
+// Said when a release is in the log already, so that nothing is ever kept twice.
+export class AlreadyThere extends Error {
+  constructor(there: Release) { super(`${there.title} by ${there.artist} is in Heard already`); }
+}
 export async function saveRelease(input: Partial<Release>) {
-  const log = await readLog();
+  const log = await readLog(), there = alreadyThere(input, log.releases);
+  if (there) throw new AlreadyThere(there);
   return write(withRelease(log, clean(input, log.releases.map((r) => r.id))));
 }
 export const dropRelease = async (id: string) => write(withoutRelease(await readLog(), id));

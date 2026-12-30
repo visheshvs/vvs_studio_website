@@ -46,3 +46,22 @@
 .found img, .found li > span:nth-child(2) { width: 3.5rem; height: 3.5rem; object-fit: cover; background: #e7e5e4; border-radius: 3px; }
 .found small { overflow-wrap: anywhere; }
 .found small.flag { color: #9a3412; font-weight: 600; }
+
+/* The rating page: one release at a time, with its cover large beside the rating. */
+.rate { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.rate > img, .rate > span { width: 100%; aspect-ratio: 1; object-fit: cover; background: #e7e5e4; border-radius: 4px; }
+.rate > div { display: grid; gap: 0.75rem; }
+.rate h2, .rate p, .rate .bar { margin: 0; }
+.rate h2 { overflow-wrap: anywhere; }
+.score { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: end; }
+.box .score input[type='number'] { width: 7rem; font-size: 1.75rem; font-variant-numeric: tabular-nums; }
+.score input[type='range'] { width: 100%; margin-bottom: 0.9rem; padding: 0; accent-color: #1c1917; }
+.score input[data-empty] { opacity: 0.4; }
+.said button { margin-left: 0.5rem; font-weight: 400; }
+
+/* The list of releases: all, rated or not rated, and a search. */
+.bar button[aria-pressed='true'] { background: #1c1917; color: #fff; border-color: #1c1917; }
+.bar input[type='search'] { min-width: 14rem; }
+.repeat { margin: 0 0 1rem; color: #9a3412; font-weight: 600; }
+.repeat button { margin-left: 0.5rem; }
+@media (max-width: 700px) { .rate { grid-template-columns: 1fr; } }

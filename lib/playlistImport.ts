@@ -6,6 +6,7 @@
 //   - a song that came out as a single is filed under its album or EP when one holds it, and stays
 //     a single otherwise. A remix or a live take is only filed under a release that holds that very version.
 import { GENRES, largeCover, type Kind, type Release } from './listeningLog.ts';
+import { baseTitle } from './sameRelease.ts';
 
 export type Song = { title: string; album: string; artists: string[]; date: string; added: string; genres: string; id: string };
 
@@ -40,10 +41,7 @@ export function songsOf(csv: string): Song[] {
 
 // A name with nothing but its letters and numbers, to compare two spellings of it.
 export const flat = (text: string | undefined) => (text ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
-const EDITION = /\s*[([][^)\]]*\b(deluxe|edition|expanded|bonus|remaster(ed)?|anniversary|extended|complete|special|reissue)\b[^)\]]*[)\]]/gi;
 const MARK = /\s+-\s+(Single|EP)$/i;
-// A release's title without what marks an edition of it ("(Deluxe)", "(10th Anniversary Edition)").
-export const baseTitle = (title: string) => title.replace(MARK, '').replace(EDITION, '').replace(/\s+-\s+(deluxe|expanded|remaster(ed)?)\b.*$/i, '').trim() || title.trim();
 export const isEdition = (title: string) => baseTitle(title) !== title.replace(MARK, '').trim();
 // A song's name without its guests, but with what makes it a version of its own (remix, live, ...).
 export const songKey = (title: string) => flat(title.replace(/\s*[([][^)\]]*\b(feat\.?|featuring|with|ft\.?)\s[^)\]]*[)\]]/gi, ''));
@@ -154,6 +152,3 @@ export function toRelease(p: Piece, today: string): Partial<Release> {
     rating: null, rated: p.songs.map((s) => s.added).filter(Boolean).sort().pop() || today, ...(p.cover ? { cover: p.cover } : {}), links: p.links,
   };
 }
-// Is this release in Heard already?
-export const inLog = (p: Piece, releases: Release[]) => releases.some((r) => (p.links.apple && r.links.apple === p.links.apple)
-  || (flat(r.artist) === flat(p.artist) && flat(baseTitle(r.title)) === flat(baseTitle(p.title))));

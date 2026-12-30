@@ -6,11 +6,12 @@ import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import home from '@/components/photobook/designer.module.css';
 import { byline, KIND_NAME, KINDS, type Kind, type Log, type Release } from '@/lib/listeningLog';
-import { byArtist, groupsOf, inLog, joined, songsOf, toRelease, type Asked, type Piece } from '@/lib/playlistImport';
+import { byArtist, groupsOf, joined, songsOf, toRelease, type Asked, type Piece } from '@/lib/playlistImport';
+import { alreadyThere } from '@/lib/sameRelease';
 import { colorsOfCover } from './coverColors';
 import styles from './designer.module.css';
+import { today } from './today';
 
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const minutes = (artists: number) => { const n = Math.max(1, Math.round((artists * 8) / 60)); return n === 1 ? 'a minute' : `${n} minutes`; };
 
 export default function PlaylistImport({ start }: { start: Log }) {
@@ -50,7 +51,7 @@ export default function PlaylistImport({ start }: { start: Log }) {
   };
 
   const shown = useMemo(() => pieces.map((p) => {
-    const piece = kinds[p.key] ? { ...p, kind: kinds[p.key] } : p, had = inLog(p, log.releases);
+    const piece = kinds[p.key] ? { ...p, kind: kinds[p.key] } : p, had = Boolean(alreadyThere(piece, log.releases));
     // Ticked from the start, unless it is in Heard already or was not found in Apple Music.
     return { piece, had, release: toRelease(piece, today()), ticked: !had && (p.unsure ? off[p.key] === false : off[p.key] !== true) };
   }), [pieces, kinds, off, log]);
@@ -58,15 +59,16 @@ export default function PlaylistImport({ start }: { start: Log }) {
 
   const add = async () => {
     setBusy('adding'); setSaid('');
-    let done = 0;
+    let done = 0, repeats = 0;
     try {
       for (const { release } of ticked) {
         const colors = release.cover ? await colorsOfCover(release.cover).catch(() => undefined) : undefined;
         const answer = await fetch('/api/listening-log', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...release, colors } satisfies Partial<Release>) });
+        if (answer.status === 409) { repeats++; continue; } // in Heard already: left as it is
         if (!answer.ok) throw new Error(`${release.title}: ${await answer.text()}`);
         setLog(await answer.json()); done++;
       }
-      setSaid(`Added ${done} to Heard as not rated.`);
+      setSaid(`Added ${done} to Heard as not rated.${repeats ? ` ${repeats} left out: in Heard already.` : ''}`);
     } catch (error) { setSaid(`${error instanceof Error ? error.message : 'Something went wrong'}. Added ${done} before that.`); } finally { setBusy(''); }
   };
 

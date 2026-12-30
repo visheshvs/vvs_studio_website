@@ -66,6 +66,10 @@ In the Designer choose **Heard** (`/designer/log`, only in `npm run dev`):
 - **Top of the year** holds two lists for each year, albums with EPs, and singles. Each is made by hand: **Start from the ratings** fills it, then add, remove and reorder.
 - Everything is saved in `content/listening-log.json` and goes live when that is committed and pushed. Nothing is uploaded.
 
+**Rate what is waiting** (`/designer/log/rate`) goes through the releases that are not rated yet, one at a time: type a rating and press Enter, and it is saved with today's date and the next one comes. **Skip for now** sends one to the back of the pile. The pile can be narrowed by kind and genre, and the last one rated can be brought back. The list of releases in the Designer can also show all, rated or not rated.
+
+Nothing is kept twice. A release with the same store link, or the same first artist and title in any edition, is refused, whether it is added by hand or from a playlist (`lib/sameRelease.ts`). A single and an album that share a name are two releases.
+
 **Bring in a playlist** (`/designer/log/playlist`) adds many releases at once, as not rated:
 
 - Export a Spotify playlist as a CSV file with Exportify and choose the file. Each line is a song.

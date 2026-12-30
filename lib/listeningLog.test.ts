@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appleId, byline, clean, cleanTops, EVERYTHING, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, idOf, inOrder, narrowing, pick, placeOf, plain, sameName, spotifyId, startTop, topOf, topsOf, UNRATED, whyNot, withoutRelease, withRelease, type Log, type Release } from './listeningLog.ts';
+import { ANY, appleId, byline, clean, cleanTops, EVERYTHING, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, idOf, inOrder, narrowing, pick, placeOf, plain, sameName, spotifyId, startTop, topOf, topsOf, UNRATED, whyNot, withoutRelease, withRelease, type Log, type Release } from './listeningLog.ts';
 
 const one = (over: Partial<Release> = {}): Release => ({ id: 'a', artist: 'Mira Vale', title: 'Slow Weather', kind: 'album', year: 2026, genres: ['Ambient'], rating: 8.5, rated: '2026-12-01', links: {}, ...over });
 
@@ -97,7 +97,10 @@ test('a choice narrows the log', () => {
   assert.equal(byline(one()), 'Mira Vale');
   assert.equal(ids({ genres: ['House', 'Ambient'] }), 'abcd');
   const later = one({ id: 'n', rating: null, kind: 'compilation' });
-  assert.equal(pick([a, later], EVERYTHING).map((r) => r.id).join(''), 'a'); // rated only, unless asked
+  // The page starts with everything, so a log with nothing rated yet is not an empty page.
+  assert.equal(EVERYTHING.atLeast, ANY);
+  assert.equal(pick([a, later], EVERYTHING).length, 2);
+  assert.equal(pick([a, later], { ...EVERYTHING, atLeast: 0 }).length, 1);
   assert.equal(pick([a, later], { ...EVERYTHING, atLeast: UNRATED }).map((r) => r.id).join(''), 'n');
   assert.equal(narrowing({ ...EVERYTHING, genres: ['House', 'Jazz'], hearts: true }), 2);
   assert.deepEqual(startTop([a, later], 2026, 'albums'), ['a']);

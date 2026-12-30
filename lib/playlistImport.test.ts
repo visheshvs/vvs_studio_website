@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Release } from './listeningLog.ts';
-import { baseTitle, byArtist, bySong, flat, fromColl, fromPlaylist, groupsOf, holder, inLog, isEdition, joined, kindOfColl, mightHold, named, ownGenres, regularOf, songKey, songsOf, toRelease, type Coll } from './playlistImport.ts';
+import { baseTitle } from './sameRelease.ts';
+import { byArtist, bySong, flat, fromColl, fromPlaylist, groupsOf, holder, isEdition, joined, kindOfColl, mightHold, named, ownGenres, regularOf, songKey, songsOf, toRelease, type Coll } from './playlistImport.ts';
 
 const HEAD = 'Track URI,Track Name,Album Name,Artist Name(s),Release Date,Added At,Genres';
 const line = (id: string, title: string, album: string, artists: string, date = '2026-03-01', genres = '') => `spotify:track:${id},"${title}","${album}","${artists}",${date},2026-04-0${id.length}T10:00:00Z,"${genres}"`;
@@ -79,8 +80,6 @@ test('what is found becomes a release that is not rated yet', () => {
   const edit = groupsOf(songsOf([HEAD, line('f', 'DANCE... - Edit', 'DANCE...', 'Slayyyter')].join('\n')))[0];
   assert.equal(bySong(edit, [coll(20, 'DANCE... (Edit) - Single', 1, '2026-01-16', 'Slayyyter')])?.collectionId, 20);
   assert.equal(fromPlaylist(edit).kind, 'single');
-  assert.equal(inLog(piece, [{ ...(release as Release), id: 'x', artist: 'ROBYN', title: 'Sexistential (Deluxe)', links: {} }]), true);
-  assert.equal(inLog(piece, []), false);
   // Names written in signs alone still make their own groups.
   const signs = groupsOf(songsOf([HEAD, line('g', '♡', '☆☆', '◞༎ຶ'), line('h', '♡♡', '★', '◞༎ຶ')].join('\n')));
   assert.equal(signs.length, 2);
