@@ -42,9 +42,9 @@ export const stops: RoomStop[] = [
     portrait: { position: [0.45, 1.5, 1.2], target: [2.1, 0.78, 1.12], fov: 62 },
   },
   {
-    id: 'projector', object: 'the projector', anchor: [2.29, 1.755, 2.76],
-    position: [0.1, 1.25, 4.5], target: [2.3, 0.95, 2.78], fov: 46,
-    portrait: { position: [-0.5, 1.25, 2.95], target: [2.3, 1.02, 2.82], fov: 60 },
+    id: 'projector', object: 'the projector', anchor: [2.29, 1.755, 3.11],
+    position: [0.1, 1.25, 4.85], target: [2.3, 0.95, 3.13], fov: 46,
+    portrait: { position: [-0.5, 1.25, 3.3], target: [2.3, 1.02, 3.17], fov: 60 },
   },
 ];
 

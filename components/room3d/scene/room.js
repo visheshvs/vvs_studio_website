@@ -882,12 +882,6 @@ const PICTURES = {
   shelfPrint: { draw: 'dunes' },
   shelfSmall: { draw: 'bridge' },
   shelfPhoto: { draw: 'pool' },
-  gallery1: { draw: 'cutouts' },
-  gallery2: { draw: 'figure' },
-  gallery3: { draw: 'blocks' },
-  gallery4: { draw: 'sunset' },
-  gallery5: { draw: 'weave' },
-  gallery6: { draw: 'lino' },
 };
 
 const HAND = '"Bradley Hand", "Noteworthy", "Marker Felt", cursive';
@@ -1520,7 +1514,7 @@ function drawLanternPaper() {
   return { map: toTexture(color, { repeat: true }), glow: toTexture(glow, { repeat: true }) };
 }
 
-// Pictures for the gallery wall and the frames round the room. They are simple drawings in
+// Pictures for the frames round the room. They are simple drawings in
 // the room's colours, made here; none of them copies a real artwork.
 function paintArt(ctx, kind, seed = 1) {
   const W = 480, H = 600;
@@ -1531,47 +1525,7 @@ function paintArt(ctx, kind, seed = 1) {
       ctx.fillRect(rand() * W, rand() * H, 1.5, 1.5);
     }
   };
-  if (kind === 'cutouts') {
-    // Paper cut-outs: four loose shapes in rust, blue, mustard and ink, overlapping on cream.
-    ctx.fillStyle = '#f1e8d2'; ctx.fillRect(0, 0, W, H);
-    const shapes = [[PALETTE.rust, 170, 200, 130, 0.3], ['#2f5fa8', 310, 270, 140, 1.2], [PALETTE.mustard, 210, 420, 115, 2.1], [PALETTE.ink, 340, 455, 62, 0.7]];
-    ctx.globalAlpha = 0.93;
-    for (const [col, cx, cy, r, turn] of shapes) {
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      for (let k = 0; k < 7; k++) {
-        const a = turn + k * Math.PI * 2 / 7, rr = r * (0.7 + 0.3 * Math.sin(k * 2.4 + turn * 3));
-        if (k === 0) ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); else ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-      }
-      ctx.closePath(); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  } else if (kind === 'sunset') {
-    // One rust sun over bands of blue.
-    ctx.fillStyle = '#cfe0ea'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = PALETTE.rust;
-    ctx.beginPath(); ctx.arc(W / 2, H * 0.4, 112, 0, Math.PI * 2); ctx.fill();
-    ['#7fb4d6', '#4f9ccc', '#2b6fa3', '#1f4f7c'].forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(0, H * (0.5 + i * 0.125), W, H); });
-  } else if (kind === 'weave') {
-    // Crossing bands, like a detail of a painted ceiling.
-    ctx.fillStyle = '#2f5d4a'; ctx.fillRect(0, 0, W, H);
-    ctx.lineWidth = 46;
-    const bands = [[PALETTE.mustard, -0.6], [PALETTE.rust, 0.6], ['#e9dcc0', -0.2], [PALETTE.burgundy, 0.95]];
-    for (const [col, slope] of bands) { ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(-20, H / 2 - slope * W / 2); ctx.lineTo(W + 20, H / 2 + slope * W / 2); ctx.stroke(); }
-  } else if (kind === 'lino') {
-    // A one-colour block print: rings and rays inside a border.
-    ctx.fillStyle = '#f3ecdc'; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = PALETTE.burgundy; ctx.fillStyle = PALETTE.burgundy; ctx.lineWidth = 12;
-    ctx.strokeRect(50, 60, W - 100, H - 120);
-    for (let r = 40; r <= 130; r += 30) { ctx.beginPath(); ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2); ctx.stroke(); }
-    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * 150, H / 2 + Math.sin(a) * 150); ctx.lineTo(W / 2 + Math.cos(a) * 185, H / 2 + Math.sin(a) * 185); ctx.stroke(); }
-    ctx.beginPath(); ctx.arc(W / 2, H / 2, 16, 0, Math.PI * 2); ctx.fill();
-  } else if (kind === 'blocks') {
-    // Plain blocks of colour, a little off square.
-    ctx.fillStyle = '#e9dcc0'; ctx.fillRect(0, 0, W, H);
-    const blocks = [['#3d67b0', 0.08, 0.07, 0.5, 0.42], ['#6a4a8c', 0.5, 0.2, 0.42, 0.36], [PALETTE.rust, 0.14, 0.52, 0.42, 0.4], [PALETTE.mustard, 0.6, 0.6, 0.3, 0.3]];
-    for (const [col, x, y, w, h] of blocks) { ctx.fillStyle = col; ctx.fillRect(x * W, y * H, w * W, h * H); }
-  } else if (kind === 'dunes') {
+  if (kind === 'dunes') {
     // A black-and-white photograph: rolling dunes under a pale sun.
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#8d8a84'); g.addColorStop(0.55, '#d9d6ce'); g.addColorStop(1, '#bcb9b1');
@@ -2113,7 +2067,7 @@ const DRAWINGS = {
   record: { w: 512, h: 512, paint: (ctx) => paintRecord(ctx) },
   folds: { w: 2048, h: 1152, paint: (ctx) => paintWallpaper(ctx, 2048, 1152) },
 };
-for (const kind of ['cutouts', 'sunset', 'weave', 'lino', 'blocks', 'dunes', 'bridge', 'pool', 'doorway']) {
+for (const kind of ['dunes', 'bridge', 'pool', 'doorway']) {
   DRAWINGS[kind] = { w: 480, h: 600, paint: (ctx, seed) => paintArt(ctx, kind, seed) };
 }
 for (const kind of ['tree', 'pier', 'figure']) {
@@ -2653,10 +2607,10 @@ const RUG = { cx: -0.2, cz: 2.94, w: 3.0, d: 2.64, h: 0.016 };              // l
 const SHELF = { x0: 0.58, x1: 1.75, depth: 0.32, t: 0.022, boards: [0.07, 0.45, 0.75, 1.35, 1.68, 2.0] };
 const LANTERN = { x: 2.02, y: 1.84, z: 0.37, r: 0.27 };
 const CONSOLE = { x0: 1.9, z0: 0.5, z1: 1.9, top: 0.74 };               // the record console, on the right wall (1.40 long: see lib/roomLayout.ts)
-// The picture is 16:9 and as wide as the wall allows: it ends where the fig's trunk crosses the
-// wall in the wide view, and the gallery wall was moved up to make room at its far end.
-const PROJECTOR = { x0: 1.9, z0: 2.15, z1: 3.45, top: 0.5, picture: { z0: 2.0, z1: 3.52, y0: 0.86, y1: 1.715 } };
-const FIG = { x: 1.87, z: 4.64 };                                          // the fiddle leaf fig, nearest thing on the right
+// The picture is 16:9. It ends just inside the wide view's right edge, and the fig stands far enough
+// forward to leave it clear. The bare wall from the lantern to the picture is kept for the gallery wall.
+const PROJECTOR = { x0: 1.9, z0: 2.5, z1: 3.8, top: 0.5, picture: { z0: 2.35, z1: 3.87, y0: 0.86, y1: 1.715 } };
+const FIG = { x: 1.87, z: 5.1 };                                           // the fiddle leaf fig, nearest thing on the right
 const FLOOR_LAMP = { x: -2.0, z: 4.5, shade: 1.4 };                     // by the sofa's near end; `shade` is its middle height
 const EYE = 1.6; // the height the view outside is drawn for
 
@@ -4692,8 +4646,7 @@ function buildShelfContents(kit, kits, M, ao, books, parent, picture, words, opt
 }
 
 // ---------------------------------------------------------------------------------------------
-// The right wall: the paper lantern, the record console, the gallery wall, the plants and
-// the projector
+// The right wall: the paper lantern, the record console, the plants and the projector
 // ---------------------------------------------------------------------------------------------
 
 // A point on the right wall's own frame: x runs along the wall towards the visitor, y is up,
@@ -4906,24 +4859,6 @@ function buildConsoleContents(kit, M, ao, picture, books, parent, slots) {
     musicBooks: cubbies(mid - 0.012, top - 0.03, -1),
   };
   return turntable;
-}
-
-// The gallery wall above the console: six framed pictures in two rows.
-// They hang a little towards the corner, which leaves the wall beside them to the projector.
-function buildGalleryWall(kit, M, ao, picture) {
-  const blue = M.make('frame-blue', { color: PALETTE.dustyBlue, roughness: 0.6 });
-  const shift = -0.16; // towards the far corner, to leave the wall beside it to the projector's picture
-  const hang = (z, y, w, h, name, seed, frame, mat = 0.035, bar = 0.016) => {
-    z += shift;
-    addFrame(kit, M, ao, ROOM.right - 0.003, y, z, w, h, { art: (aw, ah) => picture(name, aw, ah, { seed }), frame, mat, bar, yaw: -Math.PI / 2 });
-    ao.right(ROOM.right, y + h / 2 - 0.01, z, w, h, { r: 0.006, soft: 0.045, o: 0.3 });
-  };
-  hang(0.86, 1.14, 0.44, 0.58, 'gallery1', 1, M.blackPlastic, 0.04);
-  hang(1.35, 1.2, 0.42, 0.52, 'gallery2', 207, M.blackPlastic, 0.05);
-  hang(1.82, 1.24, 0.4, 0.5, 'gallery3', 2, M.oakPale, 0.055);
-  hang(0.92, 1.84, 0.28, 0.34, 'gallery4', 4, blue, 0.0, 0.012);
-  hang(1.31, 1.82, 0.38, 0.36, 'gallery5', 6, M.white, 0.055, 0.02);
-  hang(1.76, 1.83, 0.33, 0.42, 'gallery6', 8, blue, 0.04, 0.014);
 }
 
 // The monstera on a red stool. The stool and the pot stay put (they go in `room`); the stalks
@@ -5901,7 +5836,6 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   const lantern = buildLantern(kit, M, ao, scene);
   const consoleSlots = buildRecordConsole(kits.turntable, M, ao);
   const turntable = buildConsoleContents(kits.turntable, M, ao, picture, books, scene, consoleSlots);
-  buildGalleryWall(kit, M, ao, picture);
   const monstera = buildMonstera(scene, kit, M, ao, 2.04, 0.25);
   const fig = buildFig(scene, kit, M, ao, FIG.x, FIG.z);
   buildProjectorConsole(kits.projector, M, ao);
