@@ -92,3 +92,55 @@ _Avoid_: Scan
 
 **Still**:
 A flat picture taken from the 3D room. The pages' room panels and the Pages view show stills.
+
+### The gallery wall
+
+**Photos**:
+The section that shows single photographs, one to a frame, on the gallery wall. It will be the seventh section, with its own name on the index rail and its own page.
+_Avoid_: Gallery (as the section's name), portfolio
+
+**Gallery wall**:
+The right wall of the 3D room, hung with framed photographs. It is the object for Photos and has its own stop between the turntable and the projector.
+_Avoid_: Photo wall, exhibition
+
+**Frame**:
+One hung picture on the gallery wall: upright, wide or square, with or without a mat, in a chosen frame colour. Its place and size on the wall are set in the Designer.
+_Avoid_: Slot, tile
+
+**Mat**:
+The border of card between a photo and its frame. A frame may have one or not, in a chosen colour.
+_Avoid_: Mount, passe-partout
+
+**Label**:
+The words that go with one photo: title, caption, place and year. They show only while the visitor looks at that one frame.
+_Avoid_: Caption card, tooltip
+
+### Music
+
+**Listening Log**:
+The record of music Vishesh has listened to and rated, whether owned or not. It is a page inside Music, at `/music/log`.
+_Avoid_: Catalogue, library, collection (those suggest music that is owned), reviews
+
+**Release**:
+One entry in the Listening Log: an album, an EP or a single.
+_Avoid_: Record (that is one of Vishesh's own recordings in Now Playing), item
+
+**Rating**:
+A release's score from 0.0 to 10.0, with one decimal place. A release has one current rating, and a new one replaces the old.
+_Avoid_: Score, stars
+
+**Heart**:
+A mark, separate from the rating, for a release that is loved.
+_Avoid_: Like, favourite
+
+**Top list**:
+A year's best releases, chosen and ordered by hand. Each year has two: albums with EPs, and singles.
+_Avoid_: Chart, ranking, best-of
+
+**Row view**, **Depth view**:
+The Listening Log's two 3D views on a wide window. In the Row the covers stand side by side; in Depth they stand one behind another. The List is the third view, and the only one on a phone. Changing view flies the covers from one to the next.
+_Avoid_: Carousel, gallery, tunnel
+
+**Name plate**:
+What stands in for a cover that is missing or does not come: the release's title and artist on its two colours.
+_Avoid_: Placeholder, fallback
