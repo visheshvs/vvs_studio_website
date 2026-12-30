@@ -94,3 +94,21 @@ export function shelfSlots(books: { slug: string; width: number; height: number 
     back: STEP_BACK * index, w: widths[index], h: BOOK_HEIGHT,
   }));
 }
+
+// The other way to stand them (on trial: ?shelf=new): as on any bookshelf, spines out, with one book
+// drawn out of the row to face the room. The row opens round that book, so its place moves along
+// as the books are looked through.
+export const ROW = { most: 28, wide: 0.3, thick: 0.018, gap: 0.004, room: 0.034 }; // metres; `room` is the space either side of the one in front
+
+// A book's size in the row: as large as the shelf's depth and height allow, in its own shape.
+export function rowSize(book: { width: number; height: number }): { w: number; h: number } {
+  const ratio = book.height > 0 ? book.width / book.height : 1, h = Math.min(BOOK_HEIGHT, ROW.wide / ratio);
+  return { w: h * ratio, h };
+}
+
+// The middle of each book in a row with the book `at` in front, measured from the shelf's left end.
+export function rowPlaces(widths: number[], at: number, shelfWidth: number): number[] {
+  const takes = widths.map((w, i) => (i === at ? w + 2 * ROW.room : ROW.thick + ROW.gap));
+  let x = (shelfWidth - takes.reduce((sum, t) => sum + t, 0)) / 2;
+  return takes.map((t) => { x += t; return x - t / 2; });
+}

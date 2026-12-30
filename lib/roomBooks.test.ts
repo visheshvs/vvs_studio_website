@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toRoomBook, shelfSlots, bookWidth, BOOK_HEIGHT, MOST, STEP_BACK } from './roomBooks.ts';
+import { toRoomBook, shelfSlots, bookWidth, BOOK_HEIGHT, MOST, STEP_BACK, ROW, rowPlaces, rowSize } from './roomBooks.ts';
 import { newBook, newPhoto } from './photobook/model.ts';
 
 const SHELF = 1.09; // the white shelf's clear width in scene/room.js
@@ -92,4 +92,20 @@ test('books of different shapes still fit', () => {
   const mixed = [{ slug: 'a', width: 12, height: 9 }, { slug: 'b', width: 9, height: 12 }, { slug: 'c', width: 14, height: 11 }, { slug: 'd', width: 8, height: 8 }, { slug: 'e', width: 11.69, height: 8.27 }];
   const slots = shelfSlots(mixed, SHELF);
   assert.ok(slots[0].x - slots[0].w / 2 >= -1e-9 && slots[4].x + slots[4].w / 2 <= SHELF + 1e-9);
+});
+
+test('spines out: the row fits the shelf, whichever book is in front, and no two overlap', () => {
+  const widths = made(ROW.most).map((book) => rowSize(book).w);
+  for (const at of [0, 9, ROW.most - 1]) {
+    const x = rowPlaces(widths, at, SHELF), half = (i: number) => (i === at ? widths[i] : ROW.thick) / 2;
+    assert.ok(x[0] - half(0) >= 0 && x[x.length - 1] + half(x.length - 1) <= SHELF);
+    for (let i = 1; i < x.length; i++) assert.ok(x[i] - half(i) >= x[i - 1] + half(i - 1));
+  }
+});
+
+test('spines out: every shape stays inside the shelf and keeps its shape', () => {
+  for (const [width, height] of [[14, 11], [8, 10], [6, 9], [20, 8]]) {
+    const { w, h } = rowSize({ width, height });
+    assert.ok(w <= ROW.wide + 1e-9 && h <= 0.255 + 1e-9 && Math.abs(w / h - width / height) < 1e-9);
+  }
 });

@@ -35,6 +35,7 @@ export type RoomWords = {
   screen?: { menu: string; layout: DesktopLayout | null };
   // The photobooks on the shelf, newest first (see lib/roomBooks.ts).
   books?: RoomBook[];
+  booksInRow?: boolean; // spines out with one in front, in place of covers side by side
   // A book font id (lora, garamond, ...) -> a font family the canvas can use. Without an
   // entry the room draws a near stand-in.
   fonts?: Record<string, string>;
@@ -67,7 +68,7 @@ export type Handles = {
   gallery: { id: string; corners: Triple[] }[];
   // The photobook shelf, for the close look: the bay's four corners (top left, top right,
   // bottom right, bottom left as seen from the room), the way it faces, and each book.
-  photobooks: { corners: Triple[]; normal: Triple; books: { slug: string; title: string; box: Box; centre: Triple }[] };
+  photobooks: { corners: Triple[]; normal: Triple; inRow: boolean; books: { slug: string; title: string; box: Box; centre: Triple }[] };
 };
 
 export type Room = {
@@ -99,6 +100,9 @@ export type Room = {
   // The shelf's step-in: true slides the photobooks forward one after another and stands
   // them up straighter; false puts them back.
   setBooksOut: (out: boolean, options?: { instant?: boolean }) => void;
+
+  // With the books in a row: the one in front, or the one that is to come there. null without a row.
+  bookInFront: (slug?: string | null, options?: { instant?: boolean }) => string | null;
 
   // The gallery frame that is looked at closely gets its big photo; null puts the small one back.
   showPhoto: (id: string | null) => void;
