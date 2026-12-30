@@ -57,7 +57,7 @@ In the Designer choose **Music for the studio** and drop MP3, M4A or WAV files o
 
 ## Heard
 
-Heard is the listening log: the music I have listened to and rated, owned or not, at `/heard`. It is presented as a project of its own. (In the code it is still called the listening log: `lib/listeningLog.ts`, `components/listeninglog/`.) Each album, EP, single or compilation is a release, with a rating from 0.0 to 10.0, an optional heart, a kind, one or more genres, the year it came out, my thoughts and links to hear it.
+Heard is the listening log: the music I have listened to and rated, owned or not, at `/heard`. It is presented as a project of its own. (In the code it is still called the listening log: `lib/listeningLog.ts`, `components/listeninglog/`.) Each album, EP, single or compilation is a release, with its first artist and any others, a rating from 0.0 to 10.0, an optional heart, a kind, one or more genres, the year it came out, my thoughts and links to hear it.
 
 In the Designer choose **Heard** (`/designer/log`, only in `npm run dev`):
 

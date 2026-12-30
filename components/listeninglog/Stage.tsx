@@ -11,7 +11,7 @@
 // The covers are plain pictures moved with CSS 3D, so they need nothing from the stores but the
 // picture itself.
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { ratingOf, type Release } from '@/lib/listeningLog';
+import { byline, ratingOf, type Release } from '@/lib/listeningLog';
 import Cover, { tones } from './Cover';
 import { Specs, type View } from './ListeningLog';
 import styles from './log.module.css';
@@ -277,7 +277,7 @@ export default function Stage({ releases, view, heading, list, go, frozen, onOpe
           <div className={styles.words} key={r.id} role="button" tabIndex={0} data-word="Open" aria-label={`Open ${r.title} by ${r.artist}`}
             onClick={() => onOpen(r.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(r.id); } }}>
             <p className={styles.score}><span>{ratingOf(r)}</span>{r.heart && <i className={styles.heart} role="img" aria-label="Loved">♥</i>}</p>
-            <p className={styles.artist}>{r.artist}</p>
+            <p className={styles.artist}>{byline(r)}</p>
             <h2 className={styles.title}>{r.title}</h2>
             <Specs release={r} />
           </div>

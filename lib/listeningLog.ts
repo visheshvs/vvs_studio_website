@@ -15,7 +15,8 @@ export const PLACE_NAME: Record<Place, string> = { bandcamp: 'Bandcamp', spotify
 
 export type Release = {
   id: string;
-  artist: string;
+  artist: string;             // the first artist, the one the release is filed under
+  others?: string[];          // the other artists on it, if any
   title: string;
   kind: Kind;
   year: number;               // the year it came out
@@ -40,6 +41,8 @@ export const EMPTY: Log = { releases: [], tops: {} };
 // ---- A release, checked ----
 
 export const oneDecimal = (n: number) => Math.round(n * 10) / 10;
+// Who a release is by: the first artist, then the others.
+export const byline = (r: Pick<Release, 'artist' | 'others'>) => (r.others?.length ? `${r.artist} with ${r.others.join(', ')}` : r.artist);
 // A rating as it is shown: 8.5, or NR for a release that is not rated yet.
 export const ratingOf = (r: Pick<Release, 'rating'>) => (r.rating === null ? 'NR' : r.rating.toFixed(1));
 export const slug = (text: string) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
@@ -81,9 +84,10 @@ export function clean(input: Partial<Release>, taken: string[]): Release {
   const r = input as Release, links: Release['links'] = {};
   for (const place of PLACES) if (r.links?.[place]?.trim()) links[place] = r.links[place]!.trim();
   const tags = [...new Set((r.tags ?? []).map((t) => String(t).trim()).filter(Boolean))];
+  const others = [...new Set((r.others ?? []).map((a) => String(a).trim()).filter((a) => a && a !== r.artist.trim()))];
   return {
     id: r.id && /^[a-z0-9-]+$/.test(r.id) ? r.id : idOf(r.artist, r.title, taken),
-    artist: r.artist.trim(), title: r.title.trim(), kind: r.kind, year: r.year, genres: [...new Set(r.genres.map((g) => String(g).trim()).filter(Boolean))],
+    artist: r.artist.trim(), ...(others.length ? { others } : {}), title: r.title.trim(), kind: r.kind, year: r.year, genres: [...new Set(r.genres.map((g) => String(g).trim()).filter(Boolean))],
     ...(tags.length ? { tags } : {}),
     rating: r.rating == null ? null : oneDecimal(r.rating), ...(r.heart ? { heart: true } : {}), rated: r.rated,
     ...(r.thoughts?.trim() ? { thoughts: r.thoughts.trim() } : {}),

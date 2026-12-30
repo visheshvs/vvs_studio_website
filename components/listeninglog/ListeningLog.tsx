@@ -5,7 +5,7 @@
 // (Stage.tsx). The view, the order and what is shown are chosen under "View and filters".
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EVERYTHING, genresOf, inOrder, narrowing, ratingOf, UNRATED, KIND_NAME, KINDS, ORDER_NAME, pick, PLACE_NAME, PLACES, topOf, topsOf, WHICH_NAME, yearsOf, type Choice, type Kind, type Log, type Order, type Release, type Which } from '@/lib/listeningLog';
+import { byline, EVERYTHING, genresOf, inOrder, narrowing, ratingOf, UNRATED, KIND_NAME, KINDS, ORDER_NAME, pick, PLACE_NAME, PLACES, topOf, topsOf, WHICH_NAME, yearsOf, type Choice, type Kind, type Log, type Order, type Release, type Which } from '@/lib/listeningLog';
 import Cover from './Cover';
 import Stage, { Arrow, type Go } from './Stage';
 import styles from './log.module.css';
@@ -111,7 +111,7 @@ function Sheet({ release: r, onClose }: { release: Release; onClose: () => void 
       <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={`${r.title} by ${r.artist}`}>
         <button type="button" ref={close} className={styles.close} onClick={onClose}>Close</button>
         <div className={styles.sheetCover}><Cover release={r} eager /></div>
-        <p className={styles.artist}>{r.artist}</p>
+        <p className={styles.artist}>{byline(r)}</p>
         <h2 className={styles.title}>{r.title}</h2>
         <p className={styles.score}><span>{ratingOf(r)}</span>{r.heart && <i className={styles.heart} role="img" aria-label="Loved">♥</i>}</p>
         <Specs release={r} tags />
@@ -193,7 +193,7 @@ export default function ListeningLog({ log, sample }: { log: Log; sample?: boole
                 <li key={r.id}>
                   <button type="button" onClick={() => setOpen(r.id)}>
                     <span className={styles.thumb} data-thumb><Cover release={r} /></span>
-                    <span className={styles.what}><b>{r.title}</b><span>{r.artist}</span><small>{KIND_NAME[r.kind]}, {r.genres.join(' and ')}, {r.year}</small></span>
+                    <span className={styles.what}><b>{r.title}</b><span>{byline(r)}</span><small>{KIND_NAME[r.kind]}, {r.genres.join(' and ')}, {r.year}</small></span>
                     <span className={styles.rate}>{r.heart && <i className={styles.heart} role="img" aria-label="Loved">♥</i>}{ratingOf(r)}</span>
                   </button>
                 </li>

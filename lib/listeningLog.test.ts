@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appleId, clean, cleanTops, EVERYTHING, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, idOf, inOrder, narrowing, pick, placeOf, plain, sameName, spotifyId, startTop, topOf, topsOf, UNRATED, whyNot, withoutRelease, withRelease, type Log, type Release } from './listeningLog.ts';
+import { appleId, byline, clean, cleanTops, EVERYTHING, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, idOf, inOrder, narrowing, pick, placeOf, plain, sameName, spotifyId, startTop, topOf, topsOf, UNRATED, whyNot, withoutRelease, withRelease, type Log, type Release } from './listeningLog.ts';
 
 const one = (over: Partial<Release> = {}): Release => ({ id: 'a', artist: 'Mira Vale', title: 'Slow Weather', kind: 'album', year: 2026, genres: ['Ambient'], rating: 8.5, rated: '2026-12-01', links: {}, ...over });
 
@@ -90,6 +90,11 @@ test('a choice narrows the log', () => {
   assert.equal(ids({ genres: ['Disco'] }), 'b'); // a release can have several genres
   assert.match(whyNot(one({ genres: [] }))!, /genre/);
   assert.deepEqual(clean(one({ genres: ['Jazz', ' Jazz ', 'Funk'] }), []).genres, ['Jazz', 'Funk']);
+  // Several artists: the first is the one it is filed under.
+  const many = clean(one({ others: [' Odile ', 'Mira Vale', '', 'Kito'] }), []);
+  assert.deepEqual(many.others, ['Odile', 'Kito']);
+  assert.equal(byline(many), 'Mira Vale with Odile, Kito');
+  assert.equal(byline(one()), 'Mira Vale');
   assert.equal(ids({ genres: ['House', 'Ambient'] }), 'abcd');
   const later = one({ id: 'n', rating: null, kind: 'compilation' });
   assert.equal(pick([a, later], EVERYTHING).map((r) => r.id).join(''), 'a'); // rated only, unless asked
