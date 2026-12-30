@@ -1,9 +1,9 @@
 const LONG_EDGE = 2400;
 
 // Makes the smaller web copy. Redrawing on a canvas leaves all camera data behind.
-export async function webCopy(file: File): Promise<{ blob: Blob; width: number; height: number }> {
+export async function webCopy(file: File, longEdge = LONG_EDGE): Promise<{ blob: Blob; width: number; height: number }> {
   const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const scale = Math.min(1, LONG_EDGE / Math.max(image.width, image.height));
+  const scale = Math.min(1, longEdge / Math.max(image.width, image.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(image.width * scale);
   canvas.height = Math.round(image.height * scale);
