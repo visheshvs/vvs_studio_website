@@ -37,6 +37,7 @@
     "@types/three": "0.188.0",
     "date-fns": "^4.4.0",
     "gray-matter": "^4.0.3",
+    "leafthrough": "0.1.8",
     "next": "^16.5.3",
     "next-mdx-remote": "^6.0.0",
     "postcss": "^8.5.35",

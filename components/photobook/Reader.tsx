@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Photobook } from '@/lib/photobook/model';
 import { spreads } from '@/lib/photobook/model';
 import { PageView, type Side } from './PageView';
+import PaperBook, { type Paper } from './PaperBook';
 import TurningLeaf from './TurningLeaf';
 import styles from './photobook.module.css';
 
@@ -16,6 +17,9 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
   const [copied, setCopied] = useState(false);
   const [canFill, setCanFill] = useState(false);
   const swipeFrom = useRef<number | null>(null);
+  // PROTOTYPE: the pages as real paper take over once they are drawn. /photobooks/<book>?turn=old keeps the present turn.
+  const [tries, setTries] = useState(false), [paper, setPaper] = useState<Paper | null>(null);
+  useEffect(() => { setTries(new URLSearchParams(window.location.search).get('turn') !== 'old'); }, []);
 
   useEffect(() => {
     const narrow = window.matchMedia('(max-width: 767px)');
@@ -23,6 +27,7 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
       setSingle(narrow.matches);
       setIndex(0);
       setTurn(null);
+      setPaper(null);
     };
     update();
     setCanFill(document.fullscreenEnabled);
@@ -38,6 +43,7 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
 
   const go = useCallback(
     (step: number) => {
+      if (paper) return step > 0 ? paper.next() : paper.prev();
       if (turn) return;
       const to = Math.min(count - 1, Math.max(0, index + step));
       if (to === index) return;
@@ -45,7 +51,7 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
       if (calm) setIndex(to);
       else setTurn({ from: index, to });
     },
-    [turn, count, index],
+    [turn, count, index, paper],
   );
 
   useEffect(() => {
@@ -81,7 +87,7 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
   const board = (onLeft: boolean) => (onLeft ? book.front.background : book.back.background);
 
   // A paper page. Its shading by the spine belongs to the sheet, so it travels with a turn.
-  const paper = (side: Side, onLeft: boolean) => (
+  const sheetOf = (side: Side, onLeft: boolean) => (
     <>
       {page(side)}
       <div className={onLeft ? styles.gutterLeft : styles.gutterRight} />
@@ -100,7 +106,7 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
       <div className={`${styles.half} ${onLeft ? styles.left : styles.right}`}>
         {isPage ? (
           <div className={`${styles.board} ${onLeft ? styles.hardLeft : styles.hardRight}`} style={{ background: board(onLeft) }}>
-            <div className={styles.sheet} style={{ top: inY, bottom: inY, left: onLeft ? inX : 0, right: onLeft ? 0 : inX }}>{paper(side, onLeft)}</div>
+            <div className={styles.sheet} style={{ top: inY, bottom: inY, left: onLeft ? inX : 0, right: onLeft ? 0 : inX }}>{sheetOf(side, onLeft)}</div>
           </div>
         ) : (
           hard(side, onLeft)
@@ -116,7 +122,7 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
         const width = (book.shape.w / slotW) * 50;
         return { top: inY, bottom: inY, width: `${width}%`, left: forward ? '50%' : `${50 - width}%` };
       })();
-  const face = (side: Side, onLeft: boolean) => (side === null ? null : rigid ? hard(side, onLeft) : paper(side, onLeft));
+  const face = (side: Side, onLeft: boolean) => (side === null ? null : rigid ? hard(side, onLeft) : sheetOf(side, onLeft));
 
   // On a phone one page shows at a time: it lifts off to the left, or is laid back down.
   const onward = turn !== null && turn.to > turn.from;
@@ -140,8 +146,15 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
         </span>
       </header>
 
+      <div className={styles.desk}>
+      {tries && (
+        <div className={styles.over} data-on={paper !== null || undefined} inert={!paper}>
+          <PaperBook key={String(single)} book={book} photoBase={photoBase} single={single} start={index} onReady={setPaper} onView={setIndex} onFail={() => { setTries(false); setPaper(null); }} />
+        </div>
+      )}
       <div
         className={styles.stage}
+        data-off={paper !== null || undefined}
         onPointerDown={(e) => (swipeFrom.current = e.clientX)}
         onPointerUp={(e) => {
           if (swipeFrom.current === null) return;
@@ -198,6 +211,7 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
             )}
           </div>
         )}
+      </div>
       </div>
 
       <footer className={styles.bar}>

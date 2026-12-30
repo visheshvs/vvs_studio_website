@@ -139,7 +139,7 @@ export default function Shelf({ items: given }: { items: ShelfItem[] }) {
             </p>
           )}
         </div>
-        <p className={styles.credit}>The shelf is inspired by <a href="https://github.com/dmtrbrl/discography" target="_blank" rel="noopener noreferrer">Discography</a> by Dmytro Barylo.</p>
+        <p className={styles.credit}>The shelf is inspired by <a href="https://github.com/dmtrbrl/discography" target="_blank" rel="noopener noreferrer">Discography</a>, and the pages turn with <a href="https://github.com/dmtrbrl/leafthrough" target="_blank" rel="noopener noreferrer">LeafThrough</a>, both by Dmytro Barylo.</p>
       </section>
     </Sheet>
   );
