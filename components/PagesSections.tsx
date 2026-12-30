@@ -3,7 +3,7 @@
 // pages read.
 import AboutChapter from '@/components/chapters/AboutChapter';
 import type { Item, PagesSection } from '@/components/chapters/types';
-import { PageView } from '@/components/photobook/PageView';
+import { BookPreview } from '@/components/photobook/Book3D';
 import { getHung } from '@/lib/galleryWallStore';
 import { getJournalMetadata } from '@/lib/journal';
 import { formatJournalDate } from '@/lib/journalDate';
@@ -34,8 +34,8 @@ async function journal(): Promise<Item[]> {
 
 async function photobooks(): Promise<Item[]> {
   return (await getRoomBooks()).map(({ book, draft, photoBase }) => ({
-    title: book.title, beside: `${book.pages.length} pages${draft ? ', draft' : ''}`, href: `/photobooks/${book.slug}`, ratio: book.shape.w / book.shape.h,
-    plate: <div className={bookFonts} style={{ position: 'absolute', inset: 0 }}><PageView book={book} side="front" photoBase={photoBase} /></div>,
+    title: book.title, beside: `${book.pages.length} pages${draft ? ', draft' : ''}`, href: `/photobooks/${book.slug}`, ratio: 1.4,
+    plate: <div className={bookFonts} style={{ position: 'absolute', inset: 0, containerType: 'size' }}><BookPreview book={book} photoBase={photoBase} /></div>,
   }));
 }
 

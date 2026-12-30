@@ -9,7 +9,13 @@ import PaperBook, { type Paper } from './PaperBook';
 import TurningLeaf from './TurningLeaf';
 import styles from './photobook.module.css';
 
-export default function Reader({ book, photoBase }: { book: Photobook; photoBase: string }) {
+export default function Reader({ book: given, photoBase }: { book: Photobook; photoBase: string }) {
+  const [book, setBook] = useState(given);
+  // Development only (?cover=soft, ?cover=hard): the other kind of cover, without changing the book.
+  useEffect(() => {
+    const cover = process.env.NODE_ENV === 'development' ? new URLSearchParams(window.location.search).get('cover') : null;
+    setBook(cover === 'soft' || cover === 'hard' ? { ...given, cover } : given);
+  }, [given]);
   const root = useRef<HTMLElement>(null);
   const [single, setSingle] = useState(false);
   const [index, setIndex] = useState(0);
@@ -65,7 +71,8 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
   }, [go]);
 
   // Hard covers are a little larger than the pages, on the three outer edges.
-  const overhang = book.shape.h * 0.018;
+  const stiff = book.cover !== 'soft'; // a soft cover is a sheet like the others
+  const overhang = stiff ? book.shape.h * 0.018 : 0;
   const slotW = book.shape.w + overhang;
   const slotH = book.shape.h + 2 * overhang;
   const ratio = slotW / slotH;
@@ -80,7 +87,7 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
   const left = turn ? (forward ? from[0] : to[0]) : from[0];
   const right = turn ? (forward ? to[1] : from[1]) : from[1];
   // The covers themselves turn when going into or out of a closed book.
-  const rigid = turn !== null && [turn.from, turn.to].some((i) => i === 0 || i === views.length - 1);
+  const rigid = stiff && turn !== null && [turn.from, turn.to].some((i) => i === 0 || i === views.length - 1);
   // A closed book sits in the middle of the stage.
   const settled = turn?.to ?? index;
   const shift = settled === 0 ? '-25%' : settled === views.length - 1 ? '25%' : '0%';
@@ -94,14 +101,14 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
     </>
   );
   const hard = (side: Side, onLeft: boolean) => (
-    <div className={`${styles.hard} ${onLeft ? styles.hardLeft : styles.hardRight}`}>
+    <div data-soft={!stiff || undefined} className={`${styles.hard} ${onLeft ? styles.hardLeft : styles.hardRight}`}>
       {page(side)}
       <div className={side === 'inside' ? (onLeft ? styles.gutterLeft : styles.gutterRight) : styles.hinge} />
     </div>
   );
   const half = (side: Side, onLeft: boolean) => {
     if (side === null) return null;
-    const isPage = typeof side === 'number';
+    const isPage = typeof side === 'number' || !stiff;
     return (
       <div className={`${styles.half} ${onLeft ? styles.left : styles.right}`}>
         {isPage ? (
@@ -155,6 +162,7 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
       <div
         className={styles.stage}
         data-off={paper !== null || undefined}
+        data-waits={(tries && !paper && !turn && stiff && index === 0) || undefined}
         onPointerDown={(e) => (swipeFrom.current = e.clientX)}
         onPointerUp={(e) => {
           if (swipeFrom.current === null) return;
@@ -175,7 +183,7 @@ export default function Reader({ book, photoBase }: { book: Photobook; photoBase
                 key={`${turn.from}-${turn.to}`}
                 forward
                 reverse={!onward}
-                rigid={singles[moving] === 'front'}
+                rigid={stiff && singles[moving] === 'front'}
                 style={{ top: 0, bottom: 0, left: 0, width: '100%' }}
                 front={whole(moving)}
                 back={<div style={{ width: '100%', height: '100%', background: book.insideColor ?? book.front.background }} />}
