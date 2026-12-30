@@ -36,7 +36,7 @@ function TopList({ which, year, log, saved, keep }: { which: Which; year: number
 
   return (
     <div>
-      <h3>{topName(year, which)}</h3>
+      <h3>{topName(year, which, list.length)}</h3>
       {(list.length > 0 || was) && (
         <div className={styles.bar}>
           <span className={styles.status} data-out={out || undefined}>{out ? 'Published' : 'Draft'}</span>

@@ -1,6 +1,256 @@
 {
   "releases": [
     {
+      "id": "devon-rexi-meets-john-t-gast-breathstep",
+      "artist": "Devon Rexi meets John T. Gast",
+      "title": "Breathstep",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Experimental",
+        "Dub and Reggae",
+        "World"
+      ],
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "Almost sounds like South Asian at some points, but also latin American. Love Flash Flute track.",
+      "cover": "https://f4.bcbits.com/img/a1536743259_2.jpg",
+      "colors": [
+        "#8b8984",
+        "#aa826b"
+      ],
+      "links": {
+        "bandcamp": "https://accidentalmeetings.bandcamp.com/album/breathstep"
+      }
+    },
+    {
+      "id": "squirrelsonfilm-splat-city-ii",
+      "artist": "Squirrelsonfilm",
+      "title": "Splat City Ii",
+      "kind": "album",
+      "year": 2025,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "heart": true,
+      "rated": "2026-12-30",
+      "cover": "https://f4.bcbits.com/img/a1459137883_2.jpg",
+      "colors": [
+        "#7e615a",
+        "#cc9333"
+      ],
+      "links": {
+        "bandcamp": "https://squirrelsonfilm.bandcamp.com/album/splat-city-ii"
+      }
+    },
+    {
+      "id": "los-thuthanaka-los-thuthanaka-2",
+      "artist": "Los Thuthanaka",
+      "title": "Los Thuthanaka 2",
+      "kind": "album",
+      "year": 2025,
+      "genres": [
+        "Electronic",
+        "World",
+        "Experimental"
+      ],
+      "rating": 9.1,
+      "heart": true,
+      "rated": "2026-12-30",
+      "cover": "https://f4.bcbits.com/img/a4178418448_2.jpg",
+      "colors": [
+        "#7c756a",
+        "#b09234"
+      ],
+      "links": {
+        "bandcamp": "https://losthuthanaka.bandcamp.com/album/los-thuthanaka-2"
+      }
+    },
+    {
+      "id": "laraaji-vision-songs-vol-1",
+      "artist": "Laraaji",
+      "title": "Vision Songs Vol 1",
+      "kind": "album",
+      "year": 2018,
+      "genres": [
+        "Ambient",
+        "Jazz"
+      ],
+      "rating": null,
+      "heart": true,
+      "rated": "2026-12-30",
+      "cover": "https://f4.bcbits.com/img/a1714436501_2.jpg",
+      "colors": [
+        "#829e91",
+        "#4c7c7f"
+      ],
+      "links": {
+        "bandcamp": "https://laraajinumero.bandcamp.com/album/vision-songs-vol-1"
+      },
+      "looked": "2026-12-30"
+    },
+    {
+      "id": "daniel-avery-drone-logic",
+      "artist": "Daniel Avery",
+      "title": "Drone Logic",
+      "kind": "album",
+      "year": 2013,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-12-30",
+      "cover": "https://f4.bcbits.com/img/a2598364023_2.jpg",
+      "colors": [
+        "#ebebeb",
+        "#f2f2f2"
+      ],
+      "links": {
+        "bandcamp": "https://danielavery.bandcamp.com/album/drone-logic"
+      }
+    },
+    {
+      "id": "rewards-program-access",
+      "artist": "Rewards Program",
+      "title": "Access",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Jazz",
+        "Ambient",
+        "Experimental"
+      ],
+      "rating": null,
+      "heart": true,
+      "rated": "2026-12-30",
+      "cover": "https://f4.bcbits.com/img/a4138689478_2.jpg",
+      "colors": [
+        "#9f9285",
+        "#da8393"
+      ],
+      "links": {
+        "bandcamp": "https://rewardsprogram.bandcamp.com/album/access"
+      },
+      "looked": "2026-12-30"
+    },
+    {
+      "id": "baalti-competition-sound-dek-bass-from-west-bengal-vol-1",
+      "artist": "Baalti",
+      "title": "Competition Sound Dek Bass From West Bengal Vol 1",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic",
+        "Dub and Reggae",
+        "World"
+      ],
+      "tags": [
+        "Bass"
+      ],
+      "rating": null,
+      "heart": true,
+      "rated": "2026-12-30",
+      "cover": "https://f4.bcbits.com/img/a4264710779_2.jpg",
+      "colors": [
+        "#995c61",
+        "#9c232d"
+      ],
+      "links": {
+        "bandcamp": "https://baalti.bandcamp.com/album/competition-sound-dek-bass-from-west-bengal-vol-1"
+      },
+      "looked": "2026-12-30"
+    },
+    {
+      "id": "brighterdaysfamily-audio-sunrise",
+      "artist": "Brighterdaysfamily",
+      "title": "Audio Sunrise",
+      "kind": "album",
+      "year": 2025,
+      "genres": [
+        "House",
+        "Electronic",
+        "Funk"
+      ],
+      "tags": [
+        "UKG"
+      ],
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
+      "links": {
+        "bandcamp": "https://brighterdaysfamily.bandcamp.com/album/audio-sunrise"
+      },
+      "looked": "2026-12-30"
+    },
+    {
+      "id": "spacetak-shape-the-future",
+      "artist": "Spacetak",
+      "title": "Shape The Future",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Ambient",
+        "Electronic",
+        "Jazz",
+        "Techno"
+      ],
+      "rating": null,
+      "rated": "2026-12-30",
+      "links": {
+        "bandcamp": "https://spacetak.bandcamp.com/album/shape-the-future"
+      },
+      "looked": "2026-12-30"
+    },
+    {
+      "id": "theyareguttingabodyofwater-lotto",
+      "artist": "Theyareguttingabodyofwater",
+      "title": "Lotto",
+      "kind": "album",
+      "year": 2025,
+      "genres": [
+        "Alt",
+        "Rock"
+      ],
+      "tags": [
+        "Shoegaze"
+      ],
+      "rating": 8.8,
+      "heart": true,
+      "rated": "2026-12-30",
+      "links": {
+        "bandcamp": "https://theyareguttingabodyofwater.bandcamp.com/album/lotto"
+      },
+      "looked": "2026-12-30"
+    },
+    {
+      "id": "leah-senior-pt-roadknight",
+      "artist": "Leah Senior",
+      "title": "Pt Roadknight",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Indie",
+        "Folk"
+      ],
+      "tags": [
+        "singer-songwriter"
+      ],
+      "rating": 9.1,
+      "heart": true,
+      "rated": "2026-12-30",
+      "cover": "https://f4.bcbits.com/img/a0983193752_2.jpg",
+      "colors": [
+        "#4f7460",
+        "#184d67"
+      ],
+      "links": {
+        "bandcamp": "https://leahsenior.bandcamp.com/album/pt-roadknight"
+      },
+      "looked": "2026-12-30"
+    },
+    {
       "id": "finefinefinefine-jazz-dreams",
       "artist": "Finefinefinefine",
       "title": "Jazz Dreams",
@@ -273,7 +523,7 @@
       "artist": "The Avalanches",
       "title": "No Bad Memories",
       "kind": "album",
-      "year": 2029,
+      "year": 2026,
       "genres": [
         "Electronic"
       ],
@@ -567,7 +817,7 @@
       "genres": [
         "R&B and Soul"
       ],
-      "rating": 0,
+      "rating": null,
       "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/9d/6c/62/9d6c6235-499c-fd1a-bf02-ba4cd531a09e/26UMGIM31059.rgb.jpg/600x600bb.jpg",
       "colors": [
@@ -4818,6 +5068,7 @@
         "courtney-barnett-creature-of-habit",
         "ella-langley-dandelion",
         "phoebe-bridgers-lost-weekend",
+        "leah-senior-pt-roadknight",
         "overmono-pure-devotion",
         "the-durutti-column-renascent",
         "kelsey-lu-so-help-me-god",
@@ -4855,10 +5106,42 @@
         "dj-dave-hardcore-software",
         "squarepusher-kammerkonzert",
         "nine-inch-nails-nine-inch-noize",
+        "janeremover-status-update-music",
         "boy-harsher-get-mean",
         "intlanthem-spontaneous-music-live",
         "vince-staples-cry-baby",
-        "janeremover-status-update-music"
+        "devon-rexi-meets-john-t-gast-breathstep",
+        "rewards-program-access",
+        "baalti-competition-sound-dek-bass-from-west-bengal-vol-1",
+        "holidays-in-united-states-how-to-count-to-five",
+        "alabaster-deplume-dear-children-of-our-children-i-knew-epilo",
+        "charli-xcx-music-fashion-film",
+        "legowelt-netherworld-sonomosis",
+        "madonna-confessions-ii",
+        "fontaines-d-c-dopamine-chamber",
+        "djrum-dj-kicks-djrum",
+        "kacey-musgraves-middle-of-nowhere",
+        "olivia-rodrigo-you-seem-pretty-sad-for-a-girl-so-in-love",
+        "carly-rae-jepsen-day-and-night",
+        "anish-kumar-ak-cuts-vol-2",
+        "sam-burton-fairweather-friend",
+        "smerz-easy",
+        "steve-lacy-oh-yeah",
+        "noah-kahan-the-great-divide",
+        "florence-road-spring-forward",
+        "charlotte-cornfield-hurts-like-hell",
+        "isaiah-rashad-it-s-been-awful",
+        "jessie-ware-superbloom",
+        "the-strokes-reality-awaits",
+        "fabiano-do-nascimento-aquaticos",
+        "american-football-american-football-lp4",
+        "a-g-cook-the-moment-the-score",
+        "buck-meek-the-mirror",
+        "isabel-pine-fables",
+        "tom-misch-full-circle",
+        "toro-y-moi-unusua",
+        "laura-misch-lithic",
+        "the-avalanches-no-bad-memories"
       ],
       "singles": [],
       "published": [
