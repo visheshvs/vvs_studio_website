@@ -11,7 +11,7 @@ export const GENRES = ['Alt', 'Ambient', 'Classical', 'Country', 'Disco', 'Dub a
 
 export const PLACES = ['bandcamp', 'spotify', 'apple', 'youtube'] as const;
 export type Place = (typeof PLACES)[number];
-export const PLACE_NAME: Record<Place, string> = { bandcamp: 'Bandcamp', spotify: 'Spotify', apple: 'Apple Music', youtube: 'YouTube' };
+export const PLACE_NAME: Record<Place, string> = { bandcamp: 'Bandcamp', spotify: 'Spotify', apple: 'Apple Music', youtube: 'YouTube Music' };
 
 export type Release = {
   id: string;
@@ -29,7 +29,12 @@ export type Release = {
   cover?: string;             // at its source
   colors?: [string, string];  // two colours taken from the cover, for the room around it
   links: Partial<Record<Place, string>>;
+  // For the Designer only, and never sent to visitors (forVisitors):
+  check?: string;             // what has to be checked by hand, until it is
+  coming?: Coming;            // the album this single will be on, once that is out
+  looked?: string;            // the day its other links were looked for
 };
+export type Coming = { title: string; date: string; link: string };
 // A year's lists are made by hand: which releases, in which order, and how many.
 export type Top = { albums: string[]; singles: string[] };
 export type Which = keyof Top;
@@ -94,8 +99,15 @@ export function clean(input: Partial<Release>, taken: string[]): Release {
     ...(r.cover?.trim() ? { cover: r.cover.trim() } : {}),
     ...(Array.isArray(r.colors) && r.colors.length === 2 && r.colors.every(isColor) ? { colors: [r.colors[0], r.colors[1]] as [string, string] } : {}),
     links,
+    ...(r.check?.trim() ? { check: r.check.trim() } : {}),
+    ...(r.coming && isDay(r.coming.date) && r.coming.title && hostOf(r.coming.link) ? { coming: { title: String(r.coming.title), date: r.coming.date, link: r.coming.link } } : {}),
+    ...(isDay(r.looked) ? { looked: r.looked } : {}),
   };
 }
+// Why a release needs a look, or null: something could not be found out, or its album has come out since.
+export const toCheck = (r: Pick<Release, 'check' | 'coming'>, today: string) =>
+  r.check ?? (r.coming && r.coming.date <= today ? `Its album, ${r.coming.title}, is out now` : null);
+export const forVisitors = (log: Log): Log => ({ ...log, releases: log.releases.map((r) => { const { check, coming, looked, ...rest } = r; void check; void coming; void looked; return rest; }) });
 
 export function withRelease(log: Log, release: Release): Log {
   const there = log.releases.some((r) => r.id === release.id);

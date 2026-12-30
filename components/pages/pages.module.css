@@ -45,13 +45,14 @@ html:has(.page) { scrollbar-gutter: stable; }
 .cards { display: grid; gap: 2.5rem 1.5rem; }
 @container (min-width: 34rem) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 50rem) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 50rem) { .cards.pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .card { min-width: 0; padding-top: 0.875rem; border-top: 1px solid var(--line); }
 /* Projects in named groups. */
 .group + .group { margin-top: 4rem; }
 .sheet .groupName { margin-bottom: 1.25rem; font-weight: 500; font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 .sheet .card :is(h2, h3) { font-weight: 500; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
-.card h2 a { color: inherit; text-decoration: none; }
-.card h2 a:hover { color: var(--mark); }
+.card :is(h2, h3) a { color: inherit; text-decoration: none; }
+.card :is(h2, h3) a:hover { color: var(--mark); }
 .sheet .card p { margin-top: 0.5rem; font-size: 0.9375rem; line-height: 1.5; color: var(--text-soft); }
 .sheet .card .years { margin-top: 0.25rem; color: var(--text); font-variant-numeric: tabular-nums; }
 .sheet .card .tags { margin-top: 0.875rem; font-size: 0.8125rem; color: var(--text); }

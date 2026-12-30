@@ -67,7 +67,7 @@ test('what is found becomes a release that is not rated yet', () => {
   assert.deepEqual(piece.notes, ['A single, filed under its album']);
   const release = toRelease(piece, '2026-12-29');
   assert.deepEqual({ ...release, links: undefined }, { artist: 'Robyn', title: 'Sexistential', kind: 'album', year: 2026, genres: ['Pop', 'Electronic'], rating: null, rated: '2026-04-02', cover: 'https://is1.mzstatic.com/a/600x600bb.jpg', links: undefined });
-  assert.deepEqual(release.links, { apple: 'https://music.apple.com/us/album/x/2' });
+  assert.deepEqual(release.links, { apple: 'https://music.apple.com/us/album/x/2', spotify: 'https://open.spotify.com/track/bb' }); // the song that is on it
   // The other artists are those named on every song, after the first.
   assert.equal(toRelease(fromColl(coll(11, 'Echo in the Dust', 11), echo), '').others, undefined);
   assert.deepEqual(toRelease(fromColl(coll(11, 'Echo in the Dust', 11), { ...echo, songs: [echo.songs[0]] }), '').others, ['Odile']);

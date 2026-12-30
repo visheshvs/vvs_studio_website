@@ -3,6 +3,8 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { appleId, clean, cleanTops, EMPTY, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, placeOf, sameName, spotifyId, withoutRelease, withRelease, type Found, type Log, type Release } from './listeningLog.ts';
+import { fillIn } from './findLinks.ts';
+import { findLinks } from './findLinksStore.ts';
 import { alreadyThere } from './sameRelease.ts';
 
 const FILE = path.join(process.cwd(), 'content', 'listening-log.json');
@@ -27,11 +29,31 @@ export const saveRelease = (input: Partial<Release>) => inTurn(async () => {
   if (there) throw new AlreadyThere(there);
   return write(withRelease(log, clean(input, log.releases.map((r) => r.id))));
 });
-export const dropRelease = (id: string) => inTurn(async () => write(withoutRelease(await readLog(), id)));
-export const saveTops = (tops: unknown) => inTurn(async () => {
-  const log = await readLog();
-  return write({ ...log, tops: cleanTops(tops, log.releases) });
+// Several changes at once, in one write: either all of them are kept or none.
+export const saveAll = (releases: Partial<Release>[], tops?: unknown) => inTurn(async () => {
+  let log = await readLog();
+  for (const input of releases) {
+    const there = alreadyThere(input, log.releases);
+    if (there) throw new AlreadyThere(there);
+    log = withRelease(log, clean(input, log.releases.map((r) => r.id)));
+  }
+  return write(tops ? { ...log, tops: cleanTops(tops, log.releases) } : log);
 });
+// Looks for the other places a release can be heard, and keeps what is found. The release is read again
+// before it is written, since the looking takes a few seconds.
+export async function addLinks(id: string, today: string): Promise<Release> {
+  const asked = (await readLog()).releases.find((r) => r.id === id);
+  if (!asked) throw new Error('That release is not in Heard');
+  const { links, busy } = await findLinks(asked);
+  return inTurn(async () => {
+    const log = await readLog(), now = log.releases.find((r) => r.id === id);
+    if (!now) throw new Error('That release is not in Heard any more');
+    const next = clean({ ...now, links: fillIn(now.links, links), ...(busy ? {} : { looked: today }) }, []);
+    await write(withRelease(log, next));
+    return next;
+  });
+}
+export const dropRelease = (id: string) => inTurn(async () => write(withoutRelease(await readLog(), id)));
 
 // ---- A pasted link ----
 
@@ -59,7 +81,8 @@ export async function lookUp(url: string): Promise<Found> {
     if (!id) throw new Error('That Apple Music link has no album number in it');
     const album = (await (await ask(`https://itunes.apple.com/lookup?id=${id}&entity=album`)).json()).results?.find((r: { collectionName?: string }) => r.collectionName);
     if (!album) throw new Error('Apple Music does not know that album');
-    return filled(fromApple(album));
+    const day = String(album.releaseDate ?? '').slice(0, 10);
+    return filled({ ...fromApple(album), ...(Date.parse(day) > Date.now() ? { note: `This is not out until ${day}. Until then, log the single you heard from it.` } : {}) });
   }
   if (place !== 'spotify' && place !== 'bandcamp') throw new Error('Paste an album link from Spotify, Apple Music or Bandcamp');
   let own: Found;

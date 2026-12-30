@@ -7,7 +7,7 @@ export default function ProjectCard({ project }: { project: Project }) {
   const { title, description, tags } = project, outs = outsOf(project);
   return (
     <div className={styles.card}>
-      <h2>{title}</h2>
+      <h3>{title}</h3>
       <p>{description}</p>
       {tags.length > 0 && <p className={styles.tags}>{tags.join(', ')}</p>}
       {outs.length > 0 && (

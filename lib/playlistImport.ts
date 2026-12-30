@@ -4,8 +4,10 @@
 //   - a song may have several artists, and it is filed under the first one;
 //   - when a release exists in a regular edition and another (deluxe, expanded, ...), the regular one is taken;
 //   - a song that came out as a single is filed under its album or EP when one holds it, and stays
-//     a single otherwise. A remix or a live take is only filed under a release that holds that very version.
-import { GENRES, largeCover, type Kind, type Release } from './listeningLog.ts';
+//     a single otherwise. An album that is not out yet does not count: the song stays a single, and
+//     the album is kept beside it until its day comes. A remix or a live take is only filed under a
+//     release that holds that very version.
+import { GENRES, largeCover, type Coming, type Kind, type Release } from './listeningLog.ts';
 import { baseTitle } from './sameRelease.ts';
 
 export type Song = { title: string; album: string; artists: string[]; date: string; added: string; genres: string; id: string };
@@ -94,27 +96,34 @@ export function holder(g: Group, wide: Coll[], tracks: Track[]) {
   const holds = wide.filter((c) => g.songs.every((s) => tracks.some((t) => t.collectionId === c.collectionId && songKey(t.trackName) === songKey(s.title))));
   return best(holds, g.date) ?? null;
 }
+export const isOut = (c: Coll, today: string) => (c.releaseDate ?? '').slice(0, 10) <= today;
 // The regular edition of a release, when the artist has one out.
 export const regularOf = (c: Coll, colls: Coll[]) => (isEdition(c.collectionName)
   ? best(colls.filter((o) => !isEdition(o.collectionName) && (kindOfColl(o) !== 'single' || kindOfColl(c) === 'single') && flat(o.collectionName.replace(MARK, '')) === flat(baseTitle(c.collectionName))), c.releaseDate ?? '') ?? c : c);
 
 // ---- What is shown for a yes or a no ----
 
-export type Piece = { key: string; artist: string; title: string; kind: Kind; year: number; cover?: string; links: Release['links']; appleGenre?: string; songs: Song[]; notes: string[]; unsure?: boolean };
+export type Piece = { key: string; artist: string; title: string; kind: Kind; year: number; cover?: string; links: Release['links']; appleGenre?: string; songs: Song[]; notes: string[]; unsure?: boolean; coming?: Coming };
+// A song of the group that is on this very release leads to its page on Spotify (lib/findLinks.ts).
+const songLink = (g: Group, title: string) => {
+  const on = g.songs.filter((s) => s.id && flat(baseTitle(s.album)) === flat(baseTitle(title))), song = on.find((s) => flat(s.album) === flat(title)) ?? on[0];
+  return song ? { spotify: `https://open.spotify.com/track/${song.id}` } : {};
+};
+export const comingOf = (c: Coll): Coming => ({ title: c.collectionName.replace(MARK, '').trim(), date: (c.releaseDate ?? '').slice(0, 10), link: (c.collectionViewUrl ?? '').split('?')[0] });
 export function fromColl(c: Coll, g: Group, note?: string): Piece {
   const title = c.collectionName.replace(MARK, '').trim();
   return {
     key: `apple:${c.collectionId}`, artist: g.artist, title, kind: kindOfColl(c), year: Number((c.releaseDate ?? g.date).slice(0, 4)) || 0,
-    cover: c.artworkUrl100 && largeCover(c.artworkUrl100), links: c.collectionViewUrl ? { apple: c.collectionViewUrl.split('?')[0] } : {},
+    cover: c.artworkUrl100 && largeCover(c.artworkUrl100), links: { ...(c.collectionViewUrl ? { apple: c.collectionViewUrl.split('?')[0] } : {}), ...songLink(g, title) },
     appleGenre: c.primaryGenreName, songs: g.songs, notes: [...(note ? [note] : []), ...(isEdition(title) ? ['Only this edition was found'] : [])],
   };
 }
 // A release Apple does not know: what the playlist itself says, to be checked by hand.
-export function fromPlaylist(g: Group, cover?: string): Piece {
+export function fromPlaylist(g: Group, cover?: string, spotify?: { url: string; title: string; kind?: Kind } | null): Piece {
   const one = g.songs.length === 1 && songKey(g.songs[0].title).startsWith(flat(g.title)), id = g.songs[0].id;
   return {
-    key: `playlist:${flat(g.artist) || g.artist}|${flat(g.title) || g.title}`, artist: g.artist, title: g.title, kind: one ? 'single' : 'album', year: Number(g.date.slice(0, 4)) || 0,
-    ...(cover ? { cover } : {}), links: id ? { spotify: `https://open.spotify.com/track/${id}` } : {}, songs: g.songs,
+    key: `playlist:${flat(g.artist) || g.artist}|${flat(g.title) || g.title}`, artist: g.artist, title: g.title, kind: spotify?.kind ?? (one ? 'single' : 'album'), year: Number(g.date.slice(0, 4)) || 0,
+    ...(cover ? { cover } : {}), links: id ? { spotify: spotify?.url ?? `https://open.spotify.com/track/${id}` } : {}, songs: g.songs,
     notes: ['Not found in Apple Music: check the kind' + (cover ? '' : ' and add a cover')], unsure: true,
   };
 }
@@ -149,6 +158,7 @@ export function toRelease(p: Piece, today: string): Partial<Release> {
   if (!genres.length) genres = ownGenres(p.appleGenre).slice(0, 1);
   return {
     artist: p.artist, ...(others.length ? { others } : {}), title: p.title, kind: p.kind, year: p.year, genres: genres.length ? genres : ['Others'],
+    ...(p.unsure ? { check: 'Not found in Apple Music. Check its names, kind, year and genres' } : {}), ...(p.coming ? { coming: p.coming } : {}),
     rating: null, rated: p.songs.map((s) => s.added).filter(Boolean).sort().pop() || today, ...(p.cover ? { cover: p.cover } : {}), links: p.links,
   };
 }

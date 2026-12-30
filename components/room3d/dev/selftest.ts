@@ -219,7 +219,7 @@ export async function run(api: DevApi) {
   const files = [...win('projects')!.querySelectorAll('ul[aria-label="In this folder"] button')].map((b) => b.textContent), listedAll = win('projects')!.querySelectorAll('[data-project]').length;
   win('projects')!.querySelector<HTMLElement>('ul li:last-child button')!.click(); await wait(1200);
   const group = win('projects')!.querySelector<HTMLElement>('[data-group="Research"]')!.getBoundingClientRect(), pane = win('projects')!.querySelector('[data-scrolls]')!.getBoundingClientRect();
-  say(files.join() === 'Studia Medio,ConTech Landscape,Nexportify,Research' && listedAll === 11 && group.top >= pane.top - 2 && group.top < pane.bottom, 'the folder: ' + files.join(', ') + '; Research goes to its part of the page, of ' + listedAll + ' projects');
+  say(files.join() === 'Studia Medio,ConTech Landscape,Nexportify,Research' && listedAll === 12 && group.top >= pane.top - 2 && group.top < pane.bottom, 'the folder: ' + files.join(', ') + '; Research goes to its part of the page, of ' + listedAll + ' projects');
   win('projects')!.querySelector<HTMLElement>('[data-light-button="close"]')!.click(); await wait(300);
   say(!win('projects') && api.state().window === 'about', 'red: closed');
   // The rest of the site as windows of the computer: the dock, the Music folder, the Window menu.

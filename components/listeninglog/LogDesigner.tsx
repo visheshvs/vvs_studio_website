@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import home from '@/components/photobook/designer.module.css';
 import { GENRES, KIND_NAME, KINDS, PLACE_NAME, PLACES, ratingOf, whyNot, type Found, type Kind, type Log, type Release } from '@/lib/listeningLog';
+import { fillIn, missing, searchAt } from '@/lib/findLinks';
 import { dayFor, edited, listOf, withEdit, type Edit } from '@/lib/releaseEdit';
 import { alreadyThere } from '@/lib/sameRelease';
 import { colorsOfCover } from './coverColors';
@@ -26,6 +27,10 @@ async function ask(method: string, body: unknown): Promise<Log> {
   return answer.json();
 }
 
+// The draft as text, to tell whether anything in the form was changed.
+const written = (d: Draft) => JSON.stringify(Object.entries(d).filter(([, v]) => v !== undefined && v !== '' && v !== false).sort(([a], [b]) => a.localeCompare(b)));
+const many = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
+
 export default function LogDesigner({ start, change }: { start: Log; change?: string }) {
   const [log, setLog] = useState(start);
   const [draft, setDraft] = useState<Draft>(() => { const r = start.releases.find((x) => x.id === change); return r ? toDraft(r) : blank(); });
@@ -34,85 +39,155 @@ export default function LogDesigner({ start, change }: { start: Log; change?: st
   const [said, setSaid] = useState<{ text: string; bad?: boolean } | null>(null);
   const [edits, setEdits] = useState<Record<string, Edit>>({});     // rows of the list that are changed and not saved
   const [states, setStates] = useState<Record<string, State>>({});
+  const [tops, setTops] = useState<Log['tops'] | null>(null);       // the top lists, once changed and not saved
+  const [seeking, setSeeking] = useState(false);                    // the form is looking for its other links
+  const [finding, setFinding] = useState('');                       // how far the list's looking for links has got
+  const stop = useRef(false), seeks = useRef(0);
   const set = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }));
   const waiting = log.releases.filter((r) => r.rating === null).length;
   // The release in the log that this one would repeat: it is said at once, and cannot be saved.
   const repeat = useMemo(() => alreadyThere(draft, log.releases), [draft, log]);
 
-  // What was done is said at the foot of the window. Good news leaves by itself; a problem stays.
-  useEffect(() => { if (!said || said.bad) return; const t = setTimeout(() => setSaid(null), 4000); return () => clearTimeout(t); }, [said]);
-  const unsaved = Object.keys(edits).length > 0;
-  useEffect(() => {
-    if (!unsaved) return;
-    const hold = (e: BeforeUnloadEvent) => e.preventDefault();
-    addEventListener('beforeunload', hold);
-    return () => removeEventListener('beforeunload', hold);
-  }, [unsaved]);
+  // ---- What is not saved yet: the form, the top lists and the rows, all saved by the one button ----
+  const inLog = log.releases.find((r) => r.id === draft.id);
+  const formChanged = written(draft) !== written(inLog ? toDraft(inLog) : { ...blank(), rated: draft.rated });
+  const rows = Object.keys(edits).length, changes = rows + Number(formChanged) + Number(Boolean(tops));
+  const list = [formChanged && (draft.id ? `the changes to ${draft.title}` : 'the new release'), tops && 'the top lists', rows && many(rows, 'release') + ' in the list'].filter(Boolean).join(', ');
 
-  const send = async (method: string, body: unknown, done: string) => {
+  // What was done is said in the bar. Good news leaves by itself; a problem stays.
+  useEffect(() => { if (!said || said.bad) return; const t = setTimeout(() => setSaid(null), 4000); return () => clearTimeout(t); }, [said]);
+  const drop = <T,>(all: Record<string, T>, id: string) => { const rest = { ...all }; delete rest[id]; return rest; };
+  const undo = useCallback((id: string) => { setEdits((all) => drop(all, id)); setStates((all) => drop(all, id)); }, []);
+  const clear = () => { setDraft(blank()); setLink(''); };
+  const undoAll = () => { if (!confirm(`Undo ${many(changes, 'change')} that ${changes === 1 ? 'is' : 'are'} not saved?`)) return; setEdits({}); setStates({}); setTops(null); if (formChanged) clear(); setSaid(null); };
+
+  const save = async () => {
+    if (busy || !changes) return;
     setBusy('Saving'); setSaid(null);
-    try { setLog(await ask(method, body)); setSaid({ text: done }); return true; } catch (error) { setSaid({ text: words(error), bad: true }); return false; } finally { setBusy(''); }
+    const bad: Record<string, State> = {}, good: Partial<Release>[] = [], kept = edits, form = draft;
+    let formBad = '';
+    if (formChanged) {
+      const release = toRelease(form);
+      formBad = repeat ? `${repeat.title} is in Heard already` : whyNot(release) ?? '';
+      if (!formBad) {
+        // A cover typed in by hand has had no colours read from it yet.
+        if (release.cover && !release.colors) release.colors = await colorsOfCover(release.cover);
+        good.push(release);
+      }
+    }
+    for (const [id, edit] of Object.entries(kept)) {
+      const r = log.releases.find((x) => x.id === id);
+      if (!r) continue;
+      const next = withEdit(r, edit), why = whyNot(next);
+      if (why) bad[id] = { bad: `${why}.` }; else good.push(next);
+    }
+    try {
+      if (good.length || tops) setLog(await ask('PUT', { releases: good, ...(tops ? { tops } : {}) }));
+      const saved = good.flatMap((r) => (r.id && kept[r.id] ? [r.id] : []));
+      // (What was typed while it was being saved is still there, and still to be saved.)
+      setEdits((all) => Object.fromEntries(Object.entries(all).filter(([id, e]) => !(saved.includes(id) && e === kept[id]))));
+      setStates({ ...Object.fromEntries(saved.map((id) => [id, 'saved' as const])), ...bad });
+      setTops((t) => (t === tops ? null : t));
+      if (formChanged && !formBad) { setDraft((d) => (d === form ? blank() : d)); setLink(''); }
+      const failed = Object.keys(bad).length, n = good.length + Number(Boolean(tops));
+      const wrong = [formBad && `The form: ${formBad}.`, failed && `${many(failed, 'row')} in red could not be saved.`].filter(Boolean).join(' ');
+      setSaid(wrong ? { text: `${n ? `Saved ${many(n, 'change')}. ` : ''}${wrong}`, bad: true } : { text: `Saved ${many(n, 'change')}.` });
+    } catch (error) { setSaid({ text: `Nothing was saved. ${words(error)}`, bad: true }); } finally { setBusy(''); }
+  };
+
+  const dirty = changes > 0, latest = useRef(save);
+  useEffect(() => { latest.current = save; });
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); latest.current(); } };
+    const hold = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); };
+    addEventListener('keydown', keys); addEventListener('beforeunload', hold);
+    return () => { removeEventListener('keydown', keys); removeEventListener('beforeunload', hold); };
+  }, [dirty]);
+  const leaving = (e: React.MouseEvent) => {
+    if (dirty && !e.metaKey && (e.target as Element).closest('a[href^="/"]') && !confirm('Leave without saving your changes?')) { e.preventDefault(); e.stopPropagation(); }
   };
 
   // ---- The form ----
-  const fill = async () => {
+  // The other places a release can be heard. They go into the empty boxes only.
+  const seek = async (d: Draft) => {
+    const mine = ++seeks.current; // only the last one asked for says whether it is still looking
+    setSeeking(true);
+    try {
+      const answer = await fetch('/api/listening-log/links', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ release: toRelease(d) }) });
+      if (!answer.ok) throw new Error(await answer.text());
+      const { links: found, busy: late } = await answer.json();
+      if (late && mine === seeks.current) setSaid({ text: `Not every place answered. ${late}.`, bad: true });
+      setDraft((now) => (now.title === d.title && now.artist === d.artist ? { ...now, links: fillIn(now.links ?? {}, found), ...(late ? {} : { looked: today() }) } : now));
+    } catch (error) { if (mine === seeks.current) setSaid({ text: `The other links could not be looked for. ${words(error)}`, bad: true }); } finally { if (mine === seeks.current) setSeeking(false); }
+  };
+  const fill = async (url: string, from: Draft) => {
     setBusy('Reading the link'); setSaid(null);
     try {
-      const answer = await fetch(`/api/listening-log?lookup=${encodeURIComponent(link.trim())}`);
+      const answer = await fetch(`/api/listening-log?lookup=${encodeURIComponent(url.trim())}`);
       if (!answer.ok) throw new Error(await answer.text());
       const { note, genre, ...found }: Found = await answer.json();
       const colors = found.cover ? await colorsOfCover(found.cover) : undefined;
-      setDraft((d) => ({ ...d, ...found, year: found.year ? String(found.year) : d.year, genres: genre && !d.genres?.includes(genre) ? [...(d.genres ?? []), genre] : d.genres, kind: found.kind ?? d.kind, colors, links: { ...d.links, ...found.links } }));
-      const missing = [!found.year && 'the year', !found.kind && 'the kind', !genre && 'the genre'].filter(Boolean).join(', ');
+      const d: Draft = { ...from, ...found, year: found.year ? String(found.year) : from.year, genres: genre && !from.genres?.includes(genre) ? [...(from.genres ?? []), genre] : from.genres, kind: found.kind ?? from.kind, colors, links: { ...from.links, ...found.links } };
+      setDraft(d);
+      const missed = [!d.year && 'the year', !found.kind && 'the kind', !d.genres?.length && 'the genre'].filter(Boolean).join(', ');
       // (A repeat says so beside the link, and has nothing to be added.)
-      setSaid(alreadyThere({ ...draft, ...found, links: { ...draft.links, ...found.links } }, log.releases) ? null : note ? { text: note, bad: true } : missing ? { text: `Filled in. Still to add by hand: ${missing}.`, bad: true } : { text: 'Filled in. Add your rating and save.' });
+      if (alreadyThere(d, log.releases)) return setSaid(null);
+      setSaid(note ? { text: note, bad: true } : missed ? { text: `Filled in. Still to add by hand: ${missed}.`, bad: true } : { text: 'Filled in.' });
+      if (d.artist && d.title) seek(d);
     } catch (error) { setSaid({ text: words(error), bad: true }); } finally { setBusy(''); }
   };
-  const clear = () => { setDraft(blank()); setLink(''); };
-  const save = async () => {
-    const release = toRelease(draft), why = whyNot(release);
-    if (why) return setSaid({ text: `${why}.`, bad: true });
-    // A cover typed in by hand has had no colours read from it yet.
-    if (release.cover && !release.colors) release.colors = await colorsOfCover(release.cover);
-    if (!(await send('POST', release, `Saved ${draft.title}.`))) return;
-    if (draft.id) undo(draft.id);
-    clear();
-  };
-  const rate = (rating: string) => set({ rating, rated: dayFor(log.releases.find((r) => r.id === draft.id), rating, draft.rated ?? '', today()) });
+  const rate = (rating: string) => set({ rating, rated: dayFor(inLog, rating, draft.rated ?? '', today()) });
 
   // ---- The list ----
   // (The rows keep the same functions from one drawing to the next, so that typing in one does not redraw the others.)
-  const now = useRef({ log, edits });
-  useEffect(() => { now.current = { log, edits }; });
-  const drop = <T,>(all: Record<string, T>, id: string) => { const rest = { ...all }; delete rest[id]; return rest; };
-  const undo = useCallback((id: string) => { setEdits((all) => drop(all, id)); setStates((all) => drop(all, id)); }, []);
+  const now = useRef({ edits, formChanged, draft });
+  useEffect(() => { now.current = { edits, formChanged, draft }; });
   const onEdit = useCallback((r: Release, change: Partial<Edit>) => {
     setEdits((all) => { const next = edited(r, all[r.id], change, today()); return next ? { ...all, [r.id]: next } : drop(all, r.id); });
     setStates((all) => (all[r.id] ? drop(all, r.id) : all));
   }, []);
-  const onSave = useCallback(async (id: string) => {
-    const r = now.current.log.releases.find((x) => x.id === id), edit = now.current.edits[id];
-    if (!r || !edit) return;
-    const next = withEdit(r, edit), why = whyNot(next);
-    if (why) return setStates((all) => ({ ...all, [id]: { bad: `${why}.` } }));
-    setStates((all) => ({ ...all, [id]: 'saving' }));
-    try {
-      const kept = (await ask('POST', next)).releases.find((x) => x.id === id)!;
-      setLog((l) => ({ ...l, releases: l.releases.map((x) => (x.id === id ? kept : x)) }));
-      // (What was typed while it was being saved is still there, and still to be saved.)
-      setEdits((all) => (all[id] === edit ? drop(all, id) : all));
-      setStates((all) => ({ ...all, [id]: 'saved' }));
-    } catch (error) { setStates((all) => ({ ...all, [id]: { bad: words(error) } })); }
-  }, []);
-  const saveAll = async () => { for (const id of Object.keys(edits)) await onSave(id); };
-  const onOpen = useCallback((r: Release) => { setDraft(toDraft(r)); setLink(''); setSaid(null); scrollTo({ top: 0, behavior: 'smooth' }); }, []);
+  const free = useCallback((r: Release) => !now.current.formChanged || now.current.draft.id === r.id || confirm('The form has changes that are not saved. Leave them?'), []);
+  // What was typed in the row goes along into the form.
+  const onOpen = useCallback((r: Release) => {
+    if (!free(r)) return;
+    const edit = now.current.edits[r.id];
+    setDraft(toDraft(edit ? withEdit(r, edit) : r)); undo(r.id); setLink(''); setSaid(null); scrollTo({ top: 0, behavior: 'smooth' });
+  }, [free, undo]);
+  // A single whose album is out becomes that album: the names, year, cover and links are the album's, the rest stays.
+  const toAlbum = useRef(fill);
+  useEffect(() => { toAlbum.current = fill; });
+  const onAlbum = useCallback((r: Release) => {
+    if (!r.coming || !free(r)) return;
+    const edit = now.current.edits[r.id], url = r.coming.link;
+    undo(r.id); setLink(url); scrollTo({ top: 0, behavior: 'smooth' });
+    toAlbum.current(url, { ...toDraft(edit ? withEdit(r, edit) : r), coming: undefined, looked: undefined, links: {} });
+  }, [free, undo]);
   const onRemove = useCallback(async (r: Release) => {
     if (!confirm(`Take ${r.title} out of the log?`)) return;
     try { setLog(await ask('DELETE', { id: r.id })); undo(r.id); setDraft((d) => (d.id === r.id ? blank() : d)); setSaid({ text: `Took out ${r.title}.` }); } catch (error) { setSaid({ text: words(error), bad: true }); }
   }, [undo]);
+  // Looks for the links of every release that has not been looked for. Each is kept as it is found.
+  const onFind = async () => {
+    if (finding) { stop.current = true; return; }
+    stop.current = false;
+    const todo = log.releases.filter((r) => !r.looked);
+    let late = 0;
+    try {
+      for (let i = 0; i < todo.length && !stop.current; i++) {
+        setFinding(`${i + 1} of ${todo.length}`);
+        const answer = await fetch('/api/listening-log/links', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: todo[i].id, today: today() }) });
+        if (!answer.ok) throw new Error(await answer.text());
+        const { id, links, looked }: Release = await answer.json();
+        if (!looked) late++;
+        setLog((l) => ({ ...l, releases: l.releases.map((x) => (x.id === id ? { ...x, links, looked } : x)) }));
+        setDraft((d) => (d.id === id ? { ...d, links: fillIn(d.links ?? {}, links), looked } : d));
+      }
+      if (late) setSaid({ text: `MusicBrainz was too busy to answer for ${late}. Press the button again later for those.`, bad: true });
+    } catch (error) { setSaid({ text: words(error), bad: true }); } finally { setFinding(''); }
+  };
 
   return (
-    <main className={`${home.home} ${styles.page}`}>
+    <main className={`${home.home} ${styles.page}`} onClickCapture={leaving}>
       <h1>Heard</h1>
       <nav className={home.links}>
         <Link href="/designer">Designer</Link>
@@ -121,19 +196,23 @@ export default function LogDesigner({ start, change }: { start: Log; change?: st
         {waiting > 0 && <Link href="/designer/log/rate">Rate the {waiting} waiting</Link>}
       </nav>
       <p className={styles.note}>Saved in <code>content/listening-log.json</code>. It goes live with the next push of the site. Covers stay at their source and are never copied here.</p>
-      <p className={styles.toast} role="status" data-on={said || busy ? '' : undefined} data-bad={said?.bad || undefined}>
-        {busy ? `${busy}…` : said && <>{!said.bad && '✓ '}{said.text}{said.bad && <button type="button" onClick={() => setSaid(null)}>Close</button>}</>}
-      </p>
+      {/* The one save button. It is there whenever something is not saved, and says what was done after. */}
+      <div className={styles.savebar} role="status" data-on={said || busy || dirty ? '' : undefined} data-tone={said?.bad ? 'bad' : dirty || busy ? undefined : 'good'}>
+        <span>{busy ? `${busy}…` : said ? <>{!said.bad && '✓ '}{said.text}</> : dirty && <>Not saved: {list}</>}</span>
+        {said?.bad && <button type="button" onClick={() => setSaid(null)}>Close</button>}
+        {dirty && <button type="button" onClick={undoAll} disabled={Boolean(busy)}>Undo {changes === 1 ? 'it' : 'all'}</button>}
+        {dirty && <button type="button" className={styles.save} onClick={save} disabled={Boolean(busy)}>{busy === 'Saving' ? 'Saving…' : `Save ${many(changes, 'change')}`}</button>}
+      </div>
 
-      <form className={styles.box} onSubmit={(e) => { e.preventDefault(); if (!busy && !repeat) save(); }}>
+      <form className={styles.box} onSubmit={(e) => { e.preventDefault(); save(); }}>
         <h2>{draft.id ? `Change ${draft.title}` : 'Add a release'}</h2>
         <div className={styles.form}>
           <fieldset className={styles.group}>
             <legend>Filled in from the link</legend>
             <p className={styles.hint}>Paste a link and these come by themselves. Any of them can still be typed or changed.</p>
             <div className={styles.paste}>
-              <label>Album link <input type="url" value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (link.trim() && !busy) fill(); } }} placeholder="Spotify, Apple Music or Bandcamp" /></label>
-              <button type="button" className={styles.main} onClick={fill} disabled={!link.trim() || Boolean(busy)}>Fill in from link</button>
+              <label>Album link <input type="url" value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (link.trim() && !busy) fill(link, draft); } }} placeholder="Spotify, Apple Music or Bandcamp" /></label>
+              <button type="button" className={styles.main} onClick={() => fill(link, draft)} disabled={!link.trim() || Boolean(busy)}>Fill in from link</button>
             </div>
             {repeat && <p className={styles.repeat} role="alert">{repeat.title} by {repeat.artist} is in Heard already ({repeat.rating === null ? 'not rated' : `rated ${ratingOf(repeat)}`}). <button type="button" onClick={() => onOpen(repeat)}>Open that one</button></p>}
             <div className={styles.details}>
@@ -154,8 +233,12 @@ export default function LogDesigner({ start, change }: { start: Log; change?: st
                   })}
                 </fieldset>
                 {PLACES.map((place) => (
-                  <label key={place}>{PLACE_NAME[place]} link <input type="url" value={draft.links?.[place] ?? ''} onChange={(e) => set({ links: { ...draft.links, [place]: e.target.value } })} /></label>
+                  <div key={place} className={styles.place}>
+                    <label>{PLACE_NAME[place]} link <input type="url" value={draft.links?.[place] ?? ''} placeholder={seeking ? 'Looking…' : ''} onChange={(e) => set({ links: { ...draft.links, [place]: e.target.value } })} /></label>
+                    {draft.title && missing({ links: draft.links ?? {} }).includes(place) && <a href={searchAt(place, draft)} target="_blank" rel="noreferrer">Search there</a>}
+                  </div>
                 ))}
+                {draft.title && draft.artist && missing({ links: draft.links ?? {} }).length > 0 && <button type="button" className={styles.seek} disabled={seeking} onClick={() => seek(draft)}>{seeking ? 'Looking for the other links…' : 'Find the other links'}</button>}
               </div>
             </div>
           </fieldset>
@@ -169,16 +252,14 @@ export default function LogDesigner({ start, change }: { start: Log; change?: st
             <label>{draft.rating.trim() ? 'Rated on' : 'Added on'} <input type="date" value={draft.rated} onChange={(e) => set({ rated: e.target.value })} /></label>
             <label>Tags, with commas <input value={draft.tags} onChange={(e) => set({ tags: e.target.value })} /></label>
             <label className={styles.grow}>Thoughts <textarea rows={5} value={draft.thoughts} onChange={(e) => set({ thoughts: e.target.value })} /></label>
-            <div className={styles.bar}>
-              <button type="submit" className={styles.main} disabled={Boolean(busy) || Boolean(repeat)}>{busy === 'Saving' ? 'Saving…' : draft.id ? 'Save changes' : 'Save release'}</button>
-              <button type="button" onClick={() => { clear(); setSaid(null); }}>{draft.id ? 'Leave as it was' : 'Clear'}</button>
-            </div>
+            {draft.check && <p className={styles.flag}>⚑ {draft.check}. <button type="button" onClick={() => set({ check: undefined })}>It is right</button></p>}
+            {(formChanged || draft.id) && <div className={styles.bar}><button type="button" onClick={() => { clear(); setSaid(null); }}>{draft.id ? 'Leave as it was' : 'Clear the form'}</button></div>}
           </fieldset>
         </div>
       </form>
 
-      <TopLists log={log} busy={Boolean(busy)} keep={(tops, done) => send('PUT', { tops }, done)} />
-      <ReleaseList releases={log.releases} edits={edits} states={states} onSaveAll={saveAll} onEdit={onEdit} onSave={onSave} onUndo={undo} onOpen={onOpen} onRemove={onRemove} />
+      <TopLists log={tops ? { ...log, tops } : log} keep={setTops} />
+      <ReleaseList releases={log.releases} edits={edits} states={states} open={draft.id} finding={finding} onFind={onFind} onEdit={onEdit} onUndo={undo} onOpen={onOpen} onAlbum={onAlbum} onRemove={onRemove} />
     </main>
   );
 }

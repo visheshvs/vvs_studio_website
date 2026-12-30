@@ -19,5 +19,7 @@ test('only a real change waits to be saved', () => {
   assert.equal(edited(rated, undefined, { rating: '8' }, 'x'), null);
   assert.equal(edited(rated, undefined, { heart: true }, 'x')!.heart, true);
   assert.equal(edited(rated, undefined, { tags: 'late night,' }, 'x')!.tags, 'late night,'); // still being typed
-  assert.deepEqual(withEdit(rated, { ...editOf(rated), tags: 'late night, , rain ', rating: '' }), { ...rated, rating: null, heart: false, tags: ['late night', 'rain'], thoughts: '' });
+  assert.deepEqual(withEdit(rated, { ...editOf(rated), tags: 'late night, , rain ', rating: '' }), { ...rated, rating: null, heart: false, tags: ['late night', 'rain'], thoughts: '', check: '', coming: undefined });
+  // A flag is taken off like any other change.
+  assert.equal(edited({ ...rated, check: 'Check it' }, undefined, { check: '' }, 'x')!.check, '');
 });

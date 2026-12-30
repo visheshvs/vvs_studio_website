@@ -2,7 +2,8 @@
 // out, asked of Apple's public catalogue, and a cover from Spotify for what Apple does not know.
 // Apple's search leaves out recent releases, so an artist is found by name and then asked for
 // everything they have out. Apple allows about twenty questions a minute, so they are spaced out.
-import { bySong, flat, fromColl, fromPlaylist, holder, kindOfColl, mightHold, named, regularOf, type Asked, type Coll, type Group, type Piece, type Track } from './playlistImport.ts';
+import { spotifyAlbum } from './findLinksStore.ts';
+import { bySong, comingOf, flat, fromColl, fromPlaylist, holder, isOut, kindOfColl, mightHold, named, regularOf, type Asked, type Coll, type Group, type Piece, type Track } from './playlistImport.ts';
 
 const GAP = 3100;
 let next = 0;
@@ -37,15 +38,17 @@ function checked(input: unknown): Asked {
 // Every release behind one artist's songs in the playlist.
 export async function matchArtist(input: unknown): Promise<Piece[]> {
   const { artist, groups } = checked(input);
+  const unknown = async (g: Group) => { const id = g.songs[0].id; return fromPlaylist(g, ...await Promise.all([spotifyCover(id), spotifyAlbum(id).catch(() => null)])); };
   // A name with no letters or numbers in it cannot be asked of Apple: the playlist's own words are kept.
-  if (!flat(artist)) return Promise.all(groups.map(async (g) => fromPlaylist(g, await spotifyCover(g.songs[0].id))));
+  if (!flat(artist)) return Promise.all(groups.map(unknown));
+  const today = new Date().toISOString().slice(0, 10);
   type Artist = { artistId: number; artistName: string };
   // Several artists can share a name: the first whose releases include one that the playlist names.
   const ids = (await apple<Artist>(`search?media=music&entity=musicArtist&limit=8&term=${encodeURIComponent(artist)}`)).filter((a) => flat(a.artistName) === flat(artist)).map((a) => a.artistId).slice(0, 3);
   let colls: Coll[] = [], picks: (Coll | null)[] = groups.map(() => null);
   for (const id of ids) {
     const out = (await apple<Coll & { wrapperType?: string }>(`lookup?id=${id}&entity=album&limit=200`)).filter((r) => r.wrapperType === 'collection' && r.collectionName);
-    const found = groups.map((g) => named(g, out));
+    const found = groups.map((g) => named(g, out.filter((c) => isOut(c, today))));
     if (!colls.length || found.some(Boolean)) { colls = out; picks = found; }
     if (found.some(Boolean)) break;
   }
@@ -54,11 +57,12 @@ export async function matchArtist(input: unknown): Promise<Piece[]> {
   const ask = [...new Set(open.flatMap((wide) => wide.slice(0, 4)).concat(open.flat()).map((c) => c.collectionId))].slice(0, 8);
   const tracks = ask.length ? (await apple<Track & { wrapperType?: string }>(`lookup?id=${ask.join(',')}&entity=song&limit=200`)).filter((r) => r.wrapperType === 'track' && r.trackName) : [];
   return Promise.all(groups.map(async (g: Group, i) => {
-    const pick = picks[i], held = holder(g, open[i].filter((c) => ask.includes(c.collectionId)), tracks);
-    const taken = held ?? pick ?? bySong(g, colls);
-    if (!taken) return fromPlaylist(g, await spotifyCover(g.songs[0].id));
-    const regular = regularOf(taken, colls);
-    const notes = [held && pick && 'A single, filed under its album or EP', held && !pick && 'Found by its song', regular !== taken && 'The regular edition was taken'].filter(Boolean).join('. ');
-    return fromColl(regular, g, notes || undefined);
+    const pick = picks[i], wide = open[i].filter((c) => ask.includes(c.collectionId));
+    const held = holder(g, wide.filter((c) => isOut(c, today)), tracks), later = held ? null : holder(g, wide.filter((c) => !isOut(c, today)), tracks);
+    const taken = held ?? pick ?? bySong(g, colls.filter((c) => isOut(c, today)));
+    if (!taken) return { ...await unknown(g), ...(later ? { coming: comingOf(later) } : {}) };
+    const regular = regularOf(taken, colls.filter((c) => isOut(c, today)));
+    const notes = [held && pick && 'A single, filed under its album or EP', held && !pick && 'Found by its song', regular !== taken && 'The regular edition was taken', later && `Its album, ${comingOf(later).title}, comes out on ${comingOf(later).date}`].filter(Boolean).join('. ');
+    return { ...fromColl(regular, g, notes || undefined), ...(later ? { coming: comingOf(later) } : {}) };
   }));
 }
