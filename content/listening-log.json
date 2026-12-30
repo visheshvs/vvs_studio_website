@@ -7,9 +7,14 @@
       "kind": "album",
       "year": 2026,
       "genres": [
-        "Rock"
+        "Rock",
+        "Indie"
+      ],
+      "tags": [
+        "Emo"
       ],
       "rating": null,
+      "heart": true,
       "rated": "2026-12-29",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4a/22/43/4a2243c3-1204-e9a2-7789-df5864ebebd0/823375373841_Cover.jpg/600x600bb.jpg",
       "colors": [
@@ -222,10 +227,14 @@
       "year": 2026,
       "genres": [
         "House",
-        "Jazz"
+        "Jazz",
+        "Electronic",
+        "Techno"
       ],
-      "rating": null,
-      "rated": "2026-12-19",
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "Shazam'd one of the track at a No Bias show in Oakland. Great show and great Album by this duo!",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a9/74/d5/a974d5e2-d288-d8cc-8d19-1cc226cc4f00/4486.jpg/600x600bb.jpg",
       "colors": [
         "#403944",
@@ -246,10 +255,12 @@
       "year": 2026,
       "genres": [
         "House",
-        "Electronic"
+        "Electronic",
+        "Techno"
       ],
-      "rating": null,
-      "rated": "2026-12-18",
+      "rating": 8.5,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ff/50/3d/ff503d8b-e982-c2a7-4ef0-d347d86fc84d/5054429206265.png/600x600bb.jpg",
       "colors": [
         "#346a4f",
@@ -272,6 +283,7 @@
         "Electronic"
       ],
       "rating": null,
+      "heart": true,
       "rated": "2026-12-17",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/87/b3/85/87b38597-7032-1783-bcd6-7e77af31df9a/5054429208382.png/600x600bb.jpg",
       "colors": [
@@ -318,8 +330,10 @@
         "Electronic",
         "R&B and Soul"
       ],
-      "rating": null,
-      "rated": "2026-12-17",
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "So many bangers! Loved them live at Portola as well.",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/6a/cd/25/6acd2504-b1ef-8988-8fe0-240a5a25e0bc/191404166871.png/600x600bb.jpg",
       "colors": [
         "#3a3626",
@@ -467,6 +481,7 @@
         "Electronic"
       ],
       "rating": null,
+      "heart": true,
       "rated": "2026-12-07",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/71/e1/de/71e1de47-f3db-1d0c-ed44-03997ba16ee6/885288075922.jpg/600x600bb.jpg",
       "colors": [
@@ -537,8 +552,9 @@
         "Alt",
         "R&B and Soul"
       ],
-      "rating": null,
-      "rated": "2026-11-13",
+      "rating": 9.4,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/33/26/5a/33265a39-a36e-9455-716c-0e63a9173b29/075679570758.jpg/600x600bb.jpg",
       "colors": [
         "#5c4c47",
@@ -560,8 +576,13 @@
         "Indie",
         "Rock"
       ],
-      "rating": null,
-      "rated": "2026-11-12",
+      "tags": [
+        "Punk",
+        "Alt"
+      ],
+      "rating": 8.5,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/8c/dd/cc/8cddcc79-f688-f2c3-8bae-0f4d839a4b0a/887828057160.png/600x600bb.jpg",
       "colors": [
         "#6a7769",
@@ -605,8 +626,10 @@
       "genres": [
         "Pop"
       ],
-      "rating": null,
-      "rated": "2026-10-27",
+      "rating": 9.5,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "Excited to see her in 2027!",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ce/e7/69/cee7695d-0ef9-3d6d-f389-ecd6bd1a7d9e/823375417651_Cover.jpg/600x600bb.jpg",
       "colors": [
         "#767e8b",
@@ -697,8 +720,9 @@
       "genres": [
         "Folk"
       ],
-      "rating": null,
-      "rated": "2026-10-22",
+      "rating": 8.5,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b7/2f/a5/b72fa53c-1261-7a3d-075c-9fd5c2937e6e/126752.jpg/600x600bb.jpg",
       "colors": [
         "#8c8d85",
@@ -767,8 +791,8 @@
         "Ambient",
         "Experimental"
       ],
-      "rating": null,
-      "rated": "2026-10-22",
+      "rating": 8,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/09/d7/e6/09d7e6e4-8c18-00b2-bba4-7421dc28d87c/881453464300_cover.jpg/600x600bb.jpg",
       "colors": [
         "#638dbf",
@@ -790,8 +814,10 @@
         "Hip-hop",
         "Pop"
       ],
-      "rating": null,
-      "rated": "2026-10-21",
+      "rating": 9.3,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "Probably my traditional pop hip hop album for me. Full of earworms. Didnt like it forever, then I just liked it E85 after seeing the PopCast summer bop branckets. But then at some point i heard the rest of it, and I think it was Secondhand (featuring Rema) that made it a on repeat album for me.",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e8/e5/c6/e8e5c690-a958-622e-eb62-0dce6059300e/075679599360.jpg/600x600bb.jpg",
       "colors": [
         "#1a1817",
@@ -1174,8 +1200,9 @@
       "genres": [
         "Pop"
       ],
-      "rating": null,
-      "rated": "2026-09-30",
+      "rating": 9.6,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/34/e9/68/34e9680c-152b-9fc6-07e7-8f253e76d8f2/810090098852_Cover.jpg/600x600bb.jpg",
       "colors": [
         "#c2c4be",
@@ -1199,8 +1226,9 @@
         "Rock",
         "Electronic"
       ],
-      "rating": null,
-      "rated": "2026-09-29",
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/51/39/7a/51397ad5-74d6-f7a7-3500-049082840907/075679560636.jpg/600x600bb.jpg",
       "colors": [
         "#eae5dc",
@@ -1221,8 +1249,9 @@
       "genres": [
         "Indie"
       ],
-      "rating": null,
-      "rated": "2026-09-29",
+      "rating": 9.4,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/18/35/38/18353889-575d-896a-59a3-2f65e6871c2a/65123.jpg/600x600bb.jpg",
       "colors": [
         "#969188",
@@ -1244,8 +1273,9 @@
       "genres": [
         "Pop"
       ],
-      "rating": null,
-      "rated": "2026-09-28",
+      "rating": 9.3,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/5d/77/7b/5d777b87-e796-0b3e-cef6-d37d993dd8fe/26UMGIM82371.rgb.jpg/600x600bb.jpg",
       "colors": [
         "#b88d93",
@@ -1267,6 +1297,7 @@
         "House"
       ],
       "rating": null,
+      "heart": true,
       "rated": "2026-09-26",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/d6/f5/2a/d6f52a82-e384-1508-5684-8ea1a1258bbc/5054429213171.png/600x600bb.jpg",
       "colors": [
@@ -1319,6 +1350,7 @@
         "Indie"
       ],
       "rating": null,
+      "heart": true,
       "rated": "2026-09-23",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a2/6a/9b/a26a9bb4-a62b-fe97-da99-57b4106dc927/810129961430.jpg/600x600bb.jpg",
       "colors": [
@@ -1491,8 +1523,9 @@
         "Alt",
         "Country"
       ],
-      "rating": null,
-      "rated": "2026-09-16",
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/1d/82/e8/1d82e855-19cf-e869-ae05-a79b6c95989e/075679576415.jpg/600x600bb.jpg",
       "colors": [
         "#403d32",
@@ -1590,8 +1623,9 @@
         "Ambient",
         "Jazz"
       ],
-      "rating": null,
-      "rated": "2026-09-13",
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f0/19/66/f0196653-9a49-62b4-c169-6ddd56be3fe8/cover.jpg/600x600bb.jpg",
       "colors": [
         "#9e9990",
@@ -1750,8 +1784,9 @@
       "genres": [
         "Alt"
       ],
-      "rating": null,
-      "rated": "2026-09-04",
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6e/50/d0/6e50d0ad-facf-062e-5464-3fe050bd8333/68132.jpg/600x600bb.jpg",
       "colors": [
         "#4e525e",
@@ -1917,8 +1952,9 @@
       "genres": [
         "Alt"
       ],
-      "rating": null,
-      "rated": "2026-08-15",
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/aa/9e/a6/aa9ea64a-bbf2-470e-b447-fa407b4645fa/66852.jpg/600x600bb.jpg",
       "colors": [
         "#081718",
@@ -1963,8 +1999,9 @@
         "Pop",
         "Alt"
       ],
-      "rating": null,
-      "rated": "2026-08-07",
+      "rating": 9.2,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a8/d7/d7/a8d7d74e-5949-3069-c8c6-580248124d7e/823375003397_Cover.jpg/600x600bb.jpg",
       "colors": [
         "#181815",
@@ -1986,8 +2023,9 @@
         "Pop",
         "Alt"
       ],
-      "rating": null,
-      "rated": "2026-08-05",
+      "rating": 8.9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/62/de/0b/62de0b2c-db28-dce0-d4bc-3fb2c00881a3/5056818807749.png/600x600bb.jpg",
       "colors": [
         "#29201c",
@@ -2033,8 +2071,9 @@
         "Alt",
         "R&B and Soul"
       ],
-      "rating": null,
-      "rated": "2026-08-02",
+      "rating": 9.3,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/7a/a8/9e/7aa89e2c-ebb2-f4c4-fc20-42b17b465601/5056818808807.png/600x600bb.jpg",
       "colors": [
         "#4c656b",
@@ -2056,8 +2095,9 @@
       "genres": [
         "Hip-hop"
       ],
-      "rating": null,
-      "rated": "2026-07-30",
+      "rating": 8.9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/35/b9/06/35b90629-a873-14f8-4789-ffc324960038/26UMGIM63614.rgb.jpg/600x600bb.jpg",
       "colors": [
         "#161414",
@@ -2150,8 +2190,9 @@
       "genres": [
         "Country"
       ],
-      "rating": null,
-      "rated": "2026-07-29",
+      "rating": 9.1,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a1/ba/64/a1ba6484-f462-1b88-ddff-d4c014d5f265/196874018361.jpg/600x600bb.jpg",
       "colors": [
         "#614f3d",
@@ -2172,8 +2213,9 @@
       "genres": [
         "Pop"
       ],
-      "rating": null,
-      "rated": "2026-07-18",
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/50/05/10/5005106d-bb8a-32db-1172-f18405cf4a46/820200038890.jpg/600x600bb.jpg",
       "colors": [
         "#575450",
@@ -2195,8 +2237,9 @@
       "genres": [
         "Pop"
       ],
-      "rating": null,
-      "rated": "2026-07-18",
+      "rating": 9.2,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/6d/65/63/6d6563ef-6376-65fe-f1a4-2453c05dfd24/663918834473.jpg/600x600bb.jpg",
       "colors": [
         "#84837f",
@@ -2218,8 +2261,9 @@
         "Electronic",
         "Indie"
       ],
-      "rating": null,
-      "rated": "2026-07-13",
+      "rating": 8.9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/03/fa/bc/03fabce9-637b-0aeb-1233-ae8c88014688/5060644137963.png/600x600bb.jpg",
       "colors": [
         "#3d3c39",
@@ -2266,8 +2310,9 @@
       "genres": [
         "Electronic"
       ],
-      "rating": null,
-      "rated": "2026-07-11",
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0202c4e76b6017ba6091d58e11",
       "colors": [
         "#7f8181",
@@ -2288,8 +2333,9 @@
       "genres": [
         "Rock"
       ],
-      "rating": null,
-      "rated": "2026-07-10",
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/71/87/d6/7187d61d-eb20-1776-bc07-796c24d16b78/5061017258988.jpg/600x600bb.jpg",
       "colors": [
         "#646770",
@@ -2310,8 +2356,9 @@
       "genres": [
         "Rock"
       ],
-      "rating": null,
-      "rated": "2026-07-07",
+      "rating": 8.9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/08/15/a0/0815a066-82e2-0d75-9dfe-e76ee5ad3830/26UMGIM23069.rgb.jpg/600x600bb.jpg",
       "colors": [
         "#443e2e",
@@ -2456,8 +2503,9 @@
       "genres": [
         "Electronic"
       ],
-      "rating": null,
-      "rated": "2026-06-19",
+      "rating": 9,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ff/5c/6b/ff5c6b63-aef8-8691-2feb-e2fceb084952/3839.jpg/600x600bb.jpg",
       "colors": [
         "#78665e",
@@ -2504,6 +2552,7 @@
       ],
       "rating": null,
       "rated": "2026-06-18",
+      "thoughts": "One of the albums I still need to listen again to give a proper rating.",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/1c/b2/46/1cb246db-afae-a599-d377-44a7ea7267fa/196874346976.jpg/600x600bb.jpg",
       "colors": [
         "#5d4f5c",
@@ -2525,8 +2574,8 @@
         "Indie",
         "Jazz"
       ],
-      "rating": null,
-      "rated": "2026-06-17",
+      "rating": 8.2,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/60/01/10/6001100b-bde4-9a28-1bc1-9706498cdc76/5016958110413.png/600x600bb.jpg",
       "colors": [
         "#3e352e",
@@ -2776,8 +2825,9 @@
         "Electronic",
         "Indie"
       ],
-      "rating": null,
-      "rated": "2026-06-08",
+      "rating": 9.2,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/2d/87/d5/2d87d5a5-dc66-bce1-19b4-05e12a524095/823375164661_Cover.jpg/600x600bb.jpg",
       "colors": [
         "#846860",
@@ -2887,8 +2937,9 @@
       "genres": [
         "Pop"
       ],
-      "rating": null,
-      "rated": "2026-06-03",
+      "rating": 9.5,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e7/41/d8/e741d8f3-f8db-d401-5d93-fdfd69d8f17e/196873835891.jpg/600x600bb.jpg",
       "colors": [
         "#557181",
@@ -2953,10 +3004,13 @@
       "kind": "album",
       "year": 2026,
       "genres": [
-        "Alt"
+        "Alt",
+        "Country",
+        "Folk"
       ],
-      "rating": null,
-      "rated": "2026-05-16",
+      "rating": 9.1,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/d9/ed/a5/d9eda5bd-06a0-af77-9f9e-74bda5ee061d/61710.jpg/600x600bb.jpg",
       "colors": [
         "#6b5332",
@@ -3004,6 +3058,7 @@
         "Folk"
       ],
       "rating": null,
+      "heart": true,
       "rated": "2026-05-13",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/71/87/11/7187119a-dca7-bc82-6bd8-e369a982bad0/191400087378.png/600x600bb.jpg",
       "colors": [
@@ -3051,6 +3106,7 @@
         "Indie"
       ],
       "rating": null,
+      "heart": true,
       "rated": "2026-04-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/1a/be/c4/1abec466-45aa-9e41-62e9-4b9ead9af44f/61214.jpg/600x600bb.jpg",
       "colors": [
@@ -3213,8 +3269,10 @@
         "Funk",
         "Electronic"
       ],
-      "rating": null,
-      "rated": "2026-04-13",
+      "rating": 9.2,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "This year, whenever I was at a party and I didn't know what to play - something  thats good for a mature and newbie listener - I played bunch of tracks from this album. Core memory of playing this on a tiny island on the Russian River on a mini rave we had floating down the river.",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/49/9f/14/499f1431-c535-c9d1-4fae-5583be7c38d3/cover.jpg/600x600bb.jpg",
       "colors": [
         "#947571",
@@ -3312,10 +3370,13 @@
       "kind": "album",
       "year": 2026,
       "genres": [
-        "Pop"
+        "Pop",
+        "Indie",
+        "Experimental"
       ],
-      "rating": null,
-      "rated": "2026-04-12",
+      "rating": 9.1,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/61/e5/58/61e5582e-ba82-8133-3204-8c6aeb0b0aa6/117957.jpg/600x600bb.jpg",
       "colors": [
         "#30313e",
@@ -3338,8 +3399,10 @@
         "Alt",
         "Country"
       ],
-      "rating": null,
-      "rated": "2026-04-10",
+      "rating": 9.1,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "Mantis is still an earworm for me and the live show was such a performance. Courtney smashed it like a rock start for 2.5-3 hours straight!",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/b9/64/30/b9643013-9966-3584-f606-893462ec614e/810090098302_Cover.jpg/600x600bb.jpg",
       "colors": [
         "#a19e9d",
@@ -3462,8 +3525,10 @@
         "Pop",
         "Electronic"
       ],
-      "rating": null,
-      "rated": "2026-04-03",
+      "rating": 9.6,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "So moved - emotionally and physically! Privilege to see her live with such a banger album drop!",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/41/3d/16/413d16f4-c9a1-9c4b-11c2-cae616a49f9d/889030046772.png/600x600bb.jpg",
       "colors": [
         "#7c6e65",
@@ -3580,8 +3645,9 @@
         "Alt",
         "Country"
       ],
-      "rating": null,
-      "rated": "2026-03-18",
+      "rating": 9.1,
+      "heart": true,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/1d/8e/7a/1d8e7ab4-364a-b86d-0c23-c920c25ee502/781484096429.png/600x600bb.jpg",
       "colors": [
         "#292d32",
@@ -3701,10 +3767,18 @@
       "kind": "album",
       "year": 2026,
       "genres": [
-        "Hip-hop"
+        "Alt",
+        "Electronic",
+        "R&B and Soul"
       ],
-      "rating": null,
-      "rated": "2026-03-15",
+      "tags": [
+        "Art Pop",
+        "Alternative R&B"
+      ],
+      "rating": 9.5,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "This was on repeat for months. I love music that combine genres I love and this combines all of them. I also love albums that time well with the emotions I am going through. I gurss this album was a grfeat one and and more importantly greatly timed for me. Loved his show live at the Berkeley Greek and i think I have already said more about it in a Substack post https://visheshvsingh.substack.com/p/trying-times",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f2/44/f7/f244f787-d498-d60d-4a32-3ad34c1f43d6/00198704897474_Cover.jpg/600x600bb.jpg",
       "colors": [
         "#403d35",
@@ -3755,10 +3829,14 @@
       "year": 2026,
       "genres": [
         "Experimental",
-        "Hip-hop"
+        "Hip-hop",
+        "R&B and Soul"
       ],
-      "rating": null,
-      "rated": "2026-03-09",
+      "tags": [
+        "Neo Soul"
+      ],
+      "rating": 8.5,
+      "rated": "2026-12-30",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/12/a2/de/12a2de31-d0fd-8530-95d5-09c2c73b6a5b/3663729419644_cover.jpg/600x600bb.jpg",
       "colors": [
         "#664b55",
@@ -3919,8 +3997,10 @@
       "genres": [
         "Alt"
       ],
-      "rating": null,
-      "rated": "2026-03-01",
+      "rating": 9.4,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "Loving Mitski's return. This was on loop for a month or two upon release. Some of it has to be due to the lyrics and the emotions shared through shared life experiences in the recent past. I am sad that she did not do a proper tour for this album.",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/49/55/e4/4955e4d7-f47b-cc11-d8bc-12755a6427a3/61012.jpg/600x600bb.jpg",
       "colors": [
         "#948b74",
@@ -3966,8 +4046,10 @@
         "Hip-hop",
         "Funk"
       ],
-      "rating": null,
-      "rated": "2026-02-20",
+      "rating": 9.2,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "Took a few listens but couldn't stop repeating the album after a few. I still don't think its as good as The Melodic Blue, but still pretty great.",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/86/97/c7/8697c7d8-2565-118e-b461-bfcc22193cfe/196874126554.jpg/600x600bb.jpg",
       "colors": [
         "#7f675a",
@@ -4014,8 +4096,10 @@
         "Electronic",
         "Experimental"
       ],
-      "rating": null,
-      "rated": "2026-02-06",
+      "rating": 9.4,
+      "heart": true,
+      "rated": "2026-12-30",
+      "thoughts": "One of my earliest proclaimed favourite albums of the year, back in January. Love that it got great reviews everywhere, but I was sad that I could not go to the gig for which i had tickets, and doubly so because the demand was so low that I sold them for $5.",
       "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/07/8f/21/078f2133-1c3c-aeed-a08f-74f535d7e3e4/193436454834_MGGGCoverIRL.jpg/600x600bb.jpg",
       "colors": [
         "#212321",
