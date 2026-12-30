@@ -14,10 +14,13 @@ export default function MusicContent({ posts, page }: { posts: MusicPostMetadata
   const sets = posts.filter((p) => p.slug === 'dj-sets'), writings = posts.filter((p) => p.slug !== 'dj-sets');
   return (
     <Sheet tint="music" title="Music" line={musicLine} page={page}>
-      <div className={`${styles.group} ${styles.cards} ${styles.pairs}`}>
-        <MusicCard entry={{ slug: 'now-playing', title: 'Now Playing', excerpt: 'What is on the turntable in the studio.' }} />
-        {sets.map((entry) => <MusicCard key={entry.slug} entry={entry} />)}
-      </div>
+      <section className={styles.group}>
+        <h2 className={styles.groupName}>Listen</h2>
+        <div className={`${styles.cards} ${styles.pairs}`}>
+          <MusicCard entry={{ slug: 'now-playing', title: 'Now Playing', excerpt: 'What is on the turntable in the studio.' }} />
+          {sets.map((entry) => <MusicCard key={entry.slug} entry={entry} />)}
+        </div>
+      </section>
       <section className={styles.group}>
         <h2 className={styles.groupName}>Projects</h2>
         <div className={`${styles.cards} ${styles.pairs}`}>
@@ -28,7 +31,7 @@ export default function MusicContent({ posts, page }: { posts: MusicPostMetadata
       {writings.length > 0 && (
         <section className={styles.group}>
           <h2 className={styles.groupName}>Lists and writings</h2>
-          <div className={styles.cards}>{writings.map((entry) => <MusicCard key={entry.slug} entry={entry} under />)}</div>
+          <div className={styles.cards}>{writings.map((entry) => <MusicCard key={entry.slug} entry={entry} />)}</div>
         </section>
       )}
     </Sheet>

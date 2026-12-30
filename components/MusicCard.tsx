@@ -3,12 +3,10 @@ import Link from 'next/link';
 import type { MusicPostMetadata } from '@/types/music';
 import styles from './pages/pages.module.css';
 
-// (`under` a group's own heading, its name is one level lower.)
-export default function MusicCard({ entry, under }: { entry: MusicPostMetadata; under?: boolean }) {
-  const Name = under ? 'h3' : 'h2';
+export default function MusicCard({ entry }: { entry: MusicPostMetadata }) {
   return (
     <div className={styles.card}>
-      {entry.title && <Name><Link href={`/music/${entry.slug}`}>{entry.title}</Link></Name>}
+      {entry.title && <h3><Link href={`/music/${entry.slug}`}>{entry.title}</Link></h3>}
       {entry.excerpt && <p>{entry.excerpt}</p>}
       {entry.links && entry.links.length > 0 && (
         <div className={styles.outs}>

@@ -24,6 +24,7 @@ export const nexportify: Project = {
 
 export const heard: Project = {
   title: 'Heard',
+  image: '/images/previews/heard.jpg',
   years: '2026 to now',
   description: 'My listening log, somewhere between a journal entry and a Letterboxd for music. I couldn\u2019t find an app like that, so I made one. I paste a link or bring in a whole playlist, and it adds the cover, the artists, the year, the genres and the links to listen to each album, EP and single. I add a rating, a heart and my thoughts, and at the end of the year it helps me make my list of top albums and singles. You can browse it as a row of covers, as covers in depth or as a list.',
   liveUrl: '/heard',
