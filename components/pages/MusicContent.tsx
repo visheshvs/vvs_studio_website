@@ -2,6 +2,7 @@
 // room opens the same at the shelf under the turntable.
 import MusicCard from '@/components/MusicCard';
 import ProjectCard from '@/components/ProjectCard';
+import log from '@/content/listening-log.json';
 import { nexportify } from '@/lib/projects';
 import type { MusicPostMetadata } from '@/types/music';
 import Sheet from './Sheet';
@@ -19,6 +20,8 @@ export default function MusicContent({ posts: allPosts, page }: { posts: MusicPo
           {/* The first post (lowest `order`, DJ Sets) leads, then the turntable and Nexportify */}
           <MusicCard entry={allPosts[0]} />
           <MusicCard entry={{ slug: 'now-playing', title: 'Now Playing', excerpt: 'What is on the turntable in the studio.' }} />
+          {/* The Listening Log joins them once there is something in it */}
+          {log.releases.length > 0 && <MusicCard newTab entry={{ slug: 'log', title: 'Listening Log', excerpt: 'Music I have listened to and rated.' }} />}
           <ProjectCard project={nexportify} />
           {allPosts.slice(1).map((entry) => <MusicCard key={entry.slug} entry={entry} />)}
         </div>

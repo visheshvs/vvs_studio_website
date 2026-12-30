@@ -3,10 +3,11 @@ import Link from 'next/link';
 import type { MusicPostMetadata } from '@/types/music';
 import styles from './pages/pages.module.css';
 
-export default function MusicCard({ entry }: { entry: MusicPostMetadata }) {
+// (`newTab` is for a page that stands by itself, such as the Listening Log.)
+export default function MusicCard({ entry, newTab }: { entry: MusicPostMetadata; newTab?: boolean }) {
   return (
     <div className={styles.card}>
-      {entry.title && <h2><Link href={`/music/${entry.slug}`}>{entry.title}</Link></h2>}
+      {entry.title && <h2><Link href={`/music/${entry.slug}`} {...(newTab ? { target: '_blank', title: 'Opens in a new tab' } : {})}>{entry.title}</Link></h2>}
       {entry.excerpt && <p>{entry.excerpt}</p>}
       {entry.links && entry.links.length > 0 && (
         <div className={styles.outs}>
