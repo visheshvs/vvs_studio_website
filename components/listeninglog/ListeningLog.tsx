@@ -208,7 +208,7 @@ export default function ListeningLog({ log, sample }: { log: Log; sample?: boole
     <div className={styles.app} data-view={view}>
       <div className={styles.room} aria-hidden="true"><i /><i /></div>
       <header className={styles.head}>
-        <Link href="/" className={styles.backLink} aria-label="Studia Medio, home"><Logo size={22} /><span>Studia Medio</span></Link>
+        <Link href="/" className={styles.backLink} aria-label="Studia Medio, home"><Logo /><span>Studia Medio</span></Link>
         <div className={styles.mark}><h1>Heard</h1><p>by Studia Medio</p></div>
         {log.releases.length > 0 && <Settings wide={wide} view={chosen} setView={choose} order={order} setOrder={setOrder} choice={choice} setChoice={setChoice} top={top} setTop={setTop} log={log}
           playing={playing} onPlay={view !== 'list' && shown.length > 1 ? () => setPlaying(!playing) : undefined} />}
