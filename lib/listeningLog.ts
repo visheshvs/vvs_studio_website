@@ -36,8 +36,15 @@ export type Release = {
 };
 export type Coming = { title: string; date: string; link: string };
 // A year's lists are made by hand: which releases, in which order, and how many.
-export type Top = { albums: string[]; singles: string[] };
-export type Which = keyof Top;
+// `published` names the ones visitors see; a list that is not in it is kept, and shown in the Designer only.
+export type Which = 'albums' | 'singles';
+export type Top = Record<Which, string[]> & { published?: Which[] };
+const WHICH: Which[] = ['albums', 'singles'];
+// (An empty list is never published.)
+const topWith = (albums: string[], singles: string[], published: unknown): Top => {
+  const top: Top = { albums, singles }, out = WHICH.filter((w) => Array.isArray(published) && published.includes(w) && top[w].length);
+  return out.length ? { ...top, published: out } : top;
+};
 // (A compilation goes with the albums.)
 export const WHICH_NAME: Record<Which, string> = { albums: 'albums and EPs', singles: 'singles' };
 export const topName = (year: number, which: Which) => `My Top ${WHICH_NAME[which]} of ${year}`;
@@ -108,14 +115,17 @@ export function clean(input: Partial<Release>, taken: string[]): Release {
 // Why a release needs a look, or null: something could not be found out, or its album has come out since.
 export const toCheck = (r: Pick<Release, 'check' | 'coming'>, today: string) =>
   r.check ?? (r.coming && r.coming.date <= today ? `Its album, ${r.coming.title}, is out now` : null);
-export const forVisitors = (log: Log): Log => ({ ...log, releases: log.releases.map((r) => { const { check, coming, looked, ...rest } = r; void check; void coming; void looked; return rest; }) });
+export const forVisitors = (log: Log): Log => ({
+  tops: Object.fromEntries(Object.entries(log.tops).filter(([, t]) => t.published?.length).map(([year, t]) => [year, { albums: t.published!.includes('albums') ? t.albums : [], singles: t.published!.includes('singles') ? t.singles : [] }])),
+  releases: log.releases.map((r) => { const { check, coming, looked, ...rest } = r; void check; void coming; void looked; return rest; }),
+});
 
 export function withRelease(log: Log, release: Release): Log {
   const there = log.releases.some((r) => r.id === release.id);
   return { ...log, releases: there ? log.releases.map((r) => (r.id === release.id ? release : r)) : [release, ...log.releases] };
 }
 export function withoutRelease(log: Log, id: string): Log {
-  const tops = Object.fromEntries(Object.entries(log.tops).map(([year, t]) => [year, { albums: t.albums.filter((x) => x !== id), singles: t.singles.filter((x) => x !== id) }]));
+  const tops = Object.fromEntries(Object.entries(log.tops).map(([year, t]) => [year, topWith(t.albums.filter((x) => x !== id), t.singles.filter((x) => x !== id), t.published)]));
   return { releases: log.releases.filter((r) => r.id !== id), tops };
 }
 
@@ -156,14 +166,14 @@ export const topOf = (log: Log, year: number | string, which: Which) =>
   (log.tops[String(year)]?.[which] ?? []).flatMap((id) => log.releases.find((r) => r.id === id) ?? []);
 // The lists that have something in them, newest year first: what a visitor can choose.
 export const topsOf = (log: Log) => Object.keys(log.tops).sort((a, b) => Number(b) - Number(a))
-  .flatMap((year) => (['albums', 'singles'] as Which[]).filter((w) => topOf(log, year, w).length).map((which) => ({ year: Number(year), which })));
+  .flatMap((year) => WHICH.filter((w) => topOf(log, year, w).length).map((which) => ({ year: Number(year), which })));
 export function cleanTops(input: unknown, releases: Release[]): Log['tops'] {
   const ids = new Set(releases.map((r) => r.id)), tops: Log['tops'] = {};
   const list = (x: unknown) => [...new Set(Array.isArray(x) ? x.map(String).filter((id) => ids.has(id)) : [])];
   for (const [year, top] of Object.entries((input ?? {}) as Record<string, Partial<Top>>)) {
     if (!/^\d{4}$/.test(year)) continue;
     const albums = list(top?.albums), singles = list(top?.singles);
-    if (albums.length || singles.length) tops[year] = { albums, singles };
+    if (albums.length || singles.length) tops[year] = topWith(albums, singles, top?.published);
   }
   return tops;
 }

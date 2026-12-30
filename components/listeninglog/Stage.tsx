@@ -256,12 +256,12 @@ export default function Stage({ releases, view, heading, share, playing, list, g
     };
   }, [list, go]);
 
-  // In the depth view a cover leans a little toward the pointer while it is over it.
+  // A cover leans a little toward the pointer while it is over it; in the row it also lifts.
   const lean = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (view !== 'depth' || e.pointerType !== 'mouse') return;
+    if (view === 'list' || e.pointerType !== 'mouse') return;
     const box = e.currentTarget.getBoundingClientRect(), art = e.currentTarget.firstElementChild as HTMLElement;
     const x = (e.clientX - box.left) / box.width - 0.5, y = (e.clientY - box.top) / box.height - 0.5;
-    art.style.transform = `rotateY(${x * 9}deg) rotateX(${-y * 9}deg) translateZ(12px)`;
+    art.style.transform = `${view === 'row' ? 'translateY(-2.5%) ' : ''}rotateY(${x * 9}deg) rotateX(${-y * 9}deg) translateZ(12px)`;
   };
   const straighten = (e: React.PointerEvent<HTMLButtonElement>) => { (e.currentTarget.firstElementChild as HTMLElement).style.transform = ''; };
   const step = (by: number) => { at.current.to = clamp(Math.round(at.current.to) + by, 0, releases.length - 1); };

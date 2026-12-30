@@ -8,12 +8,15 @@ import styles from './designer.module.css';
 
 type Keep = (tops: Log['tops']) => void;
 
-function TopList({ which, year, log, keep }: { which: Which; year: number; log: Log; keep: Keep }) {
+function TopList({ which, year, log, saved, keep }: { which: Which; year: number; log: Log; saved: Log['tops']; keep: Keep }) {
   const [ticked, setTicked] = useState<string[]>([]);
   const [words, setWords] = useState('');
   const [others, setOthers] = useState(false); // releases of other years too
   const top = log.tops[String(year)] ?? { albums: [], singles: [] }, list = top[which];
   const save = (ids: string[]) => keep({ ...log.tops, [String(year)]: { ...top, [which]: ids } });
+  // On the site or not, as it will be and as it was last saved.
+  const out = Boolean(list.length && top.published?.includes(which)), was = Boolean(saved[String(year)]?.published?.includes(which));
+  const publish = () => keep({ ...log.tops, [String(year)]: { ...top, published: out ? top.published?.filter((w) => w !== which) : [...(top.published ?? []), which] } });
   const move = (at: number, by: number) => { const ids = [...list]; [ids[at], ids[at + by]] = [ids[at + by], ids[at]]; save(ids); };
   const free = inOrder(log.releases.filter((r) => whichOf(r.kind) === which && !list.includes(r.id)), 'rating');
   const rest = free.filter((r) => others || r.year === year);
@@ -30,6 +33,14 @@ function TopList({ which, year, log, keep }: { which: Which; year: number; log: 
   return (
     <div>
       <h3>{topName(year, which)}</h3>
+      {(list.length > 0 || was) && (
+        <div className={styles.bar}>
+          <span className={styles.status} data-out={out || undefined}>{out ? 'Published' : 'Draft'}</span>
+          <button type="button" disabled={!list.length} onClick={publish}>{out ? 'Unpublish' : 'Publish'}</button>
+          {out && was && <a href={`/heard?top=${year}-${which}`} target="_blank" rel="noreferrer">See it in Heard</a>}
+          <small>{out !== was ? 'Save to keep this.' : out ? 'It is in the filters of Heard. Saved changes to it show there too.' : 'Kept here only. Visitors do not see it.'}</small>
+        </div>
+      )}
       {list.length === 0 ? <p className={styles.hint}>Nothing on this list yet.</p> : (
         <ol className={styles.top}>
           {list.map((id, at) => {
@@ -87,7 +98,7 @@ function TopList({ which, year, log, keep }: { which: Which; year: number; log: 
   );
 }
 
-export default function TopLists({ log, keep }: { log: Log; keep: Keep }) {
+export default function TopLists({ log, saved, keep }: { log: Log; saved: Log['tops']; keep: Keep }) {
   const years = yearsOf(log.releases), now = new Date().getFullYear();
   const [picked, setYear] = useState(0);
   const year = years.includes(picked) ? picked : years.find((y) => y <= now) ?? years[0];
@@ -97,9 +108,9 @@ export default function TopLists({ log, keep }: { log: Log; keep: Keep }) {
       {year === undefined ? <p className={styles.hint}>Add a release first.</p> : (
         <>
           <div className={styles.bar} role="group" aria-label="Year">{years.map((y) => <button key={y} type="button" aria-pressed={y === year} onClick={() => setYear(y)}>{y}</button>)}</div>
-          <p className={styles.hint}>Tick as many as you like. They join the list in the order you tick them, and can be moved after.</p>
+          <p className={styles.hint}>Tick as many as you like. They join the list in the order you tick them, and can be moved after. A list is a draft until you publish it.</p>
           <div className={styles.tops}>
-            {(['albums', 'singles'] as Which[]).map((which) => <TopList key={`${which}${year}`} which={which} year={year} log={log} keep={keep} />)}
+            {(['albums', 'singles'] as Which[]).map((which) => <TopList key={`${which}${year}`} which={which} year={year} log={log} saved={saved} keep={keep} />)}
           </div>
         </>
       )}

@@ -258,7 +258,7 @@ export default function LogDesigner({ start, change }: { start: Log; change?: st
         </div>
       </form>
 
-      <TopLists log={tops ? { ...log, tops } : log} keep={setTops} />
+      <TopLists log={tops ? { ...log, tops } : log} saved={log.tops} keep={setTops} />
       <ReleaseList releases={log.releases} edits={edits} states={states} open={draft.id} finding={finding} onFind={onFind} onEdit={onEdit} onUndo={undo} onOpen={onOpen} onAlbum={onAlbum} onRemove={onRemove} />
     </main>
   );

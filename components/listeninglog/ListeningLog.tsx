@@ -78,12 +78,12 @@ function Settings({ wide, view, setView, order, setOrder, choice, setChoice, top
       {open && (
         <div className={styles.panel} data-panel>
           {tops.length > 0 && (
-            <label>Show
-              <select value={top} onChange={(e) => setTop(e.target.value)}>
-                <option value="">Everything</option>
-                {tops.map(({ year, which }) => <option key={`${year}:${which}`} value={`${year}:${which}`}>{topName(year, which)}</option>)}
-              </select>
-            </label>
+            <fieldset>
+              <legend>Top lists</legend>
+              <div className={styles.chips}>
+                {tops.map(({ year, which }) => { const t = `${year}:${which}`; return <button key={t} type="button" aria-pressed={top === t} onClick={() => setTop(top === t ? '' : t)}>{topName(year, which)}</button>; })}
+              </div>
+            </fieldset>
           )}
           <label>Order
             <select value={order} disabled={Boolean(top)} onChange={(e) => setOrder(e.target.value as Order)}>

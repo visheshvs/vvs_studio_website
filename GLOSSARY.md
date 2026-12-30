@@ -134,7 +134,7 @@ A mark, separate from the rating, for a release that is loved.
 _Avoid_: Like, favourite
 
 **Top list**:
-A year's best releases, chosen and ordered by hand. Each year has two: albums with EPs, and singles.
+A year's best releases, chosen and ordered by hand. Each year has two: albums with EPs, and singles. It is a draft, seen only in the Designer, until it is published.
 _Avoid_: Chart, ranking, best-of
 
 **Row view**, **Depth view**:

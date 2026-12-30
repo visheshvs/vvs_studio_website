@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ANY, appleId, byline, clean, cleanTops, EVERYTHING, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, idOf, inOrder, narrowing, pick, placeOf, plain, sameName, spotifyId, startTop, topOf, topsOf, UNRATED, whyNot, withoutRelease, withRelease, type Log, type Release } from './listeningLog.ts';
+import { ANY, appleId, byline, clean, cleanTops, EVERYTHING, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, forVisitors, idOf, inOrder, narrowing, pick, placeOf, plain, sameName, spotifyId, startTop, topOf, topsOf, UNRATED, whyNot, withoutRelease, withRelease, type Log, type Release } from './listeningLog.ts';
 
 const one = (over: Partial<Release> = {}): Release => ({ id: 'a', artist: 'Mira Vale', title: 'Slow Weather', kind: 'album', year: 2026, genres: ['Ambient'], rating: 8.5, rated: '2026-12-01', links: {}, ...over });
 
@@ -123,4 +123,13 @@ test('a release is added in front, changed in place, and leaves its lists when i
   assert.deepEqual(withRelease(log, c).releases.map((r) => r.id), ['c', 'a', 'b']);
   assert.equal(withRelease(log, { ...a, rating: 3 }).releases[0].rating, 3);
   assert.deepEqual(withoutRelease(log, 'a'), { releases: [b], tops: { 2026: { albums: ['b'], singles: [] } } });
+});
+
+test('a top list is a draft until it is published, and visitors never get a draft', () => {
+  const [a, b] = ['a', 'b'].map((id) => ({ id, artist: id, title: id, kind: 'album', year: 2026, genres: ['Jazz'], rating: 8, rated: '2026-01-01', links: {} }) as Release);
+  const log: Log = { releases: [a, b], tops: cleanTops({ 2026: { albums: ['a'], singles: ['b'], published: ['albums', 'other'] }, 2025: { albums: ['b'] }, 2024: { albums: ['a'], published: ['singles'] } }, [a, b]) };
+  assert.deepEqual(log.tops, { 2026: { albums: ['a'], singles: ['b'], published: ['albums'] }, 2025: { albums: ['b'], singles: [] }, 2024: { albums: ['a'], singles: [] } });
+  assert.deepEqual(forVisitors(log).tops, { 2026: { albums: ['a'], singles: [] } });
+  // Emptied, it is no longer published.
+  assert.deepEqual(withoutRelease(log, 'a').tops[2026], { albums: [], singles: ['b'] });
 });

@@ -74,6 +74,9 @@ main.page { color-scheme: light; padding: 2rem clamp(1rem, 3vw, 3rem) 6.5rem; }
 
 /* The top of the year: each list, and beneath it the releases that can join, any number ticked at once. */
 .tops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+/* Whether visitors see a list. */
+.status { padding: 0.1rem 0.6rem; border: 1px dashed #78716c; border-radius: 99px; color: #57534e; font-size: 0.75rem; font-weight: 600; }
+.status[data-out] { border: 1px solid #166534; background: #166534; color: #fff; }
 .top { list-style: none; margin: 0 0 1rem; padding: 0; }
 .top li { display: grid; grid-template-columns: 1.5rem 2.25rem minmax(0, 1fr) auto auto auto; gap: 0.5rem; align-items: center; margin: 0; padding: 0.3rem 0; border-top: 1px solid #e7e5e4; }
 .top li > b { text-align: right; font-variant-numeric: tabular-nums; }
