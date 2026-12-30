@@ -1,4 +1,3736 @@
 {
-  "releases": [],
+  "releases": [
+    {
+      "id": "holidays-in-united-states-how-to-count-to-five",
+      "artist": "Holidays in United States",
+      "title": "How to Count to Five",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-12-29",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4a/22/43/4a2243c3-1204-e9a2-7789-df5864ebebd0/823375373841_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#b69fa1",
+        "#cd8d7f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/how-to-count-to-five/6801399482"
+      }
+    },
+    {
+      "id": "venturing-in-the-dark",
+      "artist": "venturing",
+      "title": "In the dark",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-12-28",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/c4/10/6c/c4106c62-368e-e0a1-5a0b-52f982ae10e4/193436458948_inthedark.jpg/600x600bb.jpg",
+      "colors": [
+        "#423220",
+        "#79603d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/in-the-dark-single/1873717257"
+      }
+    },
+    {
+      "id": "jim-legxacy-idk-idk",
+      "artist": "Jim Legxacy",
+      "title": "idk idk",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "R&B and Soul"
+      ],
+      "rating": null,
+      "rated": "2026-12-28",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/9d/6c/62/9d6c6235-499c-fd1a-bf02-ba4cd531a09e/26UMGIM31059.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#6f544e",
+        "#c58769"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/idk-idk-single/1886524284"
+      }
+    },
+    {
+      "id": "suggahunny-let-me-down-easy",
+      "artist": "Suggahunny",
+      "title": "Let Me Down Easy",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-12-24",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f7/06/b3/f706b3e8-e298-3544-43f6-42ea1b295a63/artwork.jpg/600x600bb.jpg",
+      "colors": [
+        "#4d63aa",
+        "#465da5"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/let-me-down-easy-single/6804657595"
+      }
+    },
+    {
+      "id": "debasement-hardbody",
+      "artist": "deBasement",
+      "title": "HARDBODY",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Indie",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-12-21",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4a/03/bd/4a03bdc1-18b8-118d-b5c1-740d69b2617b/820233872126.jpg/600x600bb.jpg",
+      "colors": [
+        "#647297",
+        "#788eba"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/hardbody/6784636126"
+      }
+    },
+    {
+      "id": "tara-clerkin-trio-somewhere-good",
+      "artist": "Tara Clerkin Trio",
+      "title": "Somewhere Good",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Experimental",
+        "Jazz"
+      ],
+      "rating": null,
+      "rated": "2026-12-21",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/70/11/92/70119289-12e1-a4e7-9a76-263603d72b26/5037300564623.jpg/600x600bb.jpg",
+      "colors": [
+        "#7c6e57",
+        "#826d4c"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/somewhere-good/1878495025"
+      }
+    },
+    {
+      "id": "pva-no-more-like-this",
+      "artist": "PVA",
+      "title": "No More Like This",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic",
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-12-20",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/d4/33/c7/d433c7fb-f9fe-bd7f-34ee-ee1790433408/57947.jpg/600x600bb.jpg",
+      "colors": [
+        "#a7a5b2",
+        "#955d71"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/no-more-like-this/1833021093"
+      }
+    },
+    {
+      "id": "dry-cleaning-secret-love",
+      "artist": "Dry Cleaning",
+      "title": "Secret Love",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-12-20",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f7/25/dc/f725dccc-c05e-31e6-d5f4-60e57f919863/191400086852.png/600x600bb.jpg",
+      "colors": [
+        "#847478",
+        "#c98e89"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/secret-love/1839040855"
+      }
+    },
+    {
+      "id": "jump-source-js01",
+      "artist": "Jump Source",
+      "others": [
+        "Priori",
+        "Patrick Holland"
+      ],
+      "title": "Js01",
+      "kind": "single",
+      "year": 2019,
+      "genres": [
+        "House",
+        "Jazz"
+      ],
+      "rating": null,
+      "rated": "2026-12-19",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/d4/54/4a/d4544ad9-54c3-3072-0f59-20e0dd6461a9/288295.jpg/600x600bb.jpg",
+      "colors": [
+        "#6a9fb2",
+        "#60a7c2"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/js01-single/1747238105"
+      }
+    },
+    {
+      "id": "jump-source-fold",
+      "artist": "Jump Source",
+      "others": [
+        "Patrick Holland",
+        "Priori"
+      ],
+      "title": "Fold",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "House",
+        "Jazz"
+      ],
+      "rating": null,
+      "rated": "2026-12-19",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a9/74/d5/a974d5e2-d288-d8cc-8d19-1cc226cc4f00/4486.jpg/600x600bb.jpg",
+      "colors": [
+        "#403944",
+        "#885540"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/fold/1876022817"
+      }
+    },
+    {
+      "id": "dj-seinfeld-if-this-is-it",
+      "artist": "DJ Seinfeld",
+      "title": "If This Is It",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "House",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-12-18",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ff/50/3d/ff503d8b-e982-c2a7-4ef0-d347d86fc84d/5054429206265.png/600x600bb.jpg",
+      "colors": [
+        "#346a4f",
+        "#208c5a"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/if-this-is-it/1871227330"
+      }
+    },
+    {
+      "id": "fcukers-o",
+      "artist": "Fcukers",
+      "title": "Ö",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-12-17",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/87/b3/85/87b38597-7032-1783-bcd6-7e77af31df9a/5054429208382.png/600x600bb.jpg",
+      "colors": [
+        "#887f75",
+        "#895340"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/%C3%B6/1861895134"
+      }
+    },
+    {
+      "id": "puma-blue-croak-dream",
+      "artist": "Puma Blue",
+      "title": "Croak Dream",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-12-17",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/52/e0/d9/52e0d905-b00f-152b-6864-b37d3d16954b/5400863199289_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#373b47",
+        "#597195"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/croak-dream/1841629444"
+      }
+    },
+    {
+      "id": "overmono-pure-devotion",
+      "artist": "Overmono",
+      "title": "Pure Devotion",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic",
+        "R&B and Soul"
+      ],
+      "rating": null,
+      "rated": "2026-12-17",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/6a/cd/25/6acd2504-b1ef-8988-8fe0-240a5a25e0bc/191404166871.png/600x600bb.jpg",
+      "colors": [
+        "#3a3626",
+        "#967a45"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/pure-devotion/1894298100"
+      }
+    },
+    {
+      "id": "young-miko-do-not-disturb-late-checkout",
+      "artist": "Young Miko",
+      "others": [
+        "Clarent"
+      ],
+      "title": "Do Not Disturb: Late Checkout",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-12-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e4/a1/98/e4a1980a-1b1e-cbbe-612f-51d5a0516114/850083983352_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#121019",
+        "#063354"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/do-not-disturb-late-checkout/6769579992"
+      }
+    },
+    {
+      "id": "skrillex-soma",
+      "artist": "Skrillex",
+      "others": [
+        "Young Miko"
+      ],
+      "title": "SOMA",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic",
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-12-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/8b/fe/b1/8bfeb1ad-d9aa-1a45-e8c4-b7e5a4082095/075679573001.jpg/600x600bb.jpg",
+      "colors": [
+        "#37332e",
+        "#8e6957"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/soma/6776024723"
+      }
+    },
+    {
+      "id": "slayr-avant-nova",
+      "artist": "slayr",
+      "title": "AVANT NOVA",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Hip-hop",
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-12-07",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/c4/47/bf/c447bf4e-0b3f-e278-4665-bebe8a087cf5/196874554166.jpg/600x600bb.jpg",
+      "colors": [
+        "#e4bede",
+        "#fa6e90"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/avant-nova-ep/6786787330"
+      }
+    },
+    {
+      "id": "isobel-scarlet",
+      "artist": "isobel",
+      "title": "scarlet",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-12-07",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a8/e2/24/a8e2244c-2cee-7faf-b894-ef23a44ff9a6/075679563941.jpg/600x600bb.jpg",
+      "colors": [
+        "#b3a199",
+        "#af6e71"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/scarlet/6823722856"
+      }
+    },
+    {
+      "id": "tiffany-day-constantly",
+      "artist": "Tiffany Day",
+      "others": [
+        "slayr"
+      ],
+      "title": "CONSTANTLY",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Hip-hop",
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-12-07",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e4/ad/4f/e4ad4f5a-deba-9584-e080-0f40ff5ab4a4/612891070996.jpg/600x600bb.jpg",
+      "colors": [
+        "#a9a19d",
+        "#c7c2bf"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/constantly-single/6778115904"
+      }
+    },
+    {
+      "id": "ninajirachi-i-love-my-computer-all-my-friends-are-inside-it",
+      "artist": "Ninajirachi",
+      "title": "I Love My Computer, All My Friends Are Inside It",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-12-07",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/71/e1/de/71e1de47-f3db-1d0c-ed44-03997ba16ee6/885288075922.jpg/600x600bb.jpg",
+      "colors": [
+        "#67728b",
+        "#5886c4"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/i-love-my-computer-all-my-friends-are-inside-it/6834948892"
+      }
+    },
+    {
+      "id": "toro-y-moi-unusua",
+      "artist": "Toro y Moi",
+      "title": "Unusua",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Others"
+      ],
+      "rating": null,
+      "rated": "2026-11-27",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/42/0d/42/420d42e6-04cc-3588-be3e-aa58f9c1e03b/193436491488_TyMUnusuax.jpg/600x600bb.jpg",
+      "colors": [
+        "#aa97a4",
+        "#c7bbc4"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/unusua/6823370459"
+      }
+    },
+    {
+      "id": "izco-powerscroft",
+      "artist": "IZCO",
+      "title": "POWERSCROFT",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-11-25",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/bb/83/df/bb83dfa8-c952-1d49-52d5-c2099fad4013/5060180327903.jpg/600x600bb.jpg",
+      "colors": [
+        "#5197c1",
+        "#309ce8"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/powerscroft/1867282023"
+      }
+    },
+    {
+      "id": "tinashe-popstar",
+      "artist": "Tinashe",
+      "title": "Popstar",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt",
+        "R&B and Soul"
+      ],
+      "rating": null,
+      "rated": "2026-11-13",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/33/26/5a/33265a39-a36e-9455-716c-0e63a9173b29/075679570758.jpg/600x600bb.jpg",
+      "colors": [
+        "#5c4c47",
+        "#ca9882"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/popstar/6789739137"
+      }
+    },
+    {
+      "id": "protomartyr-hotel-usona",
+      "artist": "Protomartyr",
+      "title": "Hotel Usona",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Indie",
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-11-12",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/8c/dd/cc/8cddcc79-f688-f2c3-8bae-0f4d839a4b0a/887828057160.png/600x600bb.jpg",
+      "colors": [
+        "#6a7769",
+        "#988445"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/hotel-usona/6783429344"
+      }
+    },
+    {
+      "id": "bay-ledges-ghost",
+      "artist": "Bay Ledges",
+      "title": "Ghost",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-11-04",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/03/f2/66/03f26675-fccb-f8b7-6286-ccb8ea62decc/067003001199.png/600x600bb.jpg",
+      "colors": [
+        "#53a1dc",
+        "#54a4e0"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/ghost-ep/1884131380"
+      }
+    },
+    {
+      "id": "sophia-stel-the-greatest-album-of-all-time",
+      "artist": "Sophia Stel",
+      "title": "the greatest album of all time",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-10-27",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ce/e7/69/cee7695d-0ef9-3d6d-f389-ecd6bd1a7d9e/823375417651_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#767e8b",
+        "#335db3"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/the-greatest-album-of-all-time/6808639680"
+      }
+    },
+    {
+      "id": "dj-dave-hardcore-software",
+      "artist": "DJ_Dave",
+      "title": "Hardcore Software",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-10-26",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/90/0b/f3/900bf398-1f69-5ae6-0ca9-ba0dd93d3aa5/4764.jpg/600x600bb.jpg",
+      "colors": [
+        "#b9bce9",
+        "#747aee"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/hardcore-software/6792110556"
+      }
+    },
+    {
+      "id": "vegyn-there-s-something-here-for-us-both",
+      "artist": "Vegyn",
+      "title": "There’s Something Here for Us Both",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Experimental",
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-10-24",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ae/7a/9d/ae7a9d3d-4da3-0680-d289-8974a45e6420/824296306123_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#535d7e",
+        "#1f366d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/theres-something-here-for-us-both-single/1893183905"
+      }
+    },
+    {
+      "id": "tate-mcrae-housewife",
+      "artist": "Tate McRae",
+      "title": "Housewife",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-10-23",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/69/64/e4/6964e483-c02c-e389-14f4-c426e8c65f2c/196874840146.jpg/600x600bb.jpg",
+      "colors": [
+        "#705341",
+        "#b47a64"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/housewife-single/6822497770"
+      }
+    },
+    {
+      "id": "babehoven-i-see-them-i-see-me",
+      "artist": "Babehoven",
+      "title": "I see them, I see me",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Folk"
+      ],
+      "rating": null,
+      "rated": "2026-10-22",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b7/2f/a5/b72fa53c-1261-7a3d-075c-9fd5c2937e6e/126752.jpg/600x600bb.jpg",
+      "colors": [
+        "#8c8d85",
+        "#7f4c2c"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/i-see-them-i-see-me/1896453299"
+      }
+    },
+    {
+      "id": "silvana-estrada-vendran-suaves-lluvias-y-el-tiempo-prudente",
+      "artist": "Silvana Estrada",
+      "title": "Vendrán Suaves Lluvias (y el tiempo prudente)",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Folk",
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-10-22",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bf/99/eb/bf99eb53-245a-6369-3e14-ade169dff18f/885288603767.jpg/600x600bb.jpg",
+      "colors": [
+        "#5d523e",
+        "#b85244"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/vendr%C3%A1n-suaves-lluvias-y-el-tiempo-prudente/6813656869"
+      }
+    },
+    {
+      "id": "josh-johnson-animative",
+      "artist": "Josh Johnson",
+      "title": "Animative",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Ambient",
+        "Experimental"
+      ],
+      "rating": null,
+      "rated": "2026-10-22",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f6/6c/69/f66c69d5-77b4-2e61-dfc9-82769c7829bd/075597891737.jpg/600x600bb.jpg",
+      "colors": [
+        "#8c7259",
+        "#ddb665"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/animative/6795766313"
+      }
+    },
+    {
+      "id": "resavoir-above-the-clouds",
+      "artist": "Resavoir",
+      "title": "Above the Clouds",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Ambient",
+        "Experimental"
+      ],
+      "rating": null,
+      "rated": "2026-10-22",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/09/d7/e6/09d7e6e4-8c18-00b2-bba4-7421dc28d87c/881453464300_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#638dbf",
+        "#3f73b1"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/above-the-clouds/6800025127"
+      }
+    },
+    {
+      "id": "don-toliver-octane",
+      "artist": "Don Toliver",
+      "title": "OCTANE",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop",
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-10-21",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e8/e5/c6/e8e5c690-a958-622e-eb62-0dce6059300e/075679599360.jpg/600x600bb.jpg",
+      "colors": [
+        "#1a1817",
+        "#6a6968"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/octane/1871258329"
+      }
+    },
+    {
+      "id": "bill-orcutt-music-in-continuous-motion",
+      "artist": "Bill Orcutt",
+      "title": "Music in Continuous Motion",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Experimental",
+        "Jazz"
+      ],
+      "rating": null,
+      "rated": "2026-10-19",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/44/91/28/44912816-3eca-cc2a-676f-031591866db7/840526502929.jpg/600x600bb.jpg",
+      "colors": [
+        "#484848",
+        "#888888"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/music-in-continuous-motion/1867572561"
+      }
+    },
+    {
+      "id": "bill-orcutt-almost-waking",
+      "artist": "Bill Orcutt",
+      "others": [
+        "Mabe Fratti"
+      ],
+      "title": "Almost Waking",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Experimental",
+        "Jazz"
+      ],
+      "rating": null,
+      "rated": "2026-10-19",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4f/38/9e/4f389e48-f396-6e2c-bf66-3e636ab39d8c/820200544025.jpg/600x600bb.jpg",
+      "colors": [
+        "#534631",
+        "#806b43"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/almost-waking/6770510445"
+      }
+    },
+    {
+      "id": "julia-jacklin-the-gem",
+      "artist": "Julia Jacklin",
+      "title": "The Gem",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-10-17",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a3/93/40/a39340a9-676b-4099-c126-fcdd6b2f0bfe/191400094277.png/600x600bb.jpg",
+      "colors": [
+        "#c2bfbf",
+        "#d8d5d6"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/the-gem/6771009439"
+      }
+    },
+    {
+      "id": "big-thief-incomprehensible-live-at-3arena-dublin-ireland-apr",
+      "artist": "Big Thief",
+      "title": "Incomprehensible (Live at 3Arena, Dublin, Ireland April 29 2026)",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-10-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/32/a4/4b/32a44b65-a139-fa45-9e88-d8131e7734a0/191400099463.png/600x600bb.jpg",
+      "colors": [
+        "#fefefe",
+        "#ffffff"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/incomprehensible-live-at-3arena-dublin-ireland-april/6818238391"
+      }
+    },
+    {
+      "id": "legowelt-netherworld-sonomosis",
+      "artist": "Legowelt",
+      "title": "Netherworld Sonomosis",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "House",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-10-12",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ae/59/5d/ae595db4-df21-5c58-b2e1-b70911c6e7de/8718723316934.jpg/600x600bb.jpg",
+      "colors": [
+        "#a87001",
+        "#ed9e02"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/netherworld-sonomosis-ep/1891317986"
+      }
+    },
+    {
+      "id": "erykah-badu-before-the-world-blows",
+      "artist": "Erykah Badu",
+      "others": [
+        "The Alchemist",
+        "DJ Creole Princess",
+        "Westside Gunn",
+        "Joi"
+      ],
+      "title": "Before The World Blows",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Experimental",
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-10-11",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ce/18/1c/ce181c37-98a4-463e-9336-7c3e55aa44e0/889030051578.png/600x600bb.jpg",
+      "colors": [
+        "#5b5a5b",
+        "#949494"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/before-the-world-blows/6797941897"
+      }
+    },
+    {
+      "id": "boy-harsher-get-mean",
+      "artist": "Boy Harsher",
+      "title": "GET MEAN",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-10-07",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/0e/8e/82/0e8e8211-42bd-40d6-05b8-2b87f98ddd6c/075679568533.jpg/600x600bb.jpg",
+      "colors": [
+        "#a4989d",
+        "#4f6893"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/get-mean/6791675210"
+      }
+    },
+    {
+      "id": "uday-sudalaikannu-sirukathai",
+      "artist": "Uday Sudalaikannu",
+      "title": "SIRUKATHAI",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-10-05",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f7/1a/e2/f71ae285-ad2c-b779-8704-3a4ed0c3d37b/artwork.jpg/600x600bb.jpg",
+      "colors": [
+        "#4d4d4f",
+        "#a66e4d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/sirukathai-single/6818703913"
+      }
+    },
+    {
+      "id": "bedouine-neon-summer-skin",
+      "artist": "Bedouine",
+      "title": "Neon Summer Skin",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Folk"
+      ],
+      "rating": null,
+      "rated": "2026-10-05",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/43/c3/9c/43c39ce5-5cdb-97d1-d15c-726b41dc34da/199806532515.jpg/600x600bb.jpg",
+      "colors": [
+        "#3e362a",
+        "#cda346"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/neon-summer-skin/1878235124"
+      }
+    },
+    {
+      "id": "kelly-mcfarling-through-lines",
+      "artist": "Kelly McFarling",
+      "others": [
+        "Scott Hirsch"
+      ],
+      "title": "Through Lines",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-10-02",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/1e/b9/74/1eb974de-49bb-db1e-55ba-766d3c898023/881453125447_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#fdf2e1",
+        "#fef7eb"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/through-lines-single/6786427470"
+      }
+    },
+    {
+      "id": "bibio-answers",
+      "artist": "Bibio",
+      "others": [
+        "Dorian Concept"
+      ],
+      "title": "Answers",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Ambient",
+        "Folk"
+      ],
+      "rating": null,
+      "rated": "2026-10-02",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f5/c7/cf/f5c7cfa1-1163-501c-396c-11ddccadfa85/5056818807497.png/600x600bb.jpg",
+      "colors": [
+        "#87864c",
+        "#8e864f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/answers/6782087382"
+      }
+    },
+    {
+      "id": "rebecca-fiona-rave-the-nation",
+      "artist": "Rebecca & Fiona",
+      "title": "Rave The Nation",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Others"
+      ],
+      "rating": null,
+      "rated": "2026-10-02",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f5/a2/0a/f5a20a04-480d-2e5f-db65-37fca25a6714/7333595502868.jpg/600x600bb.jpg",
+      "colors": [
+        "#606267",
+        "#8b6e4d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/rave-the-nation-single/6809147130"
+      }
+    },
+    {
+      "id": "memphis-lk-out-my-body",
+      "artist": "Memphis LK",
+      "title": "Out My Body",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "House"
+      ],
+      "rating": null,
+      "rated": "2026-10-02",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/d9/21/07/d9210787-c74b-d49b-a092-1a37b580a9b6/439104.jpg/600x600bb.jpg",
+      "colors": [
+        "#a7818e",
+        "#ce6579"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/out-my-body-single/1895015027"
+      }
+    },
+    {
+      "id": "madeon-victory",
+      "artist": "Madeon",
+      "others": [
+        "Slayyyter"
+      ],
+      "title": "Victory",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "House",
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-09-30",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4a/65/47/4a6547ba-962f-4352-b661-0e82505429f4/810090099071_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#434143",
+        "#ad735f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/victory/1892422364"
+      }
+    },
+    {
+      "id": "underscores-unlimited-love-b-w-the-peace-frost-children-remi",
+      "artist": "underscores",
+      "title": "Unlimited Love b/w The Peace (Frost Children Remix)",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Pop",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-09-30",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/15/79/03/15790357-9ffd-ae1c-bdeb-74cfb1951861/823375324904_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#36363c",
+        "#7d7c80"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/unlimited-love-b-w-the-peace-frost-children-remix-single/6801280289"
+      }
+    },
+    {
+      "id": "underscores-u",
+      "artist": "underscores",
+      "title": "U",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-09-30",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/34/e9/68/34e9680c-152b-9fc6-07e7-8f253e76d8f2/810090098852_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#c2c4be",
+        "#5797b9"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/u/1878382378"
+      }
+    },
+    {
+      "id": "turnstile-never-enough-versions",
+      "artist": "Turnstile",
+      "title": "NEVER ENOUGH: VERSIONS",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Rock",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-09-29",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/51/39/7a/51397ad5-74d6-f7a7-3500-049082840907/075679560636.jpg/600x600bb.jpg",
+      "colors": [
+        "#eae5dc",
+        "#f1eee8"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/never-enough-versions/6804021807"
+      }
+    },
+    {
+      "id": "chanel-beads-your-day-will-come",
+      "artist": "Chanel Beads",
+      "title": "Your Day Will Come",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-09-29",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/18/35/38/18353889-575d-896a-59a3-2f65e6871c2a/65123.jpg/600x600bb.jpg",
+      "colors": [
+        "#969188",
+        "#bbb8b1"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/your-day-will-come/1891413506"
+      }
+    },
+    {
+      "id": "adela-prima",
+      "artist": "ADÉLA",
+      "title": "PRIMA",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-09-28",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/5d/77/7b/5d777b87-e796-0b3e-cef6-d37d993dd8fe/26UMGIM82371.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#b88d93",
+        "#9a2e44"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/prima/6792883860"
+      }
+    },
+    {
+      "id": "chloe-caillet-dance-again",
+      "artist": "Chloé Caillet",
+      "title": "Dance Again",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "House"
+      ],
+      "rating": null,
+      "rated": "2026-09-26",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/d6/f5/2a/d6f52a82-e384-1508-5684-8ea1a1258bbc/5054429213171.png/600x600bb.jpg",
+      "colors": [
+        "#5f756d",
+        "#356174"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/dance-again/6786260849"
+      }
+    },
+    {
+      "id": "fergus-jones-untitled-mix-1",
+      "artist": "Fergus Jones",
+      "others": [
+        "Thomas Bush"
+      ],
+      "title": "Untitled (Mix 1)",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Techno",
+        "Dub and Reggae"
+      ],
+      "rating": null,
+      "rated": "2026-09-23",
+      "cover": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0283bfcd08d5cb749d3a461e6f",
+      "colors": [
+        "#26221d",
+        "#726f6c"
+      ],
+      "links": {
+        "spotify": "https://open.spotify.com/track/3OXAyQCObsBMDQahXWyUsS"
+      }
+    },
+    {
+      "id": "baalti-threads",
+      "artist": "Baalti",
+      "others": [
+        "Lapgan"
+      ],
+      "title": "Threads",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-09-23",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a2/6a/9b/a26a9bb4-a62b-fe97-da99-57b4106dc927/810129961430.jpg/600x600bb.jpg",
+      "colors": [
+        "#b69b77",
+        "#bea27c"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/threads/1885068419"
+      }
+    },
+    {
+      "id": "dagmar-zuniga-in-filth-your-mystery-is-kingdom-far-smile-pea",
+      "artist": "Dagmar Zuniga",
+      "others": [
+        "Austyn Wohlers"
+      ],
+      "title": "in filth your mystery is kingdom / far smile peasant in yellow music",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Ambient",
+        "Folk"
+      ],
+      "rating": null,
+      "rated": "2026-09-19",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/7e/91/8d/7e918d82-7aad-a2ce-f46e-c33591cbc4ae/191400680890.png/600x600bb.jpg",
+      "colors": [
+        "#817860",
+        "#cb8e76"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/in-filth-your-mystery-is-kingdom-far-smile-peasant/1879872567"
+      }
+    },
+    {
+      "id": "chaar-diwaari-parvana",
+      "artist": "Chaar Diwaari",
+      "others": [
+        "Encore ABJ"
+      ],
+      "title": "Parvana",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Hip-hop",
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-09-19",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/7a/0d/a3/7a0da341-8769-4b81-b3d5-a85a5f630929/26UMGIM21264.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#9b9792",
+        "#bebbb8"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/parvana-ep/1880097627"
+      }
+    },
+    {
+      "id": "albela-beetta-waqt-hi-dawai-hai",
+      "artist": "Albela",
+      "others": [
+        "Encore ABJ"
+      ],
+      "title": "Beetta Waqt Hi Dawai Hai",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop",
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-09-19",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/33/8c/dc/338cdcdd-e20f-ae09-34fc-5860a1048d57/8909633412186.jpg/600x600bb.jpg",
+      "colors": [
+        "#d43c5e",
+        "#e6063f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/beetta-waqt-hi-dawai-hai/6790684577"
+      }
+    },
+    {
+      "id": "yashraj-tax",
+      "artist": "Yashraj",
+      "others": [
+        "aywy"
+      ],
+      "title": "TAX",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Hip-hop",
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-09-19",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a0/4b/61/a04b618d-8355-7de1-fba5-c9011b768430/26UMGIM99393.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#4d4e52",
+        "#8b8c8e"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/tax-single/6795507186"
+      }
+    },
+    {
+      "id": "mia-koden-bittersweet",
+      "artist": "Mia Koden",
+      "title": "Bittersweet",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-09-18",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/78/d5/14/78d5142a-6367-e318-7a53-41551b7ba81e/5063916719911_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#502126",
+        "#912f2b"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/bittersweet-ep/1885908059"
+      }
+    },
+    {
+      "id": "carly-rae-jepsen-day-and-night",
+      "artist": "Carly Rae Jepsen",
+      "title": "Day and Night",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-09-17",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/7f/a4/3c/7fa43c1b-3ffe-098f-aee0-73f02b6015c7/26UMGIM74142.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#36322b",
+        "#8a573a"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/day-and-night/6781767022"
+      }
+    },
+    {
+      "id": "johnny-blue-skies-mutiny-after-midnight-extended-edition",
+      "artist": "Johnny Blue Skies",
+      "title": "Mutiny After Midnight (Extended Edition)",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt",
+        "Country"
+      ],
+      "rating": null,
+      "rated": "2026-09-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/1d/82/e8/1d82e855-19cf-e869-ae05-a79b6c95989e/075679576415.jpg/600x600bb.jpg",
+      "colors": [
+        "#403d32",
+        "#a8412b"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/mutiny-after-midnight-extended-edition/6767688274"
+      }
+    },
+    {
+      "id": "memphis-lk-out-my-body-demo-version",
+      "artist": "Memphis LK",
+      "title": "Out My Body - demo version",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "House"
+      ],
+      "rating": null,
+      "rated": "2026-09-15",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/c8/8d/b8/c88db87c-1391-271f-dc7b-5a9b3d652110/471627.jpg/600x600bb.jpg",
+      "colors": [
+        "#b9bac1",
+        "#d1d2d7"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/out-my-body-demo-version-single/6803721009"
+      }
+    },
+    {
+      "id": "saint-levant-afandi",
+      "artist": "Saint Levant",
+      "others": [
+        "Haifa Wehbe"
+      ],
+      "title": "AFANDI / افندي",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop",
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-09-14",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/0d/eb/ad/0debad8e-3cc9-e09c-ddfb-1de93e3f0ecc/823375385400_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#3b371c",
+        "#b08d2f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/afandi-%D8%A7%D9%81%D9%86%D8%AF%D9%8A/6803690367"
+      }
+    },
+    {
+      "id": "this-is-lorelei-the-singer-in-my-band",
+      "artist": "This Is Lorelei",
+      "title": "The Singer in My Band",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt",
+        "Country"
+      ],
+      "rating": null,
+      "rated": "2026-09-14",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/43/86/37/438637b7-d063-02d4-e1bd-5b3c6be6f9aa/191401221771.png/600x600bb.jpg",
+      "colors": [
+        "#686866",
+        "#9d9d9c"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/the-singer-in-my-band/6774172428"
+      }
+    },
+    {
+      "id": "fabiano-do-nascimento-vila",
+      "artist": "Fabiano do Nascimento",
+      "others": [
+        "Vittor Santos e Orquestra"
+      ],
+      "title": "Vila",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Ambient",
+        "Jazz"
+      ],
+      "rating": null,
+      "rated": "2026-09-13",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f0/19/66/f0196653-9a49-62b4-c169-6ddd56be3fe8/cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#9e9990",
+        "#946651"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/vila/1855948512"
+      }
+    },
+    {
+      "id": "anish-kumar-ak-cuts-vol-2",
+      "artist": "Anish Kumar",
+      "title": "AK Cuts: Vol. 2",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-09-10",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/3a/6d/f5/3a6df50d-e79d-6dcb-ede6-b670a3e03c1b/5059449333526.png/600x600bb.jpg",
+      "colors": [
+        "#a46163",
+        "#993c41"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/ak-cuts-vol-2-ep/1852533132"
+      }
+    },
+    {
+      "id": "rostam-american-stories-from-sound-city-studio-a",
+      "artist": "Rostam",
+      "title": "American Stories from Sound City Studio A",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-09-09",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/0b/74/ae/0b74ae33-7d68-0c54-3ac1-8ddc45f6db05/68461.jpg/600x600bb.jpg",
+      "colors": [
+        "#3c3a3c",
+        "#623a23"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/american-stories-from-sound-city-studio-a/6804704690"
+      }
+    },
+    {
+      "id": "the-bures-band-ozonia",
+      "artist": "The Bures Band",
+      "title": "Ozonia",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Country"
+      ],
+      "rating": null,
+      "rated": "2026-09-09",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a5/2e/38/a52e38c0-3646-6875-7a82-88b01b9dc2e8/885288081121.jpg/600x600bb.jpg",
+      "colors": [
+        "#f3debb",
+        "#d8846e"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/ozonia/6793572053"
+      }
+    },
+    {
+      "id": "sam-burton-fairweather-friend",
+      "artist": "Sam Burton",
+      "title": "Fairweather Friend",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Folk"
+      ],
+      "rating": null,
+      "rated": "2026-09-09",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/07/ac/55/07ac55af-177b-a29f-7755-334e3ba731ee/cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#896855",
+        "#b88262"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/fairweather-friend/6791286774"
+      }
+    },
+    {
+      "id": "sophia-stel-i-do",
+      "artist": "Sophia Stel",
+      "title": "I Do",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-09-09",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/fc/35/d8/fc35d839-7384-6aa9-3d54-7d5efda8d390/823375344995_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#767e8b",
+        "#335db3"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/i-do-ep/6797386072"
+      }
+    },
+    {
+      "id": "thredd-it-s-lovely-come-on-in-reworks",
+      "artist": "thredd",
+      "others": [
+        "Nourished by Time"
+      ],
+      "title": "It's Lovely, Come On In REWORKS",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic",
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-09-06",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ef/3a/fd/ef3afdb8-acc5-43ff-fedc-6d64e36025d2/193436481298_threddremixalbumK.jpg/600x600bb.jpg",
+      "colors": [
+        "#e5e5e6",
+        "#eeeeee"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/its-lovely-come-on-in-reworks/6795595945"
+      }
+    },
+    {
+      "id": "way-dynamic-massive-shoe",
+      "artist": "Way Dynamic",
+      "title": "Massive Shoe",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-09-04",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6e/50/d0/6e50d0ad-facf-062e-5464-3fe050bd8333/68132.jpg/600x600bb.jpg",
+      "colors": [
+        "#4e525e",
+        "#8c8f96"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/massive-shoe/6800086579"
+      }
+    },
+    {
+      "id": "yeah-yeah-yeahs-hidden-in-pieces-live",
+      "artist": "Yeah Yeah Yeahs",
+      "title": "Hidden in Pieces: Live",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Indie",
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-09-03",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/24/ee/a3/24eea392-11ae-76de-553b-92f4a036b663/68128.jpg/600x600bb.jpg",
+      "colors": [
+        "#876f62",
+        "#c89f62"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/hidden-in-pieces-live/6800075031"
+      }
+    },
+    {
+      "id": "interpol-this-mirror-weighs-a-ton",
+      "artist": "Interpol",
+      "title": "This Mirror Weighs a Ton",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Indie",
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-09-03",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/55/d4/e0/55d4e024-14d5-48d3-cd2b-2f4d8ca3a1d8/0720841306801_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#d4d7d9",
+        "#e3e5e6"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/this-mirror-weighs-a-ton/6768694728"
+      }
+    },
+    {
+      "id": "1-9-0-5-butt-2-bite",
+      "artist": "1 9 0 5",
+      "others": [
+        "Former City Records"
+      ],
+      "title": "BUTT 2 BITE",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "House",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-08-27",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/fc/34/b9/fc34b957-3e2e-af2b-b55a-b57d098baaef/cover_4068992683010.jpg/600x600bb.jpg",
+      "colors": [
+        "#fdfafc",
+        "#f2aad3"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/butt-2-bite-ep/1887896700"
+      }
+    },
+    {
+      "id": "raaginder-rangde-instrumental",
+      "artist": "Raaginder",
+      "title": "rangde (Instrumental)",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-08-27",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/b0/0e/0a/b00e0aa0-9b0b-8b61-6831-a49e79035af5/199316731170_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#5a593c",
+        "#847138"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/rangde-instrumental-single/6800126481"
+      }
+    },
+    {
+      "id": "danny-l-harle-cerulean",
+      "artist": "Danny L Harle",
+      "title": "Cerulean",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-08-20",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a8/a6/a4/a8a6a497-12de-7f01-c3b9-9074ee2ef551/191404158579.png/600x600bb.jpg",
+      "colors": [
+        "#1a1b23",
+        "#506492"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/cerulean/1847662970"
+      }
+    },
+    {
+      "id": "raaj-babu-hustle-5-episode-3",
+      "artist": "Raaj Babu",
+      "others": [
+        "Aditya Pushkarna"
+      ],
+      "title": "Hustle 5 - Episode 3",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop",
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-08-20",
+      "cover": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02944451c786280f1ea978ff7f",
+      "colors": [
+        "#58444f",
+        "#c8634f"
+      ],
+      "links": {
+        "spotify": "https://open.spotify.com/track/2k83FqnPfkc0GcLzuD3Cyn"
+      }
+    },
+    {
+      "id": "phoebe-bridgers-lost-weekend",
+      "artist": "Phoebe Bridgers",
+      "title": "Lost Weekend",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-08-15",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/aa/9e/a6/aa9ea64a-bbf2-470e-b447-fa407b4645fa/66852.jpg/600x600bb.jpg",
+      "colors": [
+        "#081718",
+        "#298388"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/lost-weekend/6781051268"
+      }
+    },
+    {
+      "id": "grace-ives-girlfriend",
+      "artist": "Grace Ives",
+      "title": "Girlfriend",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-08-08",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/42/1d/79/421d79e5-fbc6-96b6-c946-53be353ccdb9/25UM2IM01547.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#6f686d",
+        "#7a453d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/girlfriend/1876369944"
+      }
+    },
+    {
+      "id": "kelsey-lu-so-help-me-god",
+      "artist": "Kelsey Lu",
+      "title": "So Help Me God",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop",
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-08-07",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a8/d7/d7/a8d7d74e-5949-3069-c8c6-580248124d7e/823375003397_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#181815",
+        "#696967"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/so-help-me-god/1876521144"
+      }
+    },
+    {
+      "id": "ps-goner-there-s-an-atm-inside",
+      "artist": "ps goner",
+      "title": "There's an Atm Inside",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop",
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-08-05",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/62/de/0b/62de0b2c-db28-dce0-d4bc-3fb2c00881a3/5056818807749.png/600x600bb.jpg",
+      "colors": [
+        "#29201c",
+        "#552f16"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/theres-an-atm-inside/1872404195"
+      }
+    },
+    {
+      "id": "nirosta-steel-my-skyscraper",
+      "artist": "Nirosta Steel",
+      "title": "MY SKYSCRAPER",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-08-04",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/c8/b3/57/c8b35745-4fb9-e1a9-9c12-80c7b5431303/10138.jpg/600x600bb.jpg",
+      "colors": [
+        "#8e806f",
+        "#dec9ab"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/my-skyscraper/6769192019"
+      }
+    },
+    {
+      "id": "kelela-new-avatar",
+      "artist": "Kelela",
+      "title": "new avatar",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt",
+        "R&B and Soul"
+      ],
+      "rating": null,
+      "rated": "2026-08-02",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/7a/a8/9e/7aa89e2c-ebb2-f4c4-fc20-42b17b465601/5056818808807.png/600x600bb.jpg",
+      "colors": [
+        "#4c656b",
+        "#4b7c8b"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/new-avatar/1888561538"
+      }
+    },
+    {
+      "id": "drake-iceman",
+      "artist": "Drake",
+      "title": "ICEMAN",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-07-30",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/35/b9/06/35b90629-a873-14f8-4789-ffc324960038/26UMGIM63614.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#161414",
+        "#686666"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/iceman/6769568449"
+      }
+    },
+    {
+      "id": "yung-miami-spend-dat-alternate-versions",
+      "artist": "Yung Miami",
+      "title": "Spend Dat (Alternate Versions)",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-07-30",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4c/ed/97/4ced97e4-5f77-b8d6-1a2f-57ef0a93cf57/26UMGIM41443.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#5a504f",
+        "#c58a75"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/spend-dat-alternate-versions-ep/6765798021"
+      }
+    },
+    {
+      "id": "fenix-flexin-rubberz",
+      "artist": "Fenix Flexin",
+      "others": [
+        "Purps On The Beat"
+      ],
+      "title": "RUBBERZ",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-07-30",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/70/d5/7a/70d57a89-83cf-3226-35ae-df06845c13a2/199316641547_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#1e1b18",
+        "#815e48"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/rubberz-single/6775960749"
+      }
+    },
+    {
+      "id": "robyn-talk-to-me-zara",
+      "artist": "Robyn",
+      "others": [
+        "Zara Larsson"
+      ],
+      "title": "Talk To Me, Zara",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Pop",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-07-30",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6c/6a/79/6c6a7956-89be-7abe-5ecf-970962e42099/889030052162.png/600x600bb.jpg",
+      "colors": [
+        "#ceada8",
+        "#c18681"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/talk-to-me-zara-single/6790575197"
+      }
+    },
+    {
+      "id": "ella-langley-dandelion",
+      "artist": "Ella Langley",
+      "title": "Dandelion",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Country"
+      ],
+      "rating": null,
+      "rated": "2026-07-29",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a1/ba/64/a1ba6484-f462-1b88-ddff-d4c014d5f265/196874018361.jpg/600x600bb.jpg",
+      "colors": [
+        "#614f3d",
+        "#a27154"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/dandelion/1869436835"
+      }
+    },
+    {
+      "id": "raye-this-music-may-contain-hope",
+      "artist": "RAYE",
+      "title": "THIS MUSIC MAY CONTAIN HOPE.",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-07-18",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/50/05/10/5005106d-bb8a-32db-1172-f18405cf4a46/820200038890.jpg/600x600bb.jpg",
+      "colors": [
+        "#575450",
+        "#5f672a"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/this-music-may-contain-hope/1871085677"
+      }
+    },
+    {
+      "id": "tiffany-day-halo",
+      "artist": "Tiffany Day",
+      "title": "HALO",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-07-18",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/6d/65/63/6d6563ef-6376-65fe-f1a4-2453c05dfd24/663918834473.jpg/600x600bb.jpg",
+      "colors": [
+        "#84837f",
+        "#977357"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/halo/1872819106"
+      }
+    },
+    {
+      "id": "kiss-facility-khazna",
+      "artist": "Kiss Facility",
+      "title": "KHAZNA",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic",
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-07-13",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/03/fa/bc/03fabce9-637b-0aeb-1233-ae8c88014688/5060644137963.png/600x600bb.jpg",
+      "colors": [
+        "#3d3c39",
+        "#81807f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/khazna/1868656276"
+      }
+    },
+    {
+      "id": "shin-ski-jazz-in-day",
+      "artist": "Shin-Ski",
+      "title": "Jazz in Day",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Jazz",
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-07-12",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ef/fd/f1/effdf198-69e7-4cdb-e0c9-10280804ba3c/cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#814b28",
+        "#c2602a"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/jazz-in-day/1882811503"
+      }
+    },
+    {
+      "id": "l-vo-l-o-o-l-vo-l-o",
+      "artist": "⣎⡇ꉺლ༽இ•̛)ྀ◞ ༎ຶ ༽ৣৢ؞ৢ؞ؖ ꉺლ",
+      "title": "ʅ͡͡͡͡͡͡͡͡͡͡͡(̸̢̛̼̞̭͋ͅ)̸͚̰͛̔̾̀̿͒͂:̴͓̞̑̌̂̆̊͋̀:̸͎̟̯̂̓̌ ҉ ͡ ͞ ͞ ͞ ҉● ࿀ ● ࿀ ● ҉⃝ ⃝͢ ͞ ͘ ͞⃝̕ ͢ ̛ ⃝ ̸ ̡ ͢⃝̧ ͡ ͡ ̀ ̧ ̢⃝͜ ҉ ͞ ͞ ⃝͞ ͘ ͞ ͡⃝ ⃝҉҈҉҈҉҈҉҈҉҈҉ :̶̢͙͙͕̠̩͆(̷̮͍͚̫͚͂̍)̵̳̗̊( ̟̞̝̜̙̘̗̖҉̵̴̨̧̢̡̼̻̺̹̳̲̱̰̯̮̭̬̫̪̩̦̥̤̣̠҈͈͇͉͍͎͓͔͕͖͙͚͜͢͢͢͢͢͢͢͢͢͢͢͢͢͢ͅ l̡̡̡ ̡͌ Ɵʅ͡͡͡͡͡͡͡͡͡͡͡(̸̢̛̼̞̭͋ͅ)̸͚̰͛̔̾̀̿͒͂v̴̢͚͚͎ȯ̶̞̮͖̑̈́)̸̳̥̰̜̥̺̐ͅ)̴͎̜͍̱̋̌͋̓̾̚ ̷̨ ☼⃝◞⊖◟ ∷፨◉☼⃝◞⊖◟☼⃝ꉂꆭ(☼⃝❁)ᕗ ҉⃝ ʅ͡͡͡͡͡͡͡͡͡͡͡ ̟̞̝̜̙̘̗̖҉̵̴̨̧̢̡̼̻̺̹̳̲̱̰̯̮̭̬̫̪̩̦̥̤̣̠҈͈͇͉͍͎͓͔͕͖͙͚͜͢͢͢͢͢͢͢͢͢͢͢͢͢͢ͅ l̡̡̡ ̡͌ ̵̨̛̱̥͕́̎́̐͝/̸̠̜̅̐͊̋̿̐̓\\̸̧͔̰̳̦̣̪̈̏̓ ̴̡̛̅͐͛̀̽/̶̱̼̣̤̰̲̣̈́̋͌̿̄̍̊\\̴̲̣̝̀͜ͅ ̸̝̮̟̹̀̆̋̿ ̴̤̻̀(̵̙̺̳̩͐͗́͑͋̓̕͜ͅ(̵̺͖̤͌͂͑̐̕o̶̢̘͔̒̈̑̒͊ʅ͡͡͡͡͡͡͡͡͡͡͡(̸̢̛̼̞̭͋ͅ)̸͚̰͛̔̾̀̿͒͂ ☼⃝☼⃝◉ ҉⃝O◉☼⃝⊖☼⃝☼⃝❁ ҉⃝☼⃝☼⃝ ⃝͢ ̢⃝͜ ☼⃝☼⃝:̴͓̞̑̌̂̆̊͋̀:̸͎̟̯̂̓̌:̶̢͙͙͕̠̩͆(̷̮͍͚̫͚͂̍)̵̳̗̊( ̟̞̝̜̙̘̗̖҉̵̴̨̧̢̡̼̻̺̹̳̲̱̰̯̮̭̬̫̪̩̦̥̤̣̠҈͈͇͉͍͎͓͔͕͖͙͚͜͢͢͢͢͢͢͢͢͢͢͢͢͢͢ͅ l̡̡̡ ̡͌ Ɵʅ͡͡͡͡͡͡͡͡͡͡͡(̸̢̛̼̞̭͋ͅ)̸͚̰͛̔̾̀̿͒͂v̴̢͚͚͎ȯ̶̞̮͖̑̈́)̸̳̥̰̜̥̺̐ͅ)̴͎̜͍̱̋̌͋̓̾̚ ̷̨ʅ͡͡͡͡͡͡͡͡͡͡͡ ̟̞̝̜̙̘̗̖҉̵̴̨̧̢̡̼̻̺̹̳̲̱̰̯̮̭̬̫̪̩̦̥̤̣̠҈͈͇͉͍͎͓͔͕͖͙͚͜͢͢͢͢͢͢͢͢͢͢͢͢͢͢ͅ l̡̡̡ ̡͌ ʅ͡͡͡͡͡͡͡͡͡͡͡()ʃ͡͡͡͡͡͡͡͡͡͡ ꐑȯ̶̞̮͖̑̈́̿)̸̳̥̰̜̥̺̐ͅ࿃ूੂ✧⃛✧⃛:̸͎̟̯̂̓̌:̶̢͙͙͕̠̩͆(̷̮͍͚̫͚͂̍)̵̳̗̊( ̟̞̝̜̙̘̗̖҉̵̴̨̧̢̡̼̻̺̹̳̲",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-07-11",
+      "cover": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0202c4e76b6017ba6091d58e11",
+      "colors": [
+        "#7f8181",
+        "#72b4db"
+      ],
+      "links": {
+        "spotify": "https://open.spotify.com/track/68ozhSrI4eLbnUgih1SlOT"
+      }
+    },
+    {
+      "id": "the-durutti-column-renascent",
+      "artist": "The Durutti Column",
+      "title": "Renascent",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-07-10",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/71/87/d6/7187d61d-eb20-1776-bc07-796c24d16b78/5061017258988.jpg/600x600bb.jpg",
+      "colors": [
+        "#646770",
+        "#4c2c85"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/renascent/1894442782"
+      }
+    },
+    {
+      "id": "kurt-vile-philadelphia-s-been-good-to-me",
+      "artist": "Kurt Vile",
+      "title": "Philadelphia's been good to me",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-07-07",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/08/15/a0/0815a066-82e2-0d75-9dfe-e76ee5ad3830/26UMGIM23069.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#443e2e",
+        "#b48728"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/philadelphias-been-good-to-me/1884970572"
+      }
+    },
+    {
+      "id": "ana-roxanne-poem-1",
+      "artist": "Ana Roxanne",
+      "title": "Poem 1",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Ambient"
+      ],
+      "rating": null,
+      "rated": "2026-06-29",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4c/ff/61/4cff61c5-8f6b-e0f8-c25d-6b57f39593c5/796441825226.jpg/600x600bb.jpg",
+      "colors": [
+        "#9b9895",
+        "#bebcba"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/poem-1/1876977313"
+      }
+    },
+    {
+      "id": "fred-again-usb",
+      "artist": "Fred again..",
+      "title": "USB",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "House",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-06-28",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/cf/eb/fc/cfebfc00-935d-b7cb-ed55-6ed0bfdb1581/5026854879567.jpg/600x600bb.jpg",
+      "colors": [
+        "#464646",
+        "#878787"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/usb/1884102759"
+      }
+    },
+    {
+      "id": "ms-ray-melt",
+      "artist": "Ms Ray",
+      "others": [
+        "Nourished by Time"
+      ],
+      "title": "Melt",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Electronic",
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-06-22",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/0a/d5/52/0ad552aa-d6e9-f529-f45b-d3188b98d8ed/193436452762_MeltEPCover.jpg/600x600bb.jpg",
+      "colors": [
+        "#993840",
+        "#aa2a3a"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/melt-ep/1862988848"
+      }
+    },
+    {
+      "id": "ethan-french-ideas-of-the-day-vol-1",
+      "artist": "Ethan French",
+      "title": "ideas of the day - vol. 1",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-06-21",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e5/12/06/e5120690-74df-4c0e-ead0-70f42bee43e0/26UM1IM12677.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#505050",
+        "#8d8d8d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/ideas-of-the-day-vol-1/6807274908"
+      }
+    },
+    {
+      "id": "mamas-gun-dig",
+      "artist": "Mamas Gun",
+      "others": [
+        "Brian Jackson"
+      ],
+      "title": "DIG!",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Funk",
+        "Jazz"
+      ],
+      "rating": null,
+      "rated": "2026-06-19",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/17/61/21/176121a2-9840-d9e4-32a6-d12fd6f5aeb4/199806688014.jpg/600x600bb.jpg",
+      "colors": [
+        "#797a79",
+        "#589ea8"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/dig/1860625829"
+      }
+    },
+    {
+      "id": "car-culture-rest-here",
+      "artist": "Car Culture",
+      "others": [
+        "Physical Therapy"
+      ],
+      "title": "Rest Here",
+      "kind": "album",
+      "year": 2025,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-06-19",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ff/5c/6b/ff5c6b63-aef8-8691-2feb-e2fceb084952/3839.jpg/600x600bb.jpg",
+      "colors": [
+        "#78665e",
+        "#8e4d45"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/rest-here/1840011012"
+      }
+    },
+    {
+      "id": "barry-can-t-swim-return-to-bhibo",
+      "artist": "Barry Can't Swim",
+      "title": "Return To Bhibo",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "House",
+        "Jazz"
+      ],
+      "rating": null,
+      "rated": "2026-06-18",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e6/a4/0f/e6a40f33-b906-ae8d-a338-066b1e9b0ac1/827568013569.jpg/600x600bb.jpg",
+      "colors": [
+        "#938983",
+        "#ad5236"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/return-to-bhibo-single/6768690226"
+      }
+    },
+    {
+      "id": "steve-lacy-oh-yeah",
+      "artist": "Steve Lacy",
+      "title": "Oh yeah?",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-06-18",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/1c/b2/46/1cb246db-afae-a599-d377-44a7ea7267fa/196874346976.jpg/600x600bb.jpg",
+      "colors": [
+        "#5d4f5c",
+        "#c6599d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/oh-yeah/6773775032"
+      }
+    },
+    {
+      "id": "laura-misch-lithic",
+      "artist": "Laura Misch",
+      "title": "Lithic",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Indie",
+        "Jazz"
+      ],
+      "rating": null,
+      "rated": "2026-06-17",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/60/01/10/6001100b-bde4-9a28-1bc1-9706498cdc76/5016958110413.png/600x600bb.jpg",
+      "colors": [
+        "#3e352e",
+        "#817c77"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/lithic/1870681009"
+      }
+    },
+    {
+      "id": "blood-orange-essex-honey-mp3",
+      "artist": "Blood Orange",
+      "title": "Essex_Honey.mp3",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-06-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/6d/6b/51/6d6b51d3-50a6-dc44-cd21-26bcdc8e30f4/196874413807.jpg/600x600bb.jpg",
+      "colors": [
+        "#665251",
+        "#ba8070"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/essex-honey-mp3-single/6771169151"
+      }
+    },
+    {
+      "id": "nick-hakim-endlessly-waiting-the-reason",
+      "artist": "Nick Hakim",
+      "title": "Endlessly Waiting / The Reason",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Indie",
+        "R&B and Soul"
+      ],
+      "rating": null,
+      "rated": "2026-06-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/5b/27/5c/5b275c8c-4c64-4b40-be14-65eb2f55540a/193436475921_EndlesslyWaitingTheReasonFINALCOVER.jpg/600x600bb.jpg",
+      "colors": [
+        "#858585",
+        "#b0b0b0"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/endlessly-waiting-the-reason-ep/6779739976"
+      }
+    },
+    {
+      "id": "slow-pulp-melodie",
+      "artist": "Slow Pulp",
+      "title": "Melodie",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-06-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/af/23/87/af2387f9-b84c-0664-54ae-fc67f35be87a/0045778817160.png/600x600bb.jpg",
+      "colors": [
+        "#2c4074",
+        "#2d4783"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/melodie/6769823972"
+      }
+    },
+    {
+      "id": "salute-check-check",
+      "artist": "salute",
+      "title": "check check",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "House",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-06-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/98/b8/a7/98b8a79c-af82-0469-a47e-01e64a3155ce/1200214011710.jpg/600x600bb.jpg",
+      "colors": [
+        "#481b1a",
+        "#c0523d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/check-check-single/6770646004"
+      }
+    },
+    {
+      "id": "fruit-bats-the-landfill",
+      "artist": "Fruit Bats",
+      "title": "The Landfill",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-06-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e3/ff/06/e3ff06fc-8ea7-de45-b543-746d04f2478a/63392.jpg/600x600bb.jpg",
+      "colors": [
+        "#73865d",
+        "#4c7939"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/the-landfill/1880482913"
+      }
+    },
+    {
+      "id": "smerz-easy",
+      "artist": "Smerz",
+      "title": "Easy",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-06-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/da/ab/9e/daab9ef0-bf4a-ed7d-0618-9d190cb21e40/cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#9f9b99",
+        "#998867"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/easy-ep/1889579500"
+      }
+    },
+    {
+      "id": "smerz-dreams-guitar-version",
+      "artist": "Smerz",
+      "title": "Dreams (guitar version)",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-06-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/10/78/1f/10781f6c-4f74-f3fc-db66-b5acb05fec95/cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#e69777",
+        "#e97047"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/dreams-guitar-version-single/1882371609"
+      }
+    },
+    {
+      "id": "seiji-oda-right-back-in",
+      "artist": "seiji oda",
+      "others": [
+        "Trunk Boiz"
+      ],
+      "title": "RIGHT BACK IN",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-06-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/1d/63/2c/1d632c9e-4983-7f2d-0c4a-41125ba073f6/193436472128_RIGHTBACKINcover.jpg/600x600bb.jpg",
+      "colors": [
+        "#8a8681",
+        "#b3b0ad"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/right-back-in/6768699441"
+      }
+    },
+    {
+      "id": "tucker-wetmore-sunburn-mixtape",
+      "artist": "Tucker Wetmore",
+      "title": "Sunburn Mixtape",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Country"
+      ],
+      "rating": null,
+      "rated": "2026-06-15",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/54/d4/87/54d487c8-4f89-d303-2c66-d627f36b7f5a/26UMGIM94385.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#a1a19a",
+        "#c19076"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/sunburn-mixtape-ep/6793217917"
+      }
+    },
+    {
+      "id": "noah-kahan-the-great-divide",
+      "artist": "Noah Kahan",
+      "title": "The Great Divide",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-06-10",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/9a/9c/40/9a9c40b0-0ef2-5bc5-6c25-250862e48f77/26UMGIM02802.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#483519",
+        "#5e441d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/the-great-divide/1872239868"
+      }
+    },
+    {
+      "id": "ear-rumspringa",
+      "artist": "ear",
+      "title": "Rumspringa",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic",
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-06-08",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/2d/87/d5/2d87d5a5-dc66-bce1-19b4-05e12a524095/823375164661_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#846860",
+        "#f0335d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/rumspringa/6766858352"
+      }
+    },
+    {
+      "id": "florence-road-spring-forward",
+      "artist": "Florence Road",
+      "title": "Spring Forward",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-06-05",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/9d/56/a7/9d56a73d-2478-8900-46f5-4ebae42d70d0/5026854888583.jpg/600x600bb.jpg",
+      "colors": [
+        "#38302a",
+        "#7f512d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/spring-forward-ep/1884602016"
+      }
+    },
+    {
+      "id": "sophia-stel-how-to-win-at-solitaire",
+      "artist": "Sophia Stel",
+      "title": "How to Win At Solitaire",
+      "kind": "ep",
+      "year": 2025,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-06-05",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/04/b3/72/04b37249-e1fa-8b66-9e77-7ba97ec1aa13/663918224748.jpg/600x600bb.jpg",
+      "colors": [
+        "#937f70",
+        "#ca9d7f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/how-to-win-at-solitaire-ep/1812702904"
+      }
+    },
+    {
+      "id": "slayyyter-broke-bitch-free-tyle",
+      "artist": "Slayyyter",
+      "title": "BROKE BITCH FREE$TYLE",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-06-03",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/cb/52/64/cb5264aa-cfc7-cbfc-1c1a-948db55e87a0/196874280454.jpg/600x600bb.jpg",
+      "colors": [
+        "#3c3e4d",
+        "#81818b"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/broke-bitch-free%24tyle-single/1892137611"
+      }
+    },
+    {
+      "id": "slayyyter-dance-edit",
+      "artist": "Slayyyter",
+      "title": "DANCE... (Edit)",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-06-03",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ee/b7/89/eeb7897f-f173-cd30-7f3c-e1fdd5c61818/196873905204.jpg/600x600bb.jpg",
+      "colors": [
+        "#313d4e",
+        "#195475"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/dance-edit-single/1867580075"
+      }
+    },
+    {
+      "id": "slayyyter-wor-t-girl-in-america",
+      "artist": "Slayyyter",
+      "title": "WOR$T GIRL IN AMERICA",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-06-03",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e7/41/d8/e741d8f3-f8db-d401-5d93-fdfd69d8f17e/196873835891.jpg/600x600bb.jpg",
+      "colors": [
+        "#557181",
+        "#5395b4"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/wor%24t-girl-in-america/1867530577"
+      }
+    },
+    {
+      "id": "hannah-cohen-golden-chain",
+      "artist": "Hannah Cohen",
+      "title": "Golden Chain",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Folk"
+      ],
+      "rating": null,
+      "rated": "2026-06-02",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/06/52/a2/0652a2f4-6605-fd38-842f-935ba9994e73/823375100430_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#876f45",
+        "#bea254"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/golden-chain-single/1890591722"
+      }
+    },
+    {
+      "id": "viv-and-the-sect-penny-s-arcade",
+      "artist": "Viv and the Sect",
+      "title": "Penny's Arcade",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Rock",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-05-22",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/5d/ed/31/5ded314f-5a6e-9873-80ce-9a97a4c85ca7/0.jpg/600x600bb.jpg",
+      "colors": [
+        "#5d7386",
+        "#498fc4"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/pennys-arcade-single/1878389893"
+      }
+    },
+    {
+      "id": "kevin-morby-little-wide-open",
+      "artist": "Kevin Morby",
+      "title": "Little Wide Open",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-05-16",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/d9/ed/a5/d9eda5bd-06a0-af77-9f9e-74bda5ee061d/61710.jpg/600x600bb.jpg",
+      "colors": [
+        "#6b5332",
+        "#a37a39"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/little-wide-open/1870715298"
+      }
+    },
+    {
+      "id": "charlotte-cornfield-hurts-like-hell",
+      "artist": "Charlotte Cornfield",
+      "title": "Hurts Like Hell",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Folk",
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-05-14",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/c0/40/39/c0403919-8990-733a-8f51-c82e13fb0da6/60984.jpg/600x600bb.jpg",
+      "colors": [
+        "#336181",
+        "#407fab"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/hurts-like-hell/1860115035"
+      }
+    },
+    {
+      "id": "aldous-harding-train-on-the-island",
+      "artist": "Aldous Harding",
+      "title": "Train on the Island",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Ambient",
+        "Folk"
+      ],
+      "rating": null,
+      "rated": "2026-05-13",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/71/87/11/7187119a-dca7-bc82-6bd8-e369a982bad0/191400087378.png/600x600bb.jpg",
+      "colors": [
+        "#9c6957",
+        "#b76f51"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/train-on-the-island/1876846303"
+      }
+    },
+    {
+      "id": "isaiah-rashad-it-s-been-awful",
+      "artist": "Isaiah Rashad",
+      "title": "IT'S BEEN AWFUL",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-05-02",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4f/fd/27/4ffd274c-e2cd-078e-8e2a-8c0e33d33090/093624858119.jpg/600x600bb.jpg",
+      "colors": [
+        "#662f24",
+        "#b64530"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/its-been-awful/1892543099"
+      }
+    },
+    {
+      "id": "wendy-eisenberg-wendy-eisenberg",
+      "artist": "Wendy Eisenberg",
+      "title": "Wendy Eisenberg",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Folk",
+        "Indie"
+      ],
+      "rating": null,
+      "rated": "2026-04-30",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/1a/be/c4/1abec466-45aa-9e41-62e9-4b9ead9af44f/61214.jpg/600x600bb.jpg",
+      "colors": [
+        "#eae4dc",
+        "#b98f77"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/wendy-eisenberg/1865963435"
+      }
+    },
+    {
+      "id": "nine-inch-nails-nine-inch-noize",
+      "artist": "Nine Inch Nails",
+      "others": [
+        "Boys Noize"
+      ],
+      "title": "Nine Inch Noize",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "House",
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-04-23",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/90/66/1a/90661ad8-b2e7-45c5-99cd-0f43f49bf179/26UMGIM42560.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#fd1025",
+        "#fe091e"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/nine-inch-noize/1893171321"
+      }
+    },
+    {
+      "id": "jessie-ware-superbloom",
+      "artist": "Jessie Ware",
+      "title": "Superbloom",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-04-21",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/50/ab/34/50ab34f5-11bc-5e78-9c43-80aca9e301b4/25UM2IM06906.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#60302d",
+        "#8d323f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/superbloom/1869414259"
+      }
+    },
+    {
+      "id": "alabaster-deplume-dear-children-of-our-children-i-knew-epilo",
+      "artist": "Alabaster DePlume",
+      "title": "Dear Children Of Our Children, I Knew: Epilogue",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Ambient",
+        "Jazz"
+      ],
+      "rating": null,
+      "rated": "2026-04-20",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/88/ef/4f/88ef4f3e-1406-57da-d50b-6fbfa9e7535c/123989.jpg/600x600bb.jpg",
+      "colors": [
+        "#928a89",
+        "#6c3628"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/dear-children-of-our-children-i-knew-epilogue-ep/1876735677"
+      }
+    },
+    {
+      "id": "fetty-wap-zavier",
+      "artist": "Fetty Wap",
+      "title": "Zavier",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-04-17",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/dc/39/73/dc3973ea-4e4b-7fb7-bfc2-4309ae0c33fb/075679586056.jpg/600x600bb.jpg",
+      "colors": [
+        "#6a6766",
+        "#99352f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/zavier/1885054146"
+      }
+    },
+    {
+      "id": "dababy-be-more-grateful",
+      "artist": "DaBaby",
+      "title": "BE MORE GRATEFUL",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-04-17",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/19/7d/fd/197dfd1a-7ca0-9070-96b2-f7c34528efe7/25UM2IM05347.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#3b484f",
+        "#80888d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/be-more-grateful/1862402656"
+      }
+    },
+    {
+      "id": "thundercat-distracted",
+      "artist": "Thundercat",
+      "title": "Distracted",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "R&B and Soul"
+      ],
+      "rating": null,
+      "rated": "2026-04-14",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8a/9b/5f/8a9b5f98-1ba4-ea86-c70d-2bc19919e99d/5054429208733.png/600x600bb.jpg",
+      "colors": [
+        "#5d5d5c",
+        "#969695"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/distracted/1861531667"
+      }
+    },
+    {
+      "id": "alix-perez-sabotage",
+      "artist": "Alix Perez",
+      "title": "Sabotage",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Funk",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-04-13",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/49/9f/14/499f1431-c535-c9d1-4fae-5583be7c38d3/cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#947571",
+        "#b72c22"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/sabotage/1870137823"
+      }
+    },
+    {
+      "id": "54-ultra-turnaround-i-m-hooked",
+      "artist": "54 Ultra",
+      "title": "Turnaround / I'm Hooked",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "R&B and Soul"
+      ],
+      "rating": null,
+      "rated": "2026-04-13",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/25/b7/67/25b767b1-3ebb-7c6b-c268-be141954fc2d/26UMGIM30303.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#825e3e",
+        "#81543d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/turnaround-im-hooked-single/1885084282"
+      }
+    },
+    {
+      "id": "anotr-withness",
+      "artist": "ANOTR",
+      "others": [
+        "54 Ultra"
+      ],
+      "title": "Withness",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "House"
+      ],
+      "rating": null,
+      "rated": "2026-04-13",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/d1/4e/8f/d14e8f6e-3bb3-ee1d-1e7f-de4a59af25d0/14447.jpg/600x600bb.jpg",
+      "colors": [
+        "#c6ada1",
+        "#e67651"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/withness/6800491553"
+      }
+    },
+    {
+      "id": "gorillaz-the-mountain",
+      "artist": "Gorillaz",
+      "others": [
+        "Asha Bhosle",
+        "Gruff Rhys",
+        "Ajay Prasanna",
+        "Amaan Ali Bangash",
+        "Ayaan Ali Bangash"
+      ],
+      "title": "The Mountain",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-04-13",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/86/b5/3f/86b53fc7-cc73-c735-17fb-549fc459edca/199538459005.jpg/600x600bb.jpg",
+      "colors": [
+        "#7c6a48",
+        "#ba9860"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/the-mountain/1837237742"
+      }
+    },
+    {
+      "id": "lauren-auder-whole-world-as-vigil",
+      "artist": "Lauren Auder",
+      "title": "Whole World As Vigil",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-04-12",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/61/e5/58/61e5582e-ba82-8133-3204-8c6aeb0b0aa6/117957.jpg/600x600bb.jpg",
+      "colors": [
+        "#30313e",
+        "#4e5c88"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/whole-world-as-vigil/1845253730"
+      }
+    },
+    {
+      "id": "courtney-barnett-creature-of-habit",
+      "artist": "Courtney Barnett",
+      "title": "Creature of Habit",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt",
+        "Country"
+      ],
+      "rating": null,
+      "rated": "2026-04-10",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/b9/64/30/b9643013-9966-3584-f606-893462ec614e/810090098302_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#a19e9d",
+        "#c2c0bf"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/creature-of-habit/1868686713"
+      }
+    },
+    {
+      "id": "tom-misch-full-circle",
+      "artist": "Tom Misch",
+      "title": "Full Circle",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Indie",
+        "R&B and Soul"
+      ],
+      "rating": null,
+      "rated": "2026-04-08",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/5c/b6/65/5cb6652a-dc9d-73f7-eecd-108c4c237af6/199806550625.jpg/600x600bb.jpg",
+      "colors": [
+        "#f3f3ea",
+        "#f7f7f2"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/full-circle/1868437787"
+      }
+    },
+    {
+      "id": "the-strokes-reality-awaits",
+      "artist": "The Strokes",
+      "title": "Reality Awaits",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Indie",
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-04-07",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/8c/b5/73/8cb573b1-f77f-6962-a5fd-6d714440498a/196874161005.jpg/600x600bb.jpg",
+      "colors": [
+        "#837889",
+        "#768fc0"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/reality-awaits/1891161441"
+      }
+    },
+    {
+      "id": "charlotte-cardin-midnight-mon-amour",
+      "artist": "Charlotte Cardin",
+      "title": "Midnight, mon amour",
+      "kind": "album",
+      "year": 2027,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-04-03",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4c/19/bb/4c19bb1f-8d2d-e586-4134-573036adbb5f/885288126464.jpg/600x600bb.jpg",
+      "colors": [
+        "#3c3c3c",
+        "#808080"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/midnight-mon-amour/6820598682"
+      }
+    },
+    {
+      "id": "alewya-zero",
+      "artist": "Alewya",
+      "others": [
+        "Dagmawit Ameha"
+      ],
+      "title": "Zero",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-04-03",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/af/13/08/af13084a-0ba7-ed48-abfa-755ed5867cac/5056556175346_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#a32326",
+        "#ae2428"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/zero/1880699673"
+      }
+    },
+    {
+      "id": "robyn-sexistential",
+      "artist": "Robyn",
+      "title": "Sexistential",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-04-03",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/41/3d/16/413d16f4-c9a1-9c4b-11c2-cae616a49f9d/889030046772.png/600x600bb.jpg",
+      "colors": [
+        "#7c6e65",
+        "#b58e7a"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/sexistential/1852752613"
+      }
+    },
+    {
+      "id": "st-vincent-live-in-london-bbc-proms-at-the-royal-albert-hall",
+      "artist": "St. Vincent",
+      "others": [
+        "Jules Buckley"
+      ],
+      "title": "LIVE IN LONDON! (BBC Proms at the Royal Albert Hall)",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-04-02",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/76/dc/c9/76dcc9e9-b049-98f2-7456-940805a37bc4/00823375059417_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#7d7b76",
+        "#aaa9a6"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/live-in-london-bbc-proms-at-the-royal-albert-hall/1885027325"
+      }
+    },
+    {
+      "id": "jenevieve-crysalis-coda",
+      "artist": "Jenevieve",
+      "others": [
+        "Jordan Ward"
+      ],
+      "title": "CRYSALIS (CODA)",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt",
+        "R&B and Soul"
+      ],
+      "rating": null,
+      "rated": "2026-03-31",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ca/f7/34/caf734a7-b689-e155-309f-7db5abc32268/26UMGIM51369.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#bb614f",
+        "#d55836"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/crysalis-coda/6766377181"
+      }
+    },
+    {
+      "id": "jing-ru-land-wander",
+      "artist": "Jing Ru",
+      "title": "Land, Wander",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Classical"
+      ],
+      "rating": null,
+      "rated": "2026-03-27",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/35/32/c3/3532c3ab-a6f4-ff89-c0a9-27f6acc1447b/4066004930589_3000.jpg/600x600bb.jpg",
+      "colors": [
+        "#38444e",
+        "#5981a4"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/land-wander-single/1876509980"
+      }
+    },
+    {
+      "id": "p-lo-out-the-box",
+      "artist": "P-Lo",
+      "title": "OUT THE BOX",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-03-27",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/6a/de/e9/6adee975-8331-4ca5-2b42-d2a4500637a3/199316719246_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#1d2646",
+        "#323b84"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/out-the-box/6796901026"
+      }
+    },
+    {
+      "id": "bill-callahan-my-days-of-58",
+      "artist": "Bill Callahan",
+      "title": "My Days of 58",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt",
+        "Country"
+      ],
+      "rating": null,
+      "rated": "2026-03-18",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/1d/8e/7a/1d8e7ab4-364a-b86d-0c23-c920c25ee502/781484096429.png/600x600bb.jpg",
+      "colors": [
+        "#292d32",
+        "#4f5f87"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/my-days-of-58/1846471021"
+      }
+    },
+    {
+      "id": "denzel-curry-strictly-4-the-scythe",
+      "artist": "Denzel Curry",
+      "others": [
+        "BKTHERULA",
+        "LAZER DIM 700"
+      ],
+      "title": "Strictly 4 The Scythe",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-03-17",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/11/9e/fa/119efae0-6ad0-75d9-4cf4-e61839e0a3ca/25CRGIM52491.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#5b5c73",
+        "#7478b7"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/strictly-4-the-scythe/1888625054"
+      }
+    },
+    {
+      "id": "nef-the-pharaoh-changszn-4",
+      "artist": "Nef The Pharaoh",
+      "others": [
+        "Bijan"
+      ],
+      "title": "ChangSzn 4",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Others"
+      ],
+      "rating": null,
+      "rated": "2026-03-16",
+      "cover": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02e2bf7173a2970611124adb78",
+      "colors": [
+        "#7d807c",
+        "#266d85"
+      ],
+      "links": {
+        "spotify": "https://open.spotify.com/track/0V1X6p9vAvhW3rIih9ZUPP"
+      }
+    },
+    {
+      "id": "seiji-oda-aquarium27",
+      "artist": "seiji oda",
+      "others": [
+        "OMGKENNY"
+      ],
+      "title": "aquarium27",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-03-15",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e1/70/a6/e170a67d-048d-4b73-8da9-789c29a7867e/193436460064_noendcover.jpg/600x600bb.jpg",
+      "colors": [
+        "#327264",
+        "#116771"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/aquarium27-single/1875329189"
+      }
+    },
+    {
+      "id": "bon-iver-heavenly-father-mediolanum-milan-it-nov-05-2022",
+      "artist": "Bon Iver",
+      "title": "HEAVENLY FATHER - Mediolanum, Milan, IT. Nov 05 2022",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Others"
+      ],
+      "rating": null,
+      "rated": "2026-03-15",
+      "cover": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e029b78b40661e140d8fcba270d",
+      "colors": [
+        "#f6e418",
+        "#f8e512"
+      ],
+      "links": {
+        "spotify": "https://open.spotify.com/track/4XyteovQUzWDoQsx07M2en"
+      }
+    },
+    {
+      "id": "james-blake-trying-times",
+      "artist": "James Blake",
+      "title": "Trying Times",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-03-15",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f2/44/f7/f244f787-d498-d60d-4a32-3ad34c1f43d6/00198704897474_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#403d35",
+        "#83817c"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/trying-times/1862353780"
+      }
+    },
+    {
+      "id": "fabiano-do-nascimento-aquaticos",
+      "artist": "Fabiano do Nascimento",
+      "others": [
+        "E Ruscha V"
+      ],
+      "title": "Aquáticos",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Ambient",
+        "Jazz"
+      ],
+      "rating": null,
+      "rated": "2026-03-14",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/5c/e0/49/5ce04965-ccdc-8116-dac8-cd9425ba3159/764656548162_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#4f6c9f",
+        "#405893"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/aqu%C3%A1ticos/1853608428"
+      }
+    },
+    {
+      "id": "gena-the-pleasure-is-yours",
+      "artist": "GENA",
+      "others": [
+        "Liv.e",
+        "Karriem Riggins"
+      ],
+      "title": "The Pleasure Is Yours",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Experimental",
+        "Hip-hop"
+      ],
+      "rating": null,
+      "rated": "2026-03-09",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/12/a2/de/12a2de31-d0fd-8530-95d5-09c2c73b6a5b/3663729419644_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#664b55",
+        "#b7452f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/the-pleasure-is-yours/1860331452"
+      }
+    },
+    {
+      "id": "isabel-pine-fables",
+      "artist": "Isabel Pine",
+      "title": "Fables",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Ambient",
+        "Classical"
+      ],
+      "rating": null,
+      "rated": "2026-03-06",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/53/a4/60/53a46051-ce3a-3d3a-3c17-56b0b93d96be/796441824922.jpg/600x600bb.jpg",
+      "colors": [
+        "#828684",
+        "#aeb0af"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/fables/1867029720"
+      }
+    },
+    {
+      "id": "duckwrth-a-a-f-b-sides",
+      "artist": "Duckwrth",
+      "title": "A.A.F.B-Sides",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-03-06",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ed/6c/9f/ed6c9fb6-3235-1e51-3e71-5862322e1070/193436480819_DuckwrthBSIDESDIGITALCoverFinal.jpg/600x600bb.jpg",
+      "colors": [
+        "#3f6780",
+        "#3a7a9e"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/a-a-f-b-sides/6794325408"
+      }
+    },
+    {
+      "id": "julianna-riolino-echo-in-the-dust",
+      "artist": "Julianna Riolino",
+      "title": "Echo in the Dust",
+      "kind": "album",
+      "year": 2025,
+      "genres": [
+        "Country"
+      ],
+      "rating": null,
+      "rated": "2026-03-04",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/a0/a1/a4/a0a1a406-ffd7-5b33-240a-b2ddd6a4ee89/199350888908.jpg/600x600bb.jpg",
+      "colors": [
+        "#412815",
+        "#88532f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/echo-in-the-dust/1819523324"
+      }
+    },
+    {
+      "id": "squarepusher-kammerkonzert",
+      "artist": "Squarepusher",
+      "title": "Kammerkonzert",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-03-03",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/16/0a/07/160a0752-bb5b-0205-4164-26e3c6ca4368/5056818805707.png/600x600bb.jpg",
+      "colors": [
+        "#8fa2cb",
+        "#356dec"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/kammerkonzert/1873293289"
+      }
+    },
+    {
+      "id": "pinkpantheress-illegal-four-tet",
+      "artist": "PinkPantheress",
+      "others": [
+        "Four Tet"
+      ],
+      "title": "Illegal + Four Tet",
+      "kind": "single",
+      "year": 2025,
+      "genres": [
+        "Pop",
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-03-03",
+      "cover": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0283e14d154d8da2507af9f74d",
+      "colors": [
+        "#c3bcc7",
+        "#4c76af"
+      ],
+      "links": {
+        "spotify": "https://open.spotify.com/track/0hx680ZzQUWHqIbbj21XQj"
+      }
+    },
+    {
+      "id": "american-football-american-football-lp4",
+      "artist": "American Football",
+      "title": "American Football (Lp4)",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-03-03",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/37/4d/30/374d3053-9c23-44a0-ff3c-fbd1a1dd3c3b/644110051592.png/600x600bb.jpg",
+      "colors": [
+        "#7c2527",
+        "#a32b27"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/american-football-lp4/1866725716"
+      }
+    },
+    {
+      "id": "mitski-nothing-s-about-to-happen-to-me",
+      "artist": "Mitski",
+      "title": "Nothing's About to Happen to Me",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-03-01",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/49/55/e4/4955e4d7-f47b-cc11-d8bc-12755a6427a3/61012.jpg/600x600bb.jpg",
+      "colors": [
+        "#948b74",
+        "#7a703d"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/nothings-about-to-happen-to-me/1860622550"
+      }
+    },
+    {
+      "id": "buck-meek-the-mirror",
+      "artist": "Buck Meek",
+      "title": "The Mirror",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-02-25",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/36/66/ff/3666ffe1-0f7b-2819-115a-0c41fda5f884/191400087071.png/600x600bb.jpg",
+      "colors": [
+        "#1c201c",
+        "#d19d75"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/the-mirror/1854203200"
+      }
+    },
+    {
+      "id": "baby-keem-ca-ino",
+      "artist": "Baby Keem",
+      "title": "Ca$ino",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Hip-hop",
+        "Funk"
+      ],
+      "rating": null,
+      "rated": "2026-02-20",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/86/97/c7/8697c7d8-2565-118e-b461-bfcc22193cfe/196874126554.jpg/600x600bb.jpg",
+      "colors": [
+        "#7f675a",
+        "#945241"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/ca%24ino/1878399948"
+      }
+    },
+    {
+      "id": "sun-kil-moon-murals",
+      "artist": "Sun Kil Moon",
+      "title": "Murals",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-02-10",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f2/51/4f/f2514f5a-013d-9678-7736-fa748b7f3b1c/859736061737_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#3d697e",
+        "#45788f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/murals/1893223485"
+      }
+    },
+    {
+      "id": "by-storm-my-ghosts-go-ghost",
+      "artist": "By Storm",
+      "others": [
+        "Injury Reserve"
+      ],
+      "title": "My Ghosts Go Ghost",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Electronic",
+        "Experimental"
+      ],
+      "rating": null,
+      "rated": "2026-02-06",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/07/8f/21/078f2133-1c3c-aeed-a08f-74f535d7e3e4/193436454834_MGGGCoverIRL.jpg/600x600bb.jpg",
+      "colors": [
+        "#212321",
+        "#6f706e"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/my-ghosts-go-ghost/1869647098"
+      }
+    },
+    {
+      "id": "a-g-cook-the-moment-the-score",
+      "artist": "A. G. Cook",
+      "title": "The Moment (The Score)",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-02-03",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/41/b6/65/41b665b2-958d-9451-fb16-a01ec04e38d3/617308009620_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#464349",
+        "#1e3b76"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/the-moment-the-score/6785450715"
+      }
+    },
+    {
+      "id": "ramonpang-matrix-bloom",
+      "artist": "RamonPang",
+      "title": "Matrix Bloom",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-01-31",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/69/15/11/691511e9-4354-2d14-6f24-73ae8701847f/199891342297_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#93ceb9",
+        "#64e3d0"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/matrix-bloom-single/1869331402"
+      }
+    },
+    {
+      "id": "empire-of-the-sun-alive-reimagined",
+      "artist": "Empire Of The Sun",
+      "others": [
+        "SG Lewis"
+      ],
+      "title": "Alive (Reimagined)",
+      "kind": "ep",
+      "year": 2026,
+      "genres": [
+        "Electronic"
+      ],
+      "rating": null,
+      "rated": "2026-01-30",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/c9/70/37/c97037ec-28bd-3c80-0a83-d10095940528/25UM2IM03146.rgb.jpg/600x600bb.jpg",
+      "colors": [
+        "#4c6c94",
+        "#1f74ad"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/alive-reimagined-ep/1862021154"
+      }
+    },
+    {
+      "id": "cate-le-bon-always-the-same-feat-st-vincent",
+      "artist": "Cate Le Bon",
+      "others": [
+        "St. Vincent"
+      ],
+      "title": "Always The Same (feat. St. Vincent)",
+      "kind": "single",
+      "year": 2026,
+      "genres": [
+        "Pop"
+      ],
+      "rating": null,
+      "rated": "2026-01-30",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a9/26/07/a9260727-f3ae-bde2-aa55-83d96b426ad4/184923138627_cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#a06255",
+        "#a15946"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/always-the-same-feat-st-vincent-single/1860888648"
+      }
+    },
+    {
+      "id": "viagra-boys-viagr-aboys",
+      "artist": "Viagra Boys",
+      "title": "viagr aboys",
+      "kind": "album",
+      "year": 2025,
+      "genres": [
+        "Rock"
+      ],
+      "rating": null,
+      "rated": "2026-01-29",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e3/40/ce/e340cee4-722d-ceaf-ac0b-c43dc7a26841/8721253438830.png/600x600bb.jpg",
+      "colors": [
+        "#cec6c3",
+        "#e5876f"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/viagr-aboys/1790124734"
+      }
+    },
+    {
+      "id": "joji-piss-in-the-wind",
+      "artist": "Joji",
+      "title": "Piss In The Wind",
+      "kind": "album",
+      "year": 2026,
+      "genres": [
+        "Alt"
+      ],
+      "rating": null,
+      "rated": "2026-01-23",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/58/1b/85/581b8559-1868-e64c-c796-b117bb417dcc/198704821745_Cover.jpg/600x600bb.jpg",
+      "colors": [
+        "#622d25",
+        "#ca4c40"
+      ],
+      "links": {
+        "apple": "https://music.apple.com/us/album/piss-in-the-wind/1849706656"
+      }
+    }
+  ],
   "tops": {}
 }
