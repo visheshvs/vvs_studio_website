@@ -27,9 +27,9 @@ async function spotifyCover(songId: string): Promise<string | undefined> {
 
 function checked(input: unknown): Asked {
   const asked = input as Asked, text = (t: unknown, most: number) => typeof t === 'string' && t.length > 0 && t.length <= most;
-  const fine = asked && text(asked.artist, 200) && Array.isArray(asked.groups) && asked.groups.length > 0 && asked.groups.length <= 80
-    && asked.groups.every((g) => g && text(g.title, 400) && typeof g.date === 'string' && Array.isArray(g.songs) && g.songs.length > 0 && g.songs.length <= 300
-      && g.songs.every((s) => s && text(s.title, 400) && Array.isArray(s.artists) && typeof s.id === 'string'));
+  const fine = asked && text(asked.artist, 1000) && Array.isArray(asked.groups) && asked.groups.length > 0 && asked.groups.length <= 80
+    && asked.groups.every((g) => g && text(g.title, 2000) && typeof g.date === 'string' && Array.isArray(g.songs) && g.songs.length > 0 && g.songs.length <= 300
+      && g.songs.every((s) => s && text(s.title, 2000) && Array.isArray(s.artists) && typeof s.id === 'string'));
   if (!fine) throw new Error('That is not an artist and their songs');
   return { artist: asked.artist, groups: asked.groups.map((g) => ({ ...g, artist: asked.artist })) };
 }
@@ -37,6 +37,8 @@ function checked(input: unknown): Asked {
 // Every release behind one artist's songs in the playlist.
 export async function matchArtist(input: unknown): Promise<Piece[]> {
   const { artist, groups } = checked(input);
+  // A name with no letters or numbers in it cannot be asked of Apple: the playlist's own words are kept.
+  if (!flat(artist)) return Promise.all(groups.map(async (g) => fromPlaylist(g, await spotifyCover(g.songs[0].id))));
   type Artist = { artistId: number; artistName: string };
   // Several artists can share a name: the first whose releases include one that the playlist names.
   const ids = (await apple<Artist>(`search?media=music&entity=musicArtist&limit=8&term=${encodeURIComponent(artist)}`)).filter((a) => flat(a.artistName) === flat(artist)).map((a) => a.artistId).slice(0, 3);

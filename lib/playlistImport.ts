@@ -55,7 +55,8 @@ export type Group = { artist: string; title: string; date: string; songs: Song[]
 export function groupsOf(songs: Song[]): Group[] {
   const groups = new Map<string, Group>();
   for (const s of songs) {
-    const key = `${flat(s.artists[0])}|${flat(baseTitle(s.album))}`;
+    // (A name written without letters or numbers is compared as it is.)
+    const key = `${flat(s.artists[0]) || s.artists[0]}|${flat(baseTitle(s.album)) || s.album}`;
     if (!groups.has(key)) groups.set(key, { artist: s.artists[0], title: baseTitle(s.album), date: s.date, songs: [] });
     groups.get(key)!.songs.push(s);
   }
@@ -64,7 +65,7 @@ export function groupsOf(songs: Song[]): Group[] {
 export type Asked = { artist: string; groups: Group[] };
 export function byArtist(groups: Group[]): Asked[] {
   const artists = new Map<string, Asked>();
-  for (const g of groups) { const key = flat(g.artist); if (!artists.has(key)) artists.set(key, { artist: g.artist, groups: [] }); artists.get(key)!.groups.push(g); }
+  for (const g of groups) { const key = flat(g.artist) || g.artist; if (!artists.has(key)) artists.set(key, { artist: g.artist, groups: [] }); artists.get(key)!.groups.push(g); }
   return [...artists.values()];
 }
 
@@ -114,7 +115,7 @@ export function fromColl(c: Coll, g: Group, note?: string): Piece {
 export function fromPlaylist(g: Group, cover?: string): Piece {
   const one = g.songs.length === 1 && songKey(g.songs[0].title).startsWith(flat(g.title)), id = g.songs[0].id;
   return {
-    key: `playlist:${flat(g.artist)}|${flat(g.title)}`, artist: g.artist, title: g.title, kind: one ? 'single' : 'album', year: Number(g.date.slice(0, 4)) || 0,
+    key: `playlist:${flat(g.artist) || g.artist}|${flat(g.title) || g.title}`, artist: g.artist, title: g.title, kind: one ? 'single' : 'album', year: Number(g.date.slice(0, 4)) || 0,
     ...(cover ? { cover } : {}), links: id ? { spotify: `https://open.spotify.com/track/${id}` } : {}, songs: g.songs,
     notes: ['Not found in Apple Music: check the kind' + (cover ? '' : ' and add a cover')], unsure: true,
   };

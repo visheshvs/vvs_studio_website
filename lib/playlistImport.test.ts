@@ -81,4 +81,9 @@ test('what is found becomes a release that is not rated yet', () => {
   assert.equal(fromPlaylist(edit).kind, 'single');
   assert.equal(inLog(piece, [{ ...(release as Release), id: 'x', artist: 'ROBYN', title: 'Sexistential (Deluxe)', links: {} }]), true);
   assert.equal(inLog(piece, []), false);
+  // Names written in signs alone still make their own groups.
+  const signs = groupsOf(songsOf([HEAD, line('g', '♡', '☆☆', '◞༎ຶ'), line('h', '♡♡', '★', '◞༎ຶ')].join('\n')));
+  assert.equal(signs.length, 2);
+  assert.equal(byArtist(signs).length, 1);
+  assert.notEqual(fromPlaylist(signs[0]).key, fromPlaylist(signs[1]).key);
 });
