@@ -40,6 +40,7 @@ export type Top = { albums: string[]; singles: string[] };
 export type Which = keyof Top;
 // (A compilation goes with the albums.)
 export const WHICH_NAME: Record<Which, string> = { albums: 'albums and EPs', singles: 'singles' };
+export const topName = (year: number, which: Which) => `My Top ${WHICH_NAME[which]} of ${year}`;
 export type Log = { releases: Release[]; tops: Record<string, Top> };
 export const EMPTY: Log = { releases: [], tops: {} };
 

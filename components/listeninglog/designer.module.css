@@ -61,6 +61,15 @@ main.page { color-scheme: light; padding: 2rem clamp(1rem, 3vw, 3rem) 6.5rem; }
 .name { display: grid; min-width: 0; line-height: 1.3; }
 .name b, .name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .name small { color: #57534e; }
+/* Its kind, in a colour of its own: the chip on a release, and the button that shows only that kind. */
+.page [data-kind='album'] { --ink: #1d4ed8; --wash: #dbeafe; }
+.page [data-kind='ep'] { --ink: #7e22ce; --wash: #f3e8ff; }
+.page [data-kind='single'] { --ink: #be185d; --wash: #fce7f3; }
+.page [data-kind='compilation'] { --ink: #0f766e; --wash: #ccfbf1; }
+.kind { display: inline-block; padding: 0.05rem 0.45rem; border: 1px solid var(--ink); border-radius: 99px; background: var(--wash); color: var(--ink); font-size: 0.6875rem; font-weight: 600; line-height: 1.35; }
+.kinds { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.page .kinds button { border-color: var(--ink); border-radius: 99px; background: var(--wash); color: var(--ink); }
+.page .kinds button[aria-pressed='true'] { background: var(--ink); color: #fff; }
 .noCover { display: block; background: #e7e5e4; }
 
 /* The top of the year: each list, and beneath it the releases that can join, any number ticked at once. */
@@ -69,7 +78,10 @@ main.page { color-scheme: light; padding: 2rem clamp(1rem, 3vw, 3rem) 6.5rem; }
 .top li { display: grid; grid-template-columns: 1.5rem 2.25rem minmax(0, 1fr) auto auto auto; gap: 0.5rem; align-items: center; margin: 0; padding: 0.3rem 0; border-top: 1px solid #e7e5e4; }
 .top li > b { text-align: right; font-variant-numeric: tabular-nums; }
 .top img, .top .noCover { width: 2.25rem; height: 2.25rem; object-fit: cover; border-radius: 3px; }
-.picker { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; max-height: 23rem; margin: 0; padding: 0.5rem; overflow-y: auto; background: #f5f5f4; border: 1px solid #e7e5e4; border-radius: 8px; }
+.picker ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; }
+.picker h4 { margin: 0 0 0.375rem; font-size: 0.8125rem; font-weight: 600; }
+.picker > div + div { margin-top: 1rem; }
+.picker { max-height: 23rem; padding: 0.5rem; overflow-y: auto; background: #f5f5f4; border: 1px solid #e7e5e4; border-radius: 8px; }
 .picker li { min-width: 0; margin: 0; }
 .page .picker button { display: grid; grid-template-columns: 3rem minmax(0, 1fr) 1.5rem; gap: 0.6rem; align-items: center; width: 100%; padding: 0.35rem 0.5rem 0.35rem 0.35rem; text-align: left; cursor: pointer; }
 .page .picker button:hover { border-color: #78716c; }

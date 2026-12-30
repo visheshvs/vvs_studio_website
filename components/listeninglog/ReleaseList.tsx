@@ -4,8 +4,9 @@
 // in LogDesigner, so that a filter or a search never loses them.
 import Link from 'next/link';
 import { memo, useMemo, useState } from 'react';
-import { byline, inOrder, KIND_NAME, PLACE_NAME, PLACES, ratingOf, toCheck, type Release } from '@/lib/listeningLog';
+import { byline, inOrder, KIND_NAME, KINDS, PLACE_NAME, PLACES, ratingOf, toCheck, type Kind, type Release } from '@/lib/listeningLog';
 import { editOf, type Edit } from '@/lib/releaseEdit';
+import KindChip from './KindChip';
 import styles from './designer.module.css';
 import { today } from './today';
 
@@ -21,7 +22,7 @@ const Row = memo(function Row({ r, edit, state, open, day, onEdit, onUndo, onOpe
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {r.cover ? <img src={r.cover} alt="" loading="lazy" /> : <span className={styles.noCover} />}
         <span className={styles.name}>
-          <b>{r.title}</b><small>{byline(r)}</small><small>{KIND_NAME[r.kind]}, {r.genres.join(' and ')}, {r.year}</small>
+          <b>{r.title}</b><small>{byline(r)}</small><small><KindChip kind={r.kind} /> {r.genres.join(' and ')}, {r.year}</small>
           <small className={styles.places}>{PLACES.filter((p) => r.links[p]).map((p) => <a key={p} href={r.links[p]} target="_blank" rel="noreferrer">{PLACE_NAME[p]}</a>)}</small>
         </span>
         <input className={styles.rating} type="number" min={0} max={10} step={0.1} placeholder={ratingOf({ rating: null })} aria-label={`Rating ${of}`} value={e.rating} onChange={(ev) => onEdit(r, { rating: ev.target.value })} />
@@ -54,15 +55,18 @@ export default function ReleaseList({ releases, edits, states, open, finding, on
   releases: Release[]; edits: Record<string, Edit>; states: Record<string, State>; open?: string; finding: string; onFind: () => void;
 } & Acts) {
   const [show, setShow] = useState<Show>('all');
+  const [kinds, setKinds] = useState<Kind[]>([]); // none is all of them
   const [words, setWords] = useState('');
   const fits = (r: Release, k: Show) => (k === 'all' ? true : k === 'check' ? Boolean(toCheck(r, today())) : (r.rating === null) === (k === 'waiting'));
-  const count = (k: Show) => releases.filter((r) => fits(r, k)).length;
+  const ofKind = (r: Release) => !kinds.length || kinds.includes(r.kind);
+  // Each count is of what its button would show beside the other choice.
+  const count = (k: Show) => releases.filter((r) => ofKind(r) && fits(r, k)).length;
   // Which rows are shown, and their order, stay as they are while rows are saved: a rated one does not
   // jump away before it has said that it is saved. They are chosen again with the filter or the search.
   const all = releases.map((r) => r.id).join();
-  const ids = useMemo(() => inOrder(releases, 'new').filter((r) => fits(r, show) && `${byline(r)} ${r.title}`.toLowerCase().includes(words.trim().toLowerCase())).map((r) => r.id),
+  const ids = useMemo(() => inOrder(releases, 'new').filter((r) => ofKind(r) && fits(r, show) && `${byline(r)} ${r.title}`.toLowerCase().includes(words.trim().toLowerCase())).map((r) => r.id),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [all, show, words]);
+  [all, show, kinds, words]);
   const byId = new Map(releases.map((r) => [r.id, r])), unlooked = releases.filter((r) => !r.looked).length;
 
   return (
@@ -70,6 +74,9 @@ export default function ReleaseList({ releases, edits, states, open, finding, on
       <h2>{releases.length} {releases.length === 1 ? 'release' : 'releases'}</h2>
       <div className={`${styles.bar} ${styles.stick}`}>
         {(Object.keys(SHOWN) as Show[]).map((k) => <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)}>{SHOWN[k]} ({count(k)})</button>)}
+        <span className={styles.kinds} role="group" aria-label="Kinds, any number">
+          {KINDS.map((k) => <button key={k} type="button" data-kind={k} aria-pressed={kinds.includes(k)} onClick={() => setKinds(kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k])}>{KIND_NAME[k]} ({releases.filter((r) => r.kind === k && fits(r, show)).length})</button>)}
+        </span>
         <input type="search" value={words} onChange={(e) => setWords(e.target.value)} placeholder="Artist or title" aria-label="Search the releases" />
         {count('waiting') > 0 && <Link href="/designer/log/rate">Rate them one at a time</Link>}
         {(finding || unlooked > 0) && <button type="button" onClick={onFind} title="Looks for each one on Spotify, Bandcamp, Apple Music and YouTube Music">{finding ? `Stop finding links (${finding})` : `Find links for ${unlooked} new`}</button>}

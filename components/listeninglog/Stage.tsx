@@ -10,14 +10,14 @@
 // the Atmospheric Depth Gallery by Houmahani Kane (Codrops): their ideas, none of their code.
 // The covers are plain pictures moved with CSS 3D, so they need nothing from the stores but the
 // picture itself.
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { byline, ratingOf, type Release } from '@/lib/listeningLog';
 import Cover, { tones } from './Cover';
 import { Specs, type View } from './ListeningLog';
 import styles from './log.module.css';
 
 export type Go = (where: 'start' | 'end') => void;
-type Props = { releases: Release[]; view: View; heading: string | null; list: RefObject<HTMLOListElement | null>; go: RefObject<Go | null>; frozen: boolean; onOpen: (id: string) => void };
+type Props = { releases: Release[]; view: View; heading: string | null; share: ReactNode; playing: boolean; list: RefObject<HTMLOListElement | null>; go: RefObject<Go | null>; frozen: boolean; onOpen: (id: string) => void };
 // Where a cover stands: moved from the middle of the window, turned, scaled, and how solid it is.
 type Pose = { x: number; y: number; z: number; ry: number; rx: number; s: number; o: number };
 const GONE: Pose = { x: 0, y: 0, z: 0, ry: 0, rx: 0, s: 1, o: 0 };
@@ -26,6 +26,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const REACH = 7;     // how many covers either side of the nearest are drawn
 const FLIGHT = 0.95; // seconds from one view to another
+const PAUSE = 3500;  // how long the slideshow rests on a release, in thousandths of a second
 
 // An arrow for the buttons that step through the releases; with `end`, to the first or the last.
 export const Arrow = ({ back, end, turn }: { back?: boolean; end?: boolean; turn?: number }) => (
@@ -34,7 +35,7 @@ export const Arrow = ({ back, end, turn }: { back?: boolean; end?: boolean; turn
   </svg>
 );
 
-export default function Stage({ releases, view, heading, list, go, frozen, onOpen }: Props) {
+export default function Stage({ releases, view, heading, share, playing, list, go, frozen, onOpen }: Props) {
   const [near, setNear] = useState(0);
   const scene = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
@@ -44,6 +45,17 @@ export default function Stage({ releases, view, heading, list, go, frozen, onOpe
   live.current = { view, n: releases.length, frozen };
 
   useEffect(() => { at.current.to = 0; }, [releases]);
+  // The slideshow: one release at a time, and from the last back to the first. The wait starts again
+  // whenever another release comes to the front, by itself or by hand, and holds while one is open.
+  useEffect(() => {
+    if (!playing || frozen || view === 'list') return;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      const a = at.current, next = Math.round(a.to) + 1;
+      a.to = next < releases.length ? next : 0;
+    }, PAUSE);
+    return () => clearInterval(timer);
+  }, [playing, frozen, view, releases, near]);
   // The room takes the nearest cover's colours.
   const r = releases[Math.min(near, releases.length - 1)];
   useEffect(() => {
@@ -270,7 +282,7 @@ export default function Stage({ releases, view, heading, list, go, frozen, onOpe
       </div>
       {staged && r && (
         <div className={styles.caption}>
-          <p className={styles.count}>{two(near + 1)} / {two(releases.length)}{heading && <span>{heading}</span>}</p>
+          <div className={styles.count}><span>{two(near + 1)} / {two(releases.length)}</span>{heading && <span>{heading}</span>}{share}</div>
           <button type="button" className={styles.step} onClick={() => go.current?.('start')} disabled={near === 0} aria-label="The first release"><Arrow back end /></button>
           <button type="button" className={styles.step} onClick={() => step(-1)} disabled={near === 0} aria-label="The release before"><Arrow back /></button>
           {/* The words open the release, as its cover does. */}

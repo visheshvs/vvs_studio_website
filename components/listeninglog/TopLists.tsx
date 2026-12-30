@@ -2,7 +2,8 @@
 // The top of a year in the Designer: two lists made by hand. Any number of releases are ticked at once,
 // and join the list in the order they were ticked. The lists are saved from the bar with everything else.
 import { useState } from 'react';
-import { byline, inOrder, KIND_NAME, ratingOf, startTop, whichOf, WHICH_NAME, yearsOf, type Log, type Release, type Which } from '@/lib/listeningLog';
+import { byline, inOrder, ratingOf, startTop, topName, whichOf, WHICH_NAME, yearsOf, type Log, type Release, type Which } from '@/lib/listeningLog';
+import KindChip from './KindChip';
 import styles from './designer.module.css';
 
 type Keep = (tops: Log['tops']) => void;
@@ -10,19 +11,25 @@ type Keep = (tops: Log['tops']) => void;
 function TopList({ which, year, log, keep }: { which: Which; year: number; log: Log; keep: Keep }) {
   const [ticked, setTicked] = useState<string[]>([]);
   const [words, setWords] = useState('');
+  const [others, setOthers] = useState(false); // releases of other years too
   const top = log.tops[String(year)] ?? { albums: [], singles: [] }, list = top[which];
   const save = (ids: string[]) => keep({ ...log.tops, [String(year)]: { ...top, [which]: ids } });
   const move = (at: number, by: number) => { const ids = [...list]; [ids[at], ids[at + by]] = [ids[at + by], ids[at]]; save(ids); };
-  const rest = inOrder(log.releases.filter((r) => r.year === year && whichOf(r.kind) === which && !list.includes(r.id)), 'rating');
+  const free = inOrder(log.releases.filter((r) => whichOf(r.kind) === which && !list.includes(r.id)), 'rating');
+  const rest = free.filter((r) => others || r.year === year);
   const shown = rest.filter((r) => `${byline(r)} ${r.title}`.toLowerCase().includes(words.trim().toLowerCase()));
   const chosen = ticked.filter((id) => rest.some((r) => r.id === id));
   const flip = (r: Release) => setTicked((all) => (all.includes(r.id) ? all.filter((id) => id !== r.id) : [...all, r.id]));
+  // The year itself first, then the others, newest first.
+  const groups = [year, ...yearsOf(shown).filter((y) => y !== year)].map((y) => ({ y, of: shown.filter((r) => r.year === y) })).filter((g) => g.of.length);
+  const inTurn = groups.flatMap((g) => g.of), scored = inTurn.filter((r) => r.rating !== null);
+  const tick = (more: Release[]) => setTicked([...new Set([...chosen, ...more.map((r) => r.id)])]);
   const add = () => { save([...list, ...chosen]); setTicked([]); };
   const rated = startTop(log.releases, year, which);
 
   return (
     <div>
-      <h3>Top {WHICH_NAME[which]} of {year}</h3>
+      <h3>{topName(year, which)}</h3>
       {list.length === 0 ? <p className={styles.hint}>Nothing on this list yet.</p> : (
         <ol className={styles.top}>
           {list.map((id, at) => {
@@ -41,33 +48,41 @@ function TopList({ which, year, log, keep }: { which: Which; year: number; log: 
           })}
         </ol>
       )}
-      {rest.length > 0 && (
+      {free.length > 0 && (
         <>
           <div className={styles.bar}>
             <button type="button" className={styles.main} disabled={!chosen.length} onClick={add}>{chosen.length ? `Add ${chosen.length} to the list` : 'Tick releases to add'}</button>
-            {chosen.length > 0 && <button type="button" onClick={() => setTicked([])}>Untick</button>}
+            <button type="button" disabled={!shown.length} onClick={() => tick(inTurn)}>Select all ({shown.length})</button>
+            <button type="button" disabled={!scored.length} onClick={() => tick(scored)}>Select rated ({scored.length})</button>
+            <button type="button" disabled={!chosen.length} onClick={() => setTicked([])}>Clear selection</button>
             <input type="search" value={words} onChange={(e) => setWords(e.target.value)} placeholder="Artist or title" aria-label={`Search what can join the top ${WHICH_NAME[which]}`} />
             <button type="button" disabled={!rated.length} title={rated.length ? undefined : `No ${WHICH_NAME[which]} of ${year} are rated yet`} onClick={() => (list.length === 0 || confirm('Replace this list with the year\'s releases in order of rating?')) && save(rated)}>Start from the ratings</button>
+            <label className={styles.check}><input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} /> Show other years</label>
           </div>
-          <ul className={styles.picker}>
-            {shown.map((r) => {
+          {groups.length > 0 && <div className={styles.picker}>{groups.map((g) => (
+          <div key={g.y}>
+          {others && <h4>{g.y}</h4>}
+          <ul>
+            {g.of.map((r) => {
               const at = chosen.indexOf(r.id);
               return (
                 <li key={r.id}>
                   <button type="button" aria-pressed={at >= 0} onClick={() => flip(r)}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {r.cover ? <img src={r.cover} alt="" loading="lazy" /> : <span className={styles.noCover} />}
-                    <span className={styles.name}><b>{r.title}</b><small>{byline(r)}</small><small>{KIND_NAME[r.kind]}, {r.rating === null ? 'not rated' : ratingOf(r)}{r.heart && ' ♥'}</small></span>
+                    <span className={styles.name}><b>{r.title}</b><small>{byline(r)}</small><small><KindChip kind={r.kind} /> {r.rating === null ? 'not rated' : ratingOf(r)}{r.heart && ' ♥'}</small></span>
                     <i aria-hidden="true">{at >= 0 && list.length + at + 1}</i>
                   </button>
                 </li>
               );
             })}
           </ul>
-          {shown.length === 0 && <p className={styles.hint}>Nothing matches.</p>}
+          </div>
+          ))}</div>}
+          {shown.length === 0 && <p className={styles.hint}>{words.trim() ? 'Nothing matches.' : `Nothing else from ${year}.`}</p>}
         </>
       )}
-      {rest.length === 0 && list.length === 0 && <p className={styles.hint}>There are no {WHICH_NAME[which]} from {year} in Heard.</p>}
+      {free.length === 0 && list.length === 0 && <p className={styles.hint}>There are no {WHICH_NAME[which]} in Heard.</p>}
     </div>
   );
 }
