@@ -81,7 +81,7 @@ function Settings({ wide, view, setView, order, setOrder, choice, setChoice, top
             <fieldset>
               <legend>Top lists</legend>
               <div className={styles.chips}>
-                {tops.map(({ year, which }) => { const t = `${year}:${which}`; return <button key={t} type="button" aria-pressed={top === t} onClick={() => setTop(top === t ? '' : t)}>{topName(year, which)}</button>; })}
+                {tops.map(({ year, which }) => { const t = `${year}:${which}`; return <button key={t} type="button" aria-pressed={top === t} onClick={() => setTop(top === t ? '' : t)}>{topName(year, which, topOf(log, String(year), which).length)}</button>; })}
               </div>
             </fieldset>
           )}
@@ -199,7 +199,7 @@ export default function ListeningLog({ log, sample }: { log: Log; sample?: boole
 
   const [topYear, topWhich] = top.split(':') as [string, Which];
   const shown = useMemo(() => (top ? topOf(log, topYear, topWhich) : inOrder(pick(log.releases, choice), order)), [log, top, topYear, topWhich, choice, order]);
-  const heading = top ? topName(Number(topYear), topWhich) : null;
+  const heading = top ? topName(Number(topYear), topWhich, shown.length) : null;
   const opened = open ? log.releases.find((r) => r.id === open) : undefined;
   // A phone has the list only, and so has a choice that leaves nothing to show.
   const view: View = wide && shown.length > 0 ? chosen : 'list';
@@ -219,7 +219,6 @@ export default function ListeningLog({ log, sample }: { log: Log; sample?: boole
         {log.releases.length === 0 ? <p className={styles.none}>Nothing is logged yet.</p> : (
           <>
             <div className={styles.tally}><span>{heading ?? `${shown.length} of ${log.releases.length} ${log.releases.length === 1 ? 'release' : 'releases'}`}</span>{heading && <Share name={heading} />}</div>
-            {top && <p className={styles.aside}>My top songs of each year are on the <Link href="/music/yearly-list">Yearly List</Link>.</p>}
             {shown.length === 0 && <p className={styles.none}>Nothing matches. Try fewer filters.</p>}
             <ol className={styles.list} ref={list} data-ranked={top ? '' : undefined}>
               {shown.map((r) => (

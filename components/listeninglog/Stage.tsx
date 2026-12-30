@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { byline, ratingOf, type Release } from '@/lib/listeningLog';
 import Cover, { tones } from './Cover';
+import Rolling from './Rolling';
 import { Specs, type View } from './ListeningLog';
 import styles from './log.module.css';
 
@@ -285,13 +286,13 @@ export default function Stage({ releases, view, heading, share, playing, list, g
           <div className={styles.count}><span>{two(near + 1)} / {two(releases.length)}</span>{heading && <span>{heading}</span>}{share}</div>
           <button type="button" className={styles.step} onClick={() => go.current?.('start')} disabled={near === 0} aria-label="The first release"><Arrow back end /></button>
           <button type="button" className={styles.step} onClick={() => step(-1)} disabled={near === 0} aria-label="The release before"><Arrow back /></button>
-          {/* The words open the release, as its cover does. */}
-          <div className={styles.words} key={r.id} role="button" tabIndex={0} data-word="Open" aria-label={`Open ${r.title} by ${r.artist}`}
+          {/* The words open the release, as its cover does. The rating and the heart stay where they are
+              from one release to the next; the rest comes in anew. */}
+          <div className={styles.words} role="button" tabIndex={0} data-word="Open" aria-label={`Open ${r.title} by ${r.artist}`}
             onClick={() => onOpen(r.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(r.id); } }}>
-            <p className={styles.score}><span>{ratingOf(r)}</span>{r.heart && <i className={styles.heart} role="img" aria-label="Loved">♥</i>}</p>
-            <p className={styles.artist}>{byline(r)}</p>
-            <h2 className={styles.title}>{r.title}</h2>
-            <Specs release={r} />
+            <p className={styles.score}><Rolling rating={r.rating} /><i className={styles.heart} data-off={!r.heart || undefined} aria-hidden="true">♥</i></p>
+            <div className={styles.names} key={r.id}><p className={styles.artist}>{byline(r)}</p><h2 className={styles.title}>{r.title}</h2></div>
+            <Specs key={`${r.id} facts`} release={r} />
           </div>
           <button type="button" className={styles.step} onClick={() => step(1)} disabled={near === releases.length - 1} aria-label="The next release"><Arrow /></button>
           <button type="button" className={styles.step} onClick={() => go.current?.('end')} disabled={near === releases.length - 1} aria-label="The last release"><Arrow end /></button>
