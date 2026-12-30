@@ -146,20 +146,6 @@ html:has(.page) { scrollbar-gutter: stable; }
 .sheet .sub { font-weight: 600; font-size: 1.375rem; line-height: 1.3; letter-spacing: -0.01em; }
 @container (min-width: 44rem) { .sheet .films { grid-template-columns: 1fr 1fr; } }
 
-/* ---- the Pages view's home (components/PagesView.tsx): the seven sections, numbered ---- */
-.index { container-type: inline-size; }
-.index ol { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
-.index li a { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0.125rem 1rem; align-items: baseline; padding: 0.9375rem 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; transition: none; }
-.index .n, .index .line { font-size: 0.9375rem; color: var(--text-soft); }
-.index .label { font-weight: 500; font-size: 1.6875rem; line-height: 1.15; letter-spacing: -0.02em; }
-.index .latest { font-size: 0.9375rem; }
-.index :is(.line, .latest) { grid-column: 2; }
-.index li a:hover .label { color: var(--mark); }
-@container (min-width: 44rem) {
-  .index li a { grid-template-columns: 2.25rem minmax(0, 5fr) minmax(0, 5fr) minmax(0, 5fr); }
-  .index :is(.line, .latest) { grid-column: auto; }
-}
-
 /* ---- the page that is not there ---- */
 .stand { max-width: 20em; font-weight: 500; font-size: 1.875rem; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 1.5rem; }
 

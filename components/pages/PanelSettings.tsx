@@ -15,29 +15,24 @@ import { ROOM_SITE } from '@/lib/studioHotspots';
 import { keepView, onViewChange, pagesKept } from '@/lib/useViewMode';
 import styles from './room-panel.module.css';
 
-type Props = {
-  hash?: string;          // the section's place in the room, for the way there
-  onRoom?: () => void;    // on the home page: change over without loading anything again
-  pagesOnly?: boolean;    // this device has no room to go to
-};
-
-export default function PanelSettings({ hash = '', onRoom, pagesOnly }: Props) {
+// `hash`: the section's place in the room, for the way there. (The Pages view has its own: components/chapters/Options.tsx.)
+export default function PanelSettings({ hash = '' }: { hash?: string }) {
   const { light } = useLight();
   const kept = useSyncExternalStore(onViewChange, pagesKept, () => false);
   const [able, setAble] = useState(true);
   useEffect(() => setAble(runsRoom()), []);
-  const plain = !!onRoom || kept;
+  const plain = kept;
   const router = useRouter();
   const track = useNowPlaying((s) => s.track), playing = useNowPlaying((s) => s.playing);
   // Without loading the site again, so that music goes on playing.
   const toRoom = (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    if (onRoom) onRoom(); else router.push(ROOM_SITE + hash);
+    router.push(ROOM_SITE + hash);
   };
   return (
     <div className={styles.settings}>
-      {able && !pagesOnly && <div role="group" aria-label="View">
+      {able && <div role="group" aria-label="View">
         {/* Always a way into the room: from the Pages view it also changes the view back. */}
         <a href={ROOM_SITE + hash} aria-current={plain ? undefined : 'true'} onClick={toRoom}>Room view</a>
         <span aria-hidden="true">/</span>

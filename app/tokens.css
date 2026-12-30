@@ -2,6 +2,10 @@
    3D room read them from here. (The room itself is painted from PALETTE in
    components/room3d/scene/room.js; these are the same family.) */
 
+/* The Pages view's paper, which changes from section to section (components/pages-view.module.css).
+   Registered as a colour, so that it can fade. */
+@property --chapter { syntax: '<color>'; inherits: true; initial-value: #efeee9; }
+
 /* Materials. They are the same by day and by evening. */
 :root {
   --cream: #f4ecd8;        /* paper, and words on dark things */

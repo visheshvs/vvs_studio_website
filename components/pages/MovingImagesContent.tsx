@@ -4,7 +4,7 @@ import { videos } from '@/lib/movingImages';
 import Sheet from './Sheet';
 import styles from './pages.module.css';
 
-const words = (
+export const filmsLine = (
   <>
     Various videos I have worked on over the years in various roles from DoP, Camera Person, and Editor.
     Most public work has been in music videos, engrossing 100 million+ views on YouTube.
@@ -13,8 +13,8 @@ const words = (
 
 export default function MovingImagesContent({ page }: { page?: boolean }) {
   return (
-    <Sheet tint="moving" title="Moving Images" line={words} page={page}>
-      {page && <p className={styles.lead}>{words}</p>}
+    <Sheet tint="moving" title="Moving Images" line={filmsLine} page={page}>
+      {page && <p className={styles.lead}>{filmsLine}</p>}
       <h2 className={`${styles.sub} ${styles.rule}`}>Published Work</h2>
       <div className={styles.films}>
         {videos.map((video) => (

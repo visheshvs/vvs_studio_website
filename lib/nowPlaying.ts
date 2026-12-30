@@ -98,4 +98,6 @@ export const mute = (on: boolean) => { quiet = on; if (audio) audio.muted = on; 
 // Play or pause what is on the player, from anywhere on the site.
 export const toggle = () => { if (state.playing) pause(); else if (state.track) play(state.track, records); };
 export const pause = () => { settle(); keepPaused(true); audio?.pause(); };
+// A film on the page begins: the music stops for it, and may start by itself on the next visit's page.
+export const makeWay = () => { settle(); audio?.pause(); };
 export const seek = (to: number) => { if (audio && state.length) audio.currentTime = to; };

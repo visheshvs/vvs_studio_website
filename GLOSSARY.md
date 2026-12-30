@@ -75,7 +75,7 @@ The picture of the room at the side of every page, at that section's stop, with 
 _Avoid_: Sidebar, hero
 
 **Pages view**:
-The home page without the room: one long page with an index and all seven sections, beside a room panel that changes with the scroll. A visitor can choose it, and the choice is remembered. Devices that can't run the 3D room get it too.
+The home page without the room: one long page in chapters, a moving picture of the room and then all seven sections, each with a large title, a list and a window that shows the entry pointed at. A visitor can choose it, and the choice is remembered. Devices that can't run the 3D room get it too.
 _Avoid_: Plain view, plain site (its old names), menu, lo-fi, text mode
 
 **Room view**:

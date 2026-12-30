@@ -8,7 +8,6 @@ import { eveningMedia } from '@/lib/light';
 import { runsRoom } from '@/lib/roomSupport';
 import { stills } from '@/lib/studioHotspots';
 import { showPagesFirst, useViewMode } from '@/lib/useViewMode';
-import type { StudioNotes } from '@/lib/studioNotes';
 import Mark from './room3d/Mark';
 import room from './room3d/room3d.module.css';
 import styles from './studio-home.module.css';
@@ -22,7 +21,7 @@ const pictureArrives = `(function(p){var i=p.querySelector('img'),f=function(){p
 // view, so its words are there before any script runs. Then a device that runs the 3D room gets
 // that (`room3d`), starting from the same picture; every other device, and every visitor who chose
 // it, gets the Pages view.
-export default function StudioHome({ notes, sections, room3d }: { notes: StudioNotes; sections: PagesSection[]; room3d: ReactNode }) {
+export default function StudioHome({ sections, room3d }: { sections: PagesSection[]; room3d: ReactNode }) {
   const { viewMode, setViewMode } = useViewMode();
   const [able, setAble] = useState<boolean | null>(null); // null until this device has been asked
   const cover = useRef<HTMLDivElement>(null);
@@ -65,7 +64,7 @@ export default function StudioHome({ notes, sections, room3d }: { notes: StudioN
           <div className={room.title} data-on="true"><p>Studia Medio</p><p>Between ideas and form</p></div>
         </div>
       )}
-      {(plain || able === null) && <div className={styles.plain}><PagesView active={plain} notes={notes} sections={sections} onRoom={able === false ? undefined : () => { setStopped(false); setViewMode('studio'); }} /></div>}
+      {(plain || able === null) && <div className={styles.plain}><PagesView active={plain} sections={sections} onRoom={able === false ? undefined : () => { setStopped(false); setViewMode('studio'); }} /></div>}
       {!plain && able && <HomeRoom.Provider value={home}><main>{room3d}</main></HomeRoom.Provider>}
     </div>
   );
