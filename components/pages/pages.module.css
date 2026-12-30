@@ -170,11 +170,3 @@ html:has(.page) { scrollbar-gutter: stable; }
 .tracks p { margin: 0.125rem 0 0; color: var(--text-soft); }
 .tracks audio { display: block; width: 100%; margin-top: 0.625rem; }
 
-/* ---- the photos of the gallery wall, one under another, each whole ---- */
-.photos { display: grid; gap: 4.5rem; }
-.photos figure { width: min(100%, 84vh * var(--shape)); }
-.photos img { display: block; width: 100%; height: auto; }
-.photos figcaption { max-width: 34em; margin-top: 0.875rem; font-size: 0.9375rem; line-height: 1.5; }
-.sheet .photos h2 { font-weight: 500; font-size: 1.1875rem; line-height: 1.35; }
-.sheet .photos h2 + p { margin-top: 0.25rem; }
-.photos .where { color: var(--text-soft); }

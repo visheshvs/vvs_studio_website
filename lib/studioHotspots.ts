@@ -65,7 +65,7 @@ export const hotspots = [
   { id: 'journal', stop: 'notebook' as StopId, label: 'Journal', line: 'Thoughts and reflections', items: [] as string[], href: '/journal' },
   { id: 'photobooks', stop: 'shelf' as StopId, label: 'Photobooks', line: 'Visual stories', items: [], href: '/photobooks' },
   { id: 'music', stop: 'turntable' as StopId, label: 'Music', line: 'Sounds, lists and listening bars', items: [], href: '/music' },
-  { id: 'photos', stop: 'gallery' as StopId, label: 'Photos', line: 'Single photographs, framed', items: [], href: '/photos' },
+  { id: 'photos', stop: 'gallery' as StopId, label: 'Photo Gallery', line: 'Single photographs, framed', items: [], href: '/photos' },
   { id: 'moving', stop: 'projector' as StopId, label: 'Moving Images', line: 'Music videos and travel films', items: ['The Local Train music videos', 'Things To Do in Pushkar'], href: '/moving-images' },
 ];
 

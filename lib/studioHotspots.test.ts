@@ -6,7 +6,7 @@ import { closeUp, hotspots, stills, stops, wideView } from './studioHotspots.ts'
 test('the dock and the number keys follow the agreed order', () => {
   assert.deepEqual(
     hotspots.map((h) => h.label),
-    ['About', 'Projects', 'Journal', 'Photobooks', 'Music', 'Photos', 'Moving Images'],
+    ['About', 'Projects', 'Journal', 'Photobooks', 'Music', 'Photo Gallery', 'Moving Images'],
   );
 });
 

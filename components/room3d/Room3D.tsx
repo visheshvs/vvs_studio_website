@@ -23,7 +23,7 @@ export default async function Room3D() {
   const overlays: Record<string, { title: string; href: string; node: ReactNode }> = {
     'music/all': { title: 'Music', href: '/music', node: <MusicContent posts={posts} /> },
     'music/now-playing': { title: 'Now Playing', href: '/music/now-playing', node: <NowPlayingContent /> },
-    'photos/none': { title: 'Photos', href: '/photos', node: <PhotosEmpty /> },
+    'photos/none': { title: 'Photo Gallery', href: '/photos', node: <PhotosEmpty /> },
     'photobooks/none': { title: 'Photobooks', href: '/photobooks', node: <PhotobooksEmpty /> },
   };
   for (const { slug } of posts) {

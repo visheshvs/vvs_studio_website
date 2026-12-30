@@ -59,7 +59,7 @@ const TARGETS: { id: TargetId; stop: number; label: string }[] = [
   { id: 'deck', stop: stopIndex('turntable'), label: 'DJ Sets: the deck' },
   { id: 'records', stop: stopIndex('turntable'), label: 'Music: the records' },
   { id: 'musicBooks', stop: stopIndex('turntable'), label: 'Music: the books' },
-  { id: 'gallery', stop: stopIndex('gallery'), label: 'Photos: the gallery wall' },
+  { id: 'gallery', stop: stopIndex('gallery'), label: 'Photo Gallery: the gallery wall' },
   { id: 'projector', stop: stopIndex('projector'), label: 'Moving Images: the projector' },
 ];
 // What the pages open over the room are called, and where each lives on the site.
@@ -448,7 +448,7 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
 
       {/* One frame on the gallery wall, close up: its label, the arrows and the way back. The page code
           puts the label on the wall beside the frame. */}
-      <section ref={frameEl} id="room-frame" className={styles.shelf} aria-label="Photos" data-light={room.light} hidden>
+      <section ref={frameEl} id="room-frame" className={styles.shelf} aria-label="Photo Gallery" data-light={room.light} hidden>
         {frame && (frame.title || frame.caption || whereWhen(frame)) && (
           <div key={frame.id} data-label={frame.id} className={styles.label}>
             {frame.title && <h2>{frame.title}</h2>}

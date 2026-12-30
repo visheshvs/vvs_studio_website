@@ -1,6 +1,6 @@
 // The gallery wall: Vishesh's single photographs, framed, on the right wall of the room (GLOSSARY.md). The
 // wall is one file, content/gallery-wall.json, written by the Designer on the Mac and read by the site.
-// Plain functions and tables, used by the Designer's canvas, the 3D room and the Photos page.
+// Plain functions and tables, used by the Designer's canvas, the 3D room and the Photo Gallery page.
 // Everything on the wall is measured in centimetres, from the top left corner of the part that is free.
 import type { At } from './roomPictures.ts';
 
@@ -185,7 +185,7 @@ export function cleanWall(input: unknown, before: Wall = EMPTY_WALL): Wall {
 // ---- what the site shows ----
 
 export const PUBLIC_WALL = 'https://media.visheshvs.com/gallery';
-// One frame as the room and the Photos page get it, in walking order.
+// One frame as the room and the Photo Gallery page get it, in walking order.
 export type Hung = Omit<Frame, 'photo'> & { photo: { src: string; small: string; width: number; height: number; at: At } };
 // `all` is for the Mac: it shows the photos that are not uploaded yet too.
 export const hungFrom = (wall: Wall, base: string, all = false): Hung[] => inOrder(wall).flatMap(({ photo, ...f }) => (

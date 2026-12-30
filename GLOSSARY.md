@@ -47,7 +47,7 @@ The home page: a room whose objects lead to the sections of the site.
 _Avoid_: Landing page, hero
 
 **Section**:
-One of the seven parts of the site: About, Projects, Journal, Photobooks, Music, Photos, Moving Images.
+One of the seven parts of the site: About, Projects, Journal, Photobooks, Music, Photo Gallery, Moving Images.
 _Avoid_: Category, tab
 
 **3D room**:
@@ -95,12 +95,12 @@ A flat picture taken from the 3D room. The pages' room panels and the Pages view
 
 ### The gallery wall
 
-**Photos**:
-The section that shows single photographs, one to a frame, on the gallery wall. It has its own name on the index rail and its own page, `/photos`, where every photo is whole.
-_Avoid_: Gallery (as the section's name), portfolio
+**Photo Gallery**:
+The section that shows single photographs, one to a frame, on the gallery wall. It has its own name on the index rail and its own page, `/photos`, where the photos are looked through one at a time, each whole, with a small preview of all of them.
+_Avoid_: Photos or Gallery (as the section's name), portfolio
 
 **Gallery wall**:
-The right wall of the 3D room, hung with framed photographs. It is the object for Photos and has its own stop between the turntable and the projector.
+The right wall of the 3D room, hung with framed photographs. It is the object for the Photo Gallery and has its own stop between the turntable and the projector.
 _Avoid_: Photo wall, exhibition
 
 **Frame**:
