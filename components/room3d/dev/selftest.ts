@@ -231,7 +231,7 @@ export async function run(api: DevApi) {
   await dockApp('photobooks');
   const shots = win('photobooks')?.querySelectorAll('li img').length ?? 0;
   win('photobooks')?.querySelector<HTMLElement>('li button[aria-label]')?.click(); await wait(200);
-  say(shots > 0 ? !!win('photobooks')?.querySelector('img[alt^="Photo 1 of"]') : !!win('photobooks'), 'Photobooks opens as a photo library: ' + shots + ' photos, and one opens large');
+  say(shots > 0 ? !!win('photobooks')?.querySelector('img[alt^="Photo 1 of"]') : !!win('photobooks'), 'Photos opens as a photo library: ' + shots + ' photos, and one opens large');
   await dockApp('moving-images');
   say((win('moving-images')?.querySelectorAll('iframe').length ?? 0) > 2, 'Moving Images opens as a browser window with the films');
   desk.querySelector<HTMLElement>('[data-icon="music"]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(350);
@@ -247,7 +247,7 @@ export async function run(api: DevApi) {
   const listed = [...desk.querySelectorAll('[role="menu"] button')].map((b) => b.firstChild?.textContent);
   [...desk.querySelectorAll<HTMLElement>('[role="menu"] button')].find((b) => b.textContent === 'Close all')!.click(); await wait(300);
   desk.querySelector<HTMLElement>('[data-icon="about"]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(300);
-  say(['About', 'Projects', 'Journal', 'Photobooks', 'Music', 'Now Playing', 'Moving Images'].every((n) => listed.includes(n)) && !win('music') && api.state().window === 'about', 'the Window menu lists them all, and Close all closes them');
+  say(['About', 'Projects', 'Journal', 'Photos', 'Music', 'Now Playing', 'Moving Images'].every((n) => listed.includes(n)) && !win('music') && api.state().window === 'about', 'the Window menu lists them all, and Close all closes them');
   say(/\d/.test(find('#desk-clock').textContent || ''), 'the clock says ' + find('#desk-clock').textContent);
   desk.querySelector<HTMLElement>('[aria-haspopup]')!.click(); await wait(100);
   const menu = desk.querySelector('[role="menu"]');

@@ -37,7 +37,7 @@ export const DESKTOP: DesktopLayout = {
     { id: 'about', label: 'About', kind: 'profile' },
     { id: 'projects', label: 'Projects', kind: 'folder' },
     { id: 'journal', label: 'Journal', kind: 'journal' },
-    { id: 'photobooks', label: 'Photobooks', kind: 'photobooks' },
+    { id: 'photobooks', label: 'Photos', kind: 'photobooks' },
     { id: 'now-playing', label: 'Now Playing', kind: 'music' },
     { id: 'moving-images', label: 'Moving Images', kind: 'films' },
     { id: 'terminal', label: 'Terminal', kind: 'terminal' },

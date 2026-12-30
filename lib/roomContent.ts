@@ -6,7 +6,7 @@ import { getAllJournalEntries } from '@/lib/journal';
 import { publicPhotoBase, usedPhotoIds, type Photobook } from '@/lib/photobook/model';
 import { getTracks } from '@/lib/musicStore';
 import type { Playable } from '@/lib/musicTracks';
-import type { Hung } from '@/lib/galleryWall';
+import { nameOf, whereWhen, type Hung } from '@/lib/galleryWall';
 import { getHung } from '@/lib/galleryWallStore';
 import { listDrafts, listPublished } from '@/lib/photobook/store';
 import { toRoomBook, type RoomBook } from '@/lib/roomBooks';
@@ -14,11 +14,17 @@ import type { RoomPhotos } from '@/lib/roomPictures';
 import { getRoomPhotos } from '@/lib/roomPictureStore';
 import { journalList, type JournalItem } from '@/lib/roomJournal';
 
-// The photobooks' photos, for the Photobooks app on the studio computer.
-export type Album = { slug: string; title: string; photos: { src: string; width: number; height: number }[] };
+// The photos in the Photos app on the studio computer: the Photo Gallery, then each photobook.
+// `small` is for the grid, `line` is what stands under a photo shown large, `open` and `href` lead to its own page.
+export type AlbumPhoto = { src: string; small?: string; width: number; height: number; name?: string; line?: string };
+export type Album = { slug: string; title: string; href: string; open: string; photos: AlbumPhoto[] };
+export const galleryAlbum = (hung: Hung[]): Album[] => (hung.length ? [{
+  slug: 'photo-gallery', title: 'Photo Gallery', href: '/photos', open: 'Open the Photo Gallery',
+  photos: hung.map(({ photo: { src, small, width, height }, ...f }, i) => ({ src, small, width, height, name: nameOf(f, i + 1), line: [f.title, whereWhen(f)].filter(Boolean).join(', ') || undefined })),
+}] : []);
 export const toAlbum = ({ book, photoBase }: { book: Photobook; photoBase: string }): Album => {
   const used = usedPhotoIds(book);
-  return { slug: book.slug, title: book.title, photos: book.photos.filter((p) => used.has(p.id)).map(({ id, width, height }) => ({ src: `${photoBase}/${id}.jpg`, width, height })) };
+  return { slug: 'book-' + book.slug, title: book.title, href: '/photobooks/' + book.slug, open: 'Open the photobook', photos: book.photos.filter((p) => used.has(p.id)).map(({ id, width, height }) => ({ src: `${photoBase}/${id}.jpg`, width, height })) };
 };
 
 export type RoomContent = { entries: JournalItem[]; books: RoomBook[]; photos: RoomPhotos; gallery: Hung[]; tracks: Playable[] };

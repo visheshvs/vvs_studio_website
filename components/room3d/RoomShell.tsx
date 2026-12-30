@@ -69,7 +69,7 @@ type Props = RoomContent & {
   about: ReactNode;
   projects: ReactNode;
   movingImages: ReactNode;
-  albums: Album[];                       // the photobooks' photos, for the computer
+  albums: Album[];                       // the photos in the computer's Photos app
   overlays: Record<OpenId, Page>;       // 'music/dj-sets', 'music/all', 'photobooks/none' ...
   bookPages: Record<string, Page>;      // each photobook in its reader, by slug
   entryPages: Record<string, ReactNode>; // the journal entries that live on this site, by slug
