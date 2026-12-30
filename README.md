@@ -66,6 +66,15 @@ In the Designer choose **Heard** (`/designer/log`, only in `npm run dev`):
 - **Top of the year** holds two lists for each year, albums with EPs, and singles. Each is made by hand: **Start from the ratings** fills it, then add, remove and reorder.
 - Everything is saved in `content/listening-log.json` and goes live when that is committed and pushed. Nothing is uploaded.
 
+**Bring in a playlist** (`/designer/log/playlist`) adds many releases at once, as not rated:
+
+- Export a Spotify playlist as a CSV file with Exportify and choose the file. Each line is a song.
+- **Look up the releases** asks Apple's public catalogue what each song's first artist has out, one artist at a time. Apple allows about twenty questions a minute, so a playlist of 350 songs takes about twenty minutes. It can be stopped and carried on.
+- A song with several artists is filed under the first. A deluxe or other edition gives way to the regular one when the artist has both. A song that came out as a single goes under the album or EP that holds it, and stays a single when none does. A remix or a live take is only filed under a release that holds that very version.
+- What Apple does not know is still listed from the playlist's own words, without a tick and marked to check by hand.
+- Tick what to keep, change a kind if it is wrong, and press **Add to Heard as not rated**. Nothing is added without a tick, and a release that is in Heard already cannot be added twice.
+- The rules are in `lib/playlistImport.ts`, the questions to Apple in `lib/playlistImportStore.ts`.
+
 Covers are never copied: each release keeps the address of its cover at the store, and two colours read from it. A release without a cover, or whose cover does not come, shows a name plate in those colours.
 
 The log is a page of its own that fills the window, without the site's frame, like a small app. Its card on the Music page opens it in a new tab, and appears once the log has a release. It has three views, chosen with the three buttons at the top right, beside **Filters** (the order, kind, any number of genres, year, rating and hearts): **Row** (covers side by side), **Depth** (covers one behind another, in a room that takes the nearest cover's colours) and **List**. Changing view flies each cover from its place in one view to its place in the next, and the new view opens on the release that was in front. Every view has buttons to the first and the last release. In Row and Depth the release's words sit under the covers between the arrows, and open it as its cover does. The list eases as it scrolls on a wide window, and its covers tip with the scrolling and lift under the pointer. The **Filters** button shows how many filters are on. A release can be logged before it is rated: it shows as NR, and only under the **Not rated** choice. A phone, and anyone who asks for less motion, gets the list. `/heard?top=2026` opens that year's list. While the log is empty, the page on this Mac shows made-up releases (`lib/listeningLogSample.ts`); the published site never does.

@@ -69,6 +69,7 @@ export default function LogDesigner({ start }: { start: Log }) {
       <nav className={home.links}>
         <Link href="/designer">Designer</Link>
         <Link href="/heard">See Heard on this Mac</Link>
+        <Link href="/designer/log/playlist">Bring in a playlist</Link>
       </nav>
       <p className={styles.note}>Saved in <code>content/listening-log.json</code>. It goes live with the next push of the site. Covers stay at their source and are never copied here.</p>
       <p className={styles.said} role="status">{busy ? `${busy}…` : said}</p>
