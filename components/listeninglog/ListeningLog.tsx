@@ -5,7 +5,7 @@
 // (Stage.tsx). The view, the order and what is shown are chosen under "View and filters".
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ANY, byline, EVERYTHING, genresOf, inOrder, narrowing, ratingOf, UNRATED, KIND_NAME, KINDS, ORDER_NAME, pick, PLACE_NAME, PLACES, topName, topOf, topsOf, yearsOf, type Choice, type Kind, type Log, type Order, type Release, type Which } from '@/lib/listeningLog';
+import { ANY, byline, EVERYTHING, FIRST_ORDER, genresOf, inOrder, narrowing, ratingOf, UNRATED, KIND_NAME, KINDS, ORDER_NAME, pick, PLACE_NAME, PLACES, topName, topOf, topsOf, yearsOf, type Choice, type Kind, type Log, type Order, type Release, type Which } from '@/lib/listeningLog';
 import { linkOf, RATINGS, readLink } from '@/lib/heardLink';
 import Logo from '@/components/Logo';
 import Cover from './Cover';
@@ -171,7 +171,7 @@ export function Specs({ release: r, tags }: { release: Release; tags?: boolean }
 export default function ListeningLog({ log, sample }: { log: Log; sample?: boolean }) {
   const [wide, setWide] = useState(false);
   const [chosen, setChosen] = useState<View>('list');
-  const [order, setOrder] = useState<Order>('new');
+  const [order, setOrder] = useState<Order>(FIRST_ORDER);
   const [choice, setChoice] = useState<Choice>(EVERYTHING);
   const [top, setTop] = useState('');
   const [open, setOpen] = useState<string | null>(null);

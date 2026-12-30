@@ -79,6 +79,8 @@ test('the log is in the order asked for', () => {
   const ids = (order: Parameters<typeof inOrder>[1]) => inOrder([a, b, c, d], order).map((r) => r.id).join('');
   assert.equal(ids('new'), 'dabc');
   assert.equal(ids('rating'), 'dbca'); // a heart comes first among equals
+  assert.equal(ids('low'), 'acbd');
+  assert.equal(inOrder([one({ id: 'e', rating: null }), d, a], 'low').map((r) => r.id).join(''), 'ade'); // not rated comes last here too
   assert.equal(ids('year'), 'abcd');
 });
 

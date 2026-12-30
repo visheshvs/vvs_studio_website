@@ -131,14 +131,16 @@ export function withoutRelease(log: Log, id: string): Log {
 
 // ---- Order and choice ----
 
-export type Order = 'new' | 'rating' | 'year';
-export const ORDER_NAME: Record<Order, string> = { new: 'Newest rated', rating: 'Highest rated', year: 'Year it came out' };
+export type Order = 'rating' | 'low' | 'new' | 'year';
+export const ORDER_NAME: Record<Order, string> = { rating: 'Highest rated', low: 'Lowest rated', new: 'Newest rated', year: 'Year it came out' };
+export const FIRST_ORDER: Order = 'rating'; // what Heard opens with
 const newest = (a: Release, b: Release) => b.rated.localeCompare(a.rated) || a.title.localeCompare(b.title);
 // (A release that is not rated comes after every one that is.)
 const points = (r: Release) => r.rating ?? -1;
 const best = (a: Release, b: Release) => points(b) - points(a) || Number(b.heart ?? false) - Number(a.heart ?? false) || newest(a, b);
+const worst = (a: Release, b: Release) => Number(a.rating === null) - Number(b.rating === null) || points(a) - points(b) || newest(a, b);
 export const inOrder = (list: Release[], order: Order) =>
-  [...list].sort(order === 'rating' ? best : order === 'year' ? (a, b) => b.year - a.year || newest(a, b) : newest);
+  [...list].sort(order === 'rating' ? best : order === 'low' ? worst : order === 'year' ? (a, b) => b.year - a.year || newest(a, b) : newest);
 
 // What a visitor chooses to see. `genres` is any number of genres (none means all of them).
 // `atLeast` is the lowest rating shown: 0 for everything rated, UNRATED for

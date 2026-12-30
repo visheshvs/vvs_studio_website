@@ -4,13 +4,13 @@ import { linkOf, readLink } from './heardLink.ts';
 import { ANY, EVERYTHING, UNRATED } from './listeningLog.ts';
 import { SAMPLE } from './listeningLogSample.ts';
 
-const plain = { top: '', choice: EVERYTHING, order: 'new' as const };
+const plain = { top: '', choice: EVERYTHING, order: 'rating' as const };
 
 test('everything has the plain address, and what is chosen comes back from its link', () => {
   assert.equal(linkOf(plain), '');
   assert.deepEqual(readLink('', SAMPLE), plain);
   for (const atLeast of [ANY, UNRATED, 0, 8]) {
-    const showing = { top: '', order: 'rating' as const, choice: { kind: 'ep' as const, genres: ['R&B and Soul', 'Jazz'], year: 2025, atLeast, hearts: true } };
+    const showing = { top: '', order: 'low' as const, choice: { kind: 'ep' as const, genres: ['R&B and Soul', 'Jazz'], year: 2025, atLeast, hearts: true } };
     assert.deepEqual(readLink(linkOf(showing), SAMPLE), showing);
   }
 });
