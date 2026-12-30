@@ -37,6 +37,21 @@ export default function RateQueue({ start }: { start: Log }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now?.id]);
 
+  // As in the Designer (LogDesigner): come back to, it reads the log again, unless something is typed here.
+  const idle = !busy && !again && !rating && heart === Boolean(now?.heart) && thoughts === (now?.thoughts ?? ''), here = useRef(idle);
+  useEffect(() => { here.current = idle; });
+  useEffect(() => {
+    const reread = async () => {
+      if (document.hidden || !here.current) return;
+      const answer = await fetch('/api/listening-log?all=1').catch(() => null); // (null: the server is not running)
+      if (!answer?.ok) return;
+      const fresh: Log = await answer.json();
+      if (here.current) setLog(fresh);
+    };
+    addEventListener('focus', reread); document.addEventListener('visibilitychange', reread);
+    return () => { removeEventListener('focus', reread); document.removeEventListener('visibilitychange', reread); };
+  }, []);
+
   const number = Number(rating), good = rating.trim() !== '' && number >= 0 && number <= 10;
   const save = async () => {
     if (!now || busy) return;

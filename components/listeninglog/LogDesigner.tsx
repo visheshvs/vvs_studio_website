@@ -103,6 +103,26 @@ export default function LogDesigner({ start, change }: { start: Log; change?: st
     addEventListener('keydown', keys); addEventListener('beforeunload', hold);
     return () => { removeEventListener('keydown', keys); removeEventListener('beforeunload', hold); };
   }, [dirty]);
+  // A tab left open is behind what was saved in another one, and could save the old over the new. So the
+  // log is read again whenever the tab is come back to, unless something in it is waiting to be saved.
+  const idle = !dirty && !busy && !finding, here = useRef({ idle, id: draft.id });
+  useEffect(() => { here.current = { idle, id: draft.id }; });
+  useEffect(() => {
+    const again = async () => {
+      if (document.hidden || !here.current.idle) return;
+      try {
+        const answer = await fetch('/api/listening-log?all=1');
+        if (!answer.ok) return;
+        const fresh: Log = await answer.json(), { idle: still, id } = here.current;
+        if (!still) return;
+        const r = fresh.releases.find((x) => x.id === id);
+        setLog(fresh);
+        if (id) setDraft(r ? toDraft(r) : blank());
+      } catch { /* the server is not running: what is there stays */ }
+    };
+    addEventListener('focus', again); document.addEventListener('visibilitychange', again);
+    return () => { removeEventListener('focus', again); document.removeEventListener('visibilitychange', again); };
+  }, []);
   const leaving = (e: React.MouseEvent) => {
     if (dirty && !e.metaKey && (e.target as Element).closest('a[href^="/"]') && !confirm('Leave without saving your changes?')) { e.preventDefault(); e.stopPropagation(); }
   };

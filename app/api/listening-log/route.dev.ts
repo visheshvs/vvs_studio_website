@@ -1,7 +1,7 @@
-import { AlreadyThere, dropRelease, fetchCover, lookUp, saveAll, saveRelease } from '@/lib/listeningLogStore';
+import { AlreadyThere, dropRelease, fetchCover, lookUp, readLog, saveAll, saveRelease } from '@/lib/listeningLogStore';
 import { refuseOutsiders } from '@/lib/photobook/guard';
 
-// The Designer's Listening Log page. GET reads a pasted link (?lookup=) or fetches a cover to read
+// The Designer's Listening Log page. GET answers with the log (?all), reads a pasted link (?lookup=) or fetches a cover to read
 // its colours (?cover=), POST keeps a release, PUT keeps any number of releases and the top lists together, DELETE takes a release out.
 const answer = async (request: Request, work: () => Promise<unknown>) => {
   const refused = refuseOutsiders(request);
@@ -14,6 +14,7 @@ const answer = async (request: Request, work: () => Promise<unknown>) => {
 
 export const GET = (request: Request) => answer(request, async () => {
   const asked = new URL(request.url).searchParams, cover = asked.get('cover');
+  if (asked.has('all')) return readLog();
   return cover ? fetchCover(cover) : lookUp(asked.get('lookup') ?? '');
 });
 export const POST = (request: Request) => answer(request, async () => saveRelease(await request.json()));

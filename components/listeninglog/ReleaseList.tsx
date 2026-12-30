@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { memo, useMemo, useState } from 'react';
 import { byline, inOrder, KIND_NAME, KINDS, PLACE_NAME, PLACES, ratingOf, toCheck, type Kind, type Release } from '@/lib/listeningLog';
 import { editOf, type Edit } from '@/lib/releaseEdit';
+import { sortBy, SORT_NAME, type SortBy } from '@/lib/listSort';
 import KindChip from './KindChip';
 import styles from './designer.module.css';
 import { today } from './today';
@@ -56,17 +57,18 @@ export default function ReleaseList({ releases, edits, states, open, finding, on
 } & Acts) {
   const [show, setShow] = useState<Show>('all');
   const [kinds, setKinds] = useState<Kind[]>([]); // none is all of them
+  const [by, setBy] = useState<SortBy | 'new'>('new');
   const [words, setWords] = useState('');
   const fits = (r: Release, k: Show) => (k === 'all' ? true : k === 'check' ? Boolean(toCheck(r, today())) : (r.rating === null) === (k === 'waiting'));
   const ofKind = (r: Release) => !kinds.length || kinds.includes(r.kind);
   // Each count is of what its button would show beside the other choice.
   const count = (k: Show) => releases.filter((r) => ofKind(r) && fits(r, k)).length;
   // Which rows are shown, and their order, stay as they are while rows are saved: a rated one does not
-  // jump away before it has said that it is saved. They are chosen again with the filter or the search.
+  // jump away before it has said that it is saved. They are chosen again with the filter, the sorting or the search.
   const all = releases.map((r) => r.id).join();
-  const ids = useMemo(() => inOrder(releases, 'new').filter((r) => ofKind(r) && fits(r, show) && `${byline(r)} ${r.title}`.toLowerCase().includes(words.trim().toLowerCase())).map((r) => r.id),
+  const ids = useMemo(() => (by === 'new' ? inOrder(releases, 'new') : sortBy(releases, by)).filter((r) => ofKind(r) && fits(r, show) && `${byline(r)} ${r.title}`.toLowerCase().includes(words.trim().toLowerCase())).map((r) => r.id),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [all, show, kinds, words]);
+  [all, show, kinds, by, words]);
   const byId = new Map(releases.map((r) => [r.id, r])), unlooked = releases.filter((r) => !r.looked).length;
 
   return (
@@ -78,6 +80,11 @@ export default function ReleaseList({ releases, edits, states, open, finding, on
           {KINDS.map((k) => <button key={k} type="button" data-kind={k} aria-pressed={kinds.includes(k)} onClick={() => setKinds(kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k])}>{KIND_NAME[k]} ({releases.filter((r) => r.kind === k && fits(r, show)).length})</button>)}
         </span>
         <input type="search" value={words} onChange={(e) => setWords(e.target.value)} placeholder="Artist or title" aria-label="Search the releases" />
+        <label className={styles.check}>Sort by
+          <select value={by} onChange={(e) => setBy(e.target.value as SortBy | 'new')}>
+            <option value="new">Newest</option>{(Object.keys(SORT_NAME) as SortBy[]).map((s) => <option key={s} value={s}>{SORT_NAME[s]}</option>)}
+          </select>
+        </label>
         {count('waiting') > 0 && <Link href="/designer/log/rate">Rate them one at a time</Link>}
         {(finding || unlooked > 0) && <button type="button" onClick={onFind} title="Looks for each one on Spotify, Bandcamp, Apple Music and YouTube Music">{finding ? `Stop finding links (${finding})` : `Find links for ${unlooked} new`}</button>}
       </div>
