@@ -1,6 +1,6 @@
 'use client';
 
-// The index rail down the left edge of the room: the site's name, the six places numbered as
+// The index rail down the left edge of the room: the site's name, the seven places numbered as
 // their keys, and the settings as words. On a phone the settings are a menu
 // (PhoneMenu.tsx). It must not import three.js.
 import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';

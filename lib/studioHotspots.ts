@@ -1,6 +1,6 @@
-// The 3D room. The camera settles at five stops, in this order along the route. Six sections
+// The 3D room. The camera settles at six stops, in this order along the route. Seven sections
 // share them, because the computer serves About and Projects.
-export type StopId = 'computer' | 'notebook' | 'shelf' | 'turntable' | 'projector';
+export type StopId = 'computer' | 'notebook' | 'shelf' | 'turntable' | 'gallery' | 'projector';
 export type Vec3 = [number, number, number];
 // Where a camera stands, the point it looks at, and its lens (degrees tall). `shift` is the
 // share of the picture's height by which the horizon is drawn above the middle: a lens shift,
@@ -14,11 +14,11 @@ export type RoomStop = RoomView & { id: StopId; object: string; anchor: Vec3; po
 // room and not of ceiling and floor. It looks down far enough that the rug fills the foot of the
 // picture: the site's name is written there, and reads well on the rug's dark wool. The other stops are reached by scrolling or from the bar.
 export const wideView: RoomView & { portrait: RoomView } = {
-  position: [0, 1.72, 9.0], target: [0, 0.56, 0], fov: 31.5,
+  position: [0, 1.72, 9.0], target: [0.33, 0.56, 0], fov: 31.5,
   portrait: { position: [1.0, 1.6, 6.6], target: [-0.9, 0.62, 0.5], fov: 48 },
 };
 
-// The five stops, in route order. All plain numbers, in metres, in the room's own space.
+// The six stops, in route order. All plain numbers, in metres, in the room's own space.
 // `anchor` is a point on the object that can be seen from its stop.
 export const stops: RoomStop[] = [
   {
@@ -41,24 +41,31 @@ export const stops: RoomStop[] = [
     position: [0.5, 1.4, 1.8], target: [2.1, 0.7, 1.05], fov: 42,
     portrait: { position: [0.45, 1.5, 1.2], target: [2.1, 0.78, 1.12], fov: 62 },
   },
+  // The whole gallery wall (WALL in lib/galleryWall.ts), nearly square on.
   {
-    id: 'projector', object: 'the projector', anchor: [2.29, 1.755, 2.76],
-    position: [0.1, 1.25, 4.5], target: [2.3, 0.95, 2.78], fov: 46,
-    portrait: { position: [-0.5, 1.25, 2.95], target: [2.3, 1.02, 2.82], fov: 60 },
+    id: 'gallery', object: 'the gallery wall', anchor: [2.29, 1.75, 1.8],
+    position: [-0.4, 1.55, 1.9], target: [2.3, 1.62, 1.68], fov: 46,
+    portrait: { position: [-1.6, 1.5, 1.85], target: [2.3, 1.36, 1.8], fov: 75 },
+  },
+  {
+    id: 'projector', object: 'the projector', anchor: [2.29, 1.755, 3.91],
+    position: [-0.35, 1.25, 5.0], target: [2.3, 0.95, 3.85], fov: 46,
+    portrait: { position: [-0.5, 1.25, 4.1], target: [2.3, 1.02, 3.95], fov: 60 },
   },
 ];
 
-// The order here is the order of the names in the bar and of the number keys 1 to 6.
+// The order here is the order of the names in the bar and of the number keys 1 to 7.
 // `stop` is where the 3D room's camera settles for the section; the 2D room shows that stop's
 // close-up on the way out. `line` is the section in a few words, `plain` the same on the plain
 // site. `items` are its newest things. Journal, Music and Photobooks replace theirs with the
 // newest real entries when the site is built (see lib/studioNotes.ts).
 export const hotspots = [
   { id: 'about', stop: 'computer' as StopId, label: 'About', line: 'Who I am', items: ['A diary page about me'], href: '/about' },
-  { id: 'projects', stop: 'computer' as StopId, label: 'Projects', line: 'Things built', items: ['Studia Medio', 'ConTech Landscape', 'Nexportify', 'Chat with P6 Schedule', 'Awareness of Cost Dashboard'], href: '/projects' },
+  { id: 'projects', stop: 'computer' as StopId, label: 'Projects', line: 'Things built', items: ['Studia Medio', 'ConTech Landscape', 'Nexportify', 'Heard', 'Chat with P6 Schedule', 'Awareness of Cost Dashboard'], href: '/projects' },
   { id: 'journal', stop: 'notebook' as StopId, label: 'Journal', line: 'Thoughts and reflections', items: [] as string[], href: '/journal' },
   { id: 'photobooks', stop: 'shelf' as StopId, label: 'Photobooks', line: 'Visual stories', items: [], href: '/photobooks' },
   { id: 'music', stop: 'turntable' as StopId, label: 'Music', line: 'Sounds, lists and listening bars', items: [], href: '/music' },
+  { id: 'photos', stop: 'gallery' as StopId, label: 'Photo Gallery', line: 'Single photographs, framed', items: [], href: '/photos' },
   { id: 'moving', stop: 'projector' as StopId, label: 'Moving Images', line: 'Music videos and travel films', items: ['The Local Train music videos', 'Things To Do in Pushkar'], href: '/moving-images' },
 ];
 
@@ -72,7 +79,7 @@ export const ROOM_SITE = '/?view=room';
 // ---- pictures of the 3D room ----
 
 // Stills taken from the 3D room, for the wait before it runs and for the pages' room panels. If the
-// room or a camera here changes, take them again: /room?still=1&stop=1..5&light=day|evening in a
+// room or a camera here changes, take them again: /room?still=1&stop=1..6&light=day|evening in a
 // 1600 x 1000 window for the close-ups; components/room3d/RoomShell.tsx says how for the wide view.
 export type Still = { ratio: number; day: string; evening: string };
 export const stills: { wide: Still; tall: Still } = {

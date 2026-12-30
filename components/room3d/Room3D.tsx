@@ -6,6 +6,7 @@ import MovingImagesContent from '@/components/pages/MovingImagesContent';
 import MusicContent from '@/components/pages/MusicContent';
 import MusicPostContent from '@/components/pages/MusicPostContent';
 import NowPlayingContent from '@/components/pages/NowPlayingContent';
+import PhotosEmpty from '@/components/pages/PhotosEmpty';
 import PhotobooksEmpty from '@/components/pages/PhotobooksEmpty';
 import ProjectsContent from '@/components/pages/ProjectsContent';
 import Reader from '@/components/photobook/Reader';
@@ -22,6 +23,7 @@ export default async function Room3D() {
   const overlays: Record<string, { title: string; href: string; node: ReactNode }> = {
     'music/all': { title: 'Music', href: '/music', node: <MusicContent posts={posts} /> },
     'music/now-playing': { title: 'Now Playing', href: '/music/now-playing', node: <NowPlayingContent /> },
+    'photos/none': { title: 'Photo Gallery', href: '/photos', node: <PhotosEmpty /> },
     'photobooks/none': { title: 'Photobooks', href: '/photobooks', node: <PhotobooksEmpty /> },
   };
   for (const { slug } of posts) {

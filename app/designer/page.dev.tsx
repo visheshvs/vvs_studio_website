@@ -48,8 +48,10 @@ export default async function DesignerHome() {
       </nav>
 
       <nav className={styles.links} aria-label="The room">
+        <Link href="/designer/wall">Gallery wall</Link>
         <Link href="/designer/pictures">Pictures for the room</Link>
         <Link href="/designer/music">Music for the studio</Link>
+        <Link href="/designer/log">Heard (listening log)</Link>
       </nav>
 
       <ul className={styles.books}>

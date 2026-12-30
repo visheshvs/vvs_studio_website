@@ -1,0 +1,193 @@
+/* The Listening Log: the plain list on the page, and the two 3D views laid over it on a wide window.
+   One set of type for all of them: the title in Lora, the small facts in capitals in a mono face. */
+.app, .scrim { --serif: var(--font-lora), Georgia, serif; --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace; --hair: color-mix(in srgb, var(--line) 22%, transparent); --love: color-mix(in srgb, #dc4a41 88%, var(--text)); }
+.none, .sample, .aside { margin: 1rem 0; color: var(--text-soft); }
+.sample { padding: 0.625rem 0.875rem; background: var(--raised); color: var(--text); font-size: 0.875rem; }
+.sample a, .aside a, .credits a { color: var(--mark); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- The small facts ---- */
+.count, .specs dt, .toggle, .panel label, .panel legend, .listen span, .tally, .close, .reset { font: 500 0.6875rem/1.2 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.artist { margin: 0; font: 400 1rem/1.3 var(--grotesk); color: var(--text-soft); }
+.title { margin: 0.125rem 0 0; font: 400 clamp(1.75rem, 3vw, 2.75rem)/1.05 var(--serif); letter-spacing: -0.01em; text-wrap: balance; }
+.score { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; font: 400 3.75rem/1 var(--serif); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.02em; }
+.heart { font-style: normal; color: var(--love); }
+.score .heart { font-size: 1.5rem; translate: 0 -0.9rem; }
+.specs { display: grid; gap: 0.3rem; margin: 0; }
+.specs div { display: grid; grid-template-columns: 4.25rem 1fr; align-items: baseline; gap: 0.75rem; }
+.specs dt { color: var(--text-soft); }
+.specs dd { margin: 0; white-space: nowrap; font: 400 0.875rem/1.3 var(--grotesk); }
+
+/* ---- A cover ---- */
+.cover { display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 2px; container-type: inline-size; background: linear-gradient(150deg, var(--c1), var(--c2)); }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.plate { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 8cqw; color: #fff; text-align: left; }
+.plate b { font: 400 11cqw/1.02 var(--serif); letter-spacing: -0.01em; text-wrap: balance; }
+.plate i { font: 400 4.2cqw/1.2 var(--grotesk); font-style: normal; opacity: 0.9; }
+
+/* ---- The list: the page itself, under the fixed bar ---- */
+.page { position: relative; max-width: 54rem; margin: 0 auto; padding: 6.5rem 1.75rem 6rem; transition: opacity 0.45s ease, visibility 0s; }
+.app:not([data-view='list']) .page { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.35s ease, visibility 0s 0.35s; }
+.tally { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
+/* The covers tip with the scrolling (--v is its speed, set by the stage), and lift under the pointer. */
+.thumb { display: block; transform: perspective(500px) rotateX(calc(var(--v, 0) * -38deg)) scale(calc(1 - max(var(--v, 0), var(--v, 0) * -1) * 0.08)); }
+.thumb .cover { box-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.4); transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s ease; }
+.list button:hover .thumb .cover, .list button:focus-visible .thumb .cover { transform: scale(1.16) rotate(-3deg); box-shadow: 0 18px 30px -12px rgb(0 0 0 / 0.5); }
+.what, .rate { transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.list button:hover .what { translate: 0.375rem 0; }
+/* Each row comes up into place as it enters the window. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .list li { animation: enter linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  }
+}
+@keyframes enter { from { opacity: 0; transform: translateY(1.75rem) scale(0.97); } }
+/* While the covers fly between views, the list's own stand aside for them. */
+.app[data-flying] .thumb { visibility: hidden; }
+.list { list-style: none; margin: 0; padding: 0; counter-reset: place; }
+.list li { border-bottom: 1px solid var(--hair); counter-increment: place; }
+.list button { display: grid; grid-template-columns: 4.5rem 1fr auto; align-items: center; gap: 1.25rem; width: 100%; padding: 0.875rem 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.list[data-ranked] button { grid-template-columns: 1.75rem 4.5rem 1fr auto; }
+.list[data-ranked] button::before { content: counter(place); font: 400 1.25rem/1 var(--serif); color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.list .plate b, .list .plate i { display: none; }
+.list button:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.what { display: grid; gap: 0.1rem; min-width: 0; }
+.what b { font: 400 1.4375rem/1.15 var(--serif); letter-spacing: -0.01em; }
+.what span { font-size: 0.9375rem; }
+.what small { font-size: 0.8125rem; color: var(--text-soft); }
+.rate { display: flex; align-items: baseline; gap: 0.4rem; font: 400 2.25rem/1 var(--serif); letter-spacing: -0.02em; font-variant-numeric: tabular-nums lining-nums; }
+.rate .heart { font-size: 0.875rem; }
+.credits { margin: 2rem 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--text-soft); max-width: 40rem; }
+
+/* ---- View and filters ---- */
+.settings { position: relative; justify-self: end; display: flex; align-items: center; gap: 0.625rem; }
+.toggle, .reset, .close { padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 99px; background: none; color: inherit; cursor: pointer; }
+.toggle:hover, .reset:hover, .close:hover, .toggle[aria-expanded='true'] { background: var(--accent); color: var(--on-accent); }
+.toggle[data-on] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.toggle i { display: inline-grid; place-items: center; min-width: 1.15rem; height: 1.15rem; margin: -0.25rem -0.3rem -0.25rem 0.5rem; padding: 0 0.2rem; border-radius: 99px; background: var(--on-accent); color: var(--accent); font: 600 0.6875rem/1 var(--mono); font-style: normal; letter-spacing: 0; vertical-align: middle; }
+/* The filters: a pane of frosted glass over the covers. */
+.panel { position: absolute; z-index: 5; right: 0; top: calc(100% + 0.625rem); display: grid; gap: 0.875rem; width: 18.5rem; max-height: calc(100dvh - 6rem); overflow-y: auto; padding: 1.125rem; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); background: color-mix(in srgb, var(--surface) 46%, transparent); -webkit-backdrop-filter: blur(28px) saturate(1.6); backdrop-filter: blur(28px) saturate(1.6); box-shadow: 0 1px 0 color-mix(in srgb, #fff 22%, transparent) inset, 0 24px 60px -12px rgb(0 0 0 / 0.38); cursor: default; animation: drop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+.panel fieldset:disabled { opacity: 0.45; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.chips button { padding: 0.3rem 0.625rem; border: 1px solid var(--hair); border-radius: 99px; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); font: 400 0.8125rem/1.2 var(--grotesk); cursor: pointer; }
+.chips button:hover { border-color: var(--line); }
+.chips button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.panel fieldset { margin: 0; padding: 0; border: 0; }
+.panel legend { padding: 0; margin-bottom: 0.3rem; color: var(--text-soft); }
+.panel label { display: grid; gap: 0.3rem; color: var(--text-soft); }
+.panel select { width: 100%; padding: 0.45rem 0.625rem; border: 1px solid var(--hair); border-radius: 10px; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); font: 400 0.875rem/1.2 var(--grotesk); letter-spacing: 0; text-transform: none; }
+.panel select:disabled { opacity: 0.45; }
+.panel label.check { display: flex; align-items: center; gap: 0.5rem; color: var(--text); }
+/* The three views, beside the filters. */
+.views { display: flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+.views button { padding: 0.5rem 0.75rem; border: 0; background: none; color: inherit; font: 500 0.6875rem/1.2 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+.views button:hover { background: var(--hair); }
+.views button + button { border-left: 1px solid var(--line); }
+.views button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+.reset { justify-self: start; }
+.both { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+.tally .reset, .count .reset { padding: 0.35rem 0.625rem; }
+/* Play and pause, with its words under it while it is pointed at. */
+.play { position: relative; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.play:hover { background: var(--accent); color: var(--on-accent); }
+.play::after { content: attr(data-tip); position: absolute; top: calc(100% + 0.5rem); right: 0; padding: 0.4rem 0.625rem; border-radius: 6px; background: var(--text); color: var(--surface); font: 400 0.75rem/1.2 var(--grotesk); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; }
+.play:hover::after, .play:focus-visible::after { opacity: 1; }
+
+/* ---- The app: the whole window, in any of its three views ---- */
+.app { position: relative; min-height: 100dvh; background: var(--surface); color: var(--text); --c1: var(--raised); --c2: var(--raised); }
+.app:not([data-view='list']) { user-select: none; }
+/* The room around the covers takes the nearest cover's two colours, softened into the page. */
+.room { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.room i { position: absolute; width: 78vmax; height: 78vmax; border-radius: 50%; filter: blur(110px); transition: background-color 1.4s ease, opacity 0.8s ease; animation: drift 36s ease-in-out infinite alternate; }
+.room i:first-child { left: -18vmax; top: -30vmax; background-color: color-mix(in srgb, var(--c1) 58%, var(--surface)); }
+.room i:last-child { right: -24vmax; bottom: -34vmax; background-color: color-mix(in srgb, var(--c2) 52%, var(--surface)); animation-duration: 47s; animation-direction: alternate-reverse; }
+.app[data-view='list'] .room i { opacity: 0.3; }
+.app[data-view='row'] .room i { opacity: 0.5; }
+.app[data-view='depth'] .room i { opacity: 0.95; }
+.room::after { content: ''; position: absolute; inset: 0; opacity: 0.16; mix-blend-mode: soft-light; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"); }
+@keyframes drift { from { transform: translate3d(-4vmax, -2vmax, 0) scale(1); } to { transform: translate3d(7vmax, 5vmax, 0) scale(1.12); } }
+
+.scene { position: fixed; inset: 0; perspective: 1000px; perspective-origin: 50% 50%; touch-action: none; cursor: grab; }
+.app[data-view='list'] .scene { pointer-events: none; }
+.scene:active { cursor: grabbing; }
+.world { position: absolute; inset: 0; transform-style: preserve-3d; }
+.item { position: absolute; left: 50%; top: 50%; width: var(--s, 20rem); height: var(--s, 20rem); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: inherit; visibility: hidden; transform-style: preserve-3d; will-change: transform, opacity; }
+.item:focus-visible { outline: 2px solid var(--text); outline-offset: 6px; }
+.art { display: block; width: 100%; height: 100%; transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 30px 60px -18px rgb(0 0 0 / 0.42), 0 10px 20px -10px rgb(0 0 0 / 0.3); }
+.app[data-view='row'] .item:hover .art { transform: translateY(-2.5%); }
+
+.head { position: fixed; z-index: 3; left: 0; right: 0; top: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; padding: 1.25rem 1.75rem; pointer-events: none; }
+.head > * { pointer-events: auto; }
+.app[data-view='list'] .head { pointer-events: auto; }
+/* (Its frost is a layer of its own: inside a frosted box the filters could not have theirs.) */
+.app[data-view='list'] .head::before { content: ''; position: absolute; z-index: -1; inset: 0; background: color-mix(in srgb, var(--surface) 78%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+/* The mark and the name as on the home page (pages/room-panel.module.css). */
+.backLink { justify-self: start; display: inline-flex; align-items: center; gap: 0.5625rem; font: 600 0.9375rem/1.5 var(--grotesk); color: inherit; text-decoration: none; }
+.backLink:hover span { text-decoration: underline; text-underline-offset: 0.25em; }
+/* The small line hangs under the name, a little to its right; the name itself stays in the middle. */
+.head .mark { position: relative; white-space: nowrap; pointer-events: none; }
+.mark h1 { margin: 0; font: 400 1.625rem/1 var(--serif); letter-spacing: -0.01em; }
+.mark p { position: absolute; left: 1.75rem; top: calc(100% + 0.25rem); margin: 0; font: 400 0.75rem/1 var(--grotesk); color: var(--text-soft); }
+
+/* Where the buttons are close by, the small line keeps its own room. */
+@media (max-width: 1080px) { .mark p { position: static; margin: 0.25rem 0 0 1.75rem; } }
+
+/* The words under the covers, in the same place in both 3D views: the count, then the release
+   between the arrows. The release's words open it. */
+.caption { position: fixed; z-index: 2; left: 1rem; right: 1rem; bottom: max(1.25rem, 3vh); display: grid; grid-template-columns: auto auto minmax(0, auto) auto auto; justify-content: center; align-items: center; column-gap: 0.125rem; }
+.count { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 0 0 0.375rem; color: var(--text-soft); }
+.words { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 22rem) auto; column-gap: 1.75rem; align-items: center; padding: 0.5rem 1rem; border-radius: 10px; text-align: left; cursor: pointer; animation: arrive 0.45s ease both; }
+@keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
+.words .score { grid-column: 1; grid-row: 1 / span 2; justify-self: end; }
+.words .artist { grid-column: 2; grid-row: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.words .score { white-space: nowrap; }
+/* A long title takes two lines at most, and a long word breaks before it leaves its column. */
+.words .title { grid-column: 2; grid-row: 2; font-size: clamp(1.5rem, 2.4vw, 2.25rem); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; padding-bottom: 0.1em; }
+@media (max-width: 1000px) { .words { column-gap: 1.25rem; } .words .specs div { grid-template-columns: 3.5rem auto; gap: 0.5rem; } }
+.words .specs { grid-column: 3; grid-row: 1 / span 2; gap: 0.2rem; }
+.step { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.step:hover { background: var(--hair); }
+.step:disabled { opacity: 0.22; cursor: default; background: none; }
+
+/* The list's start and end, where the arrows are in the other views. */
+.ends { position: fixed; z-index: 3; left: 50%; bottom: 1.25rem; translate: -50% 0; display: flex; margin: 0; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.ends button { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.875rem; border: 0; background: none; color: inherit; font: 500 0.6875rem/1.2 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+.ends button + button { border-left: 1px solid var(--line); }
+.ends button:hover { background: var(--accent); color: var(--on-accent); }
+
+/* The pointer over the covers: a dot that opens into a word. Mouse only. */
+.bubble { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .scene, .scene:active, .words { cursor: none; }
+  .bubble { display: block; position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; will-change: transform; }
+  .bubble span { position: absolute; left: -38px; top: -38px; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: var(--text); color: transparent; font: 500 0.6875rem/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0; transform: scale(0.14); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease, color 0.15s ease; }
+  .bubble[data-shown] span { opacity: 1; }
+  .bubble[data-shown]:not([data-word='']) span { transform: scale(1); color: var(--surface); }
+  .bubble[data-shown][data-pressed] span { transform: scale(0.22); color: transparent; }
+}
+
+/* ---- A release, opened ---- */
+.scrim { position: fixed; inset: 0; z-index: 1000; background: color-mix(in srgb, var(--text) 32%, transparent); animation: fade 0.25s ease both; }
+.sheet { position: absolute; right: 0; top: 0; bottom: 0; width: min(30rem, 100%); overflow-y: auto; padding: 1.25rem 1.75rem 3rem; background: var(--surface); color: var(--text); animation: slide 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.sheetCover { max-width: 22rem; margin: 1.25rem 0 1.5rem; box-shadow: 0 24px 50px -18px rgb(0 0 0 / 0.4); }
+.sheet .score { margin: 1rem 0; }
+.thoughts { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--hair); }
+.thoughts p { margin: 0 0 0.875rem; font: 400 1.0625rem/1.55 var(--serif); max-width: 34rem; }
+.listen { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1.25rem; margin: 1.5rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--hair); }
+.listen span { color: var(--text-soft); }
+.listen a { color: var(--mark); text-decoration: underline; text-underline-offset: 3px; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes slide { from { transform: translateX(2.5rem); opacity: 0; } }
+
+.app button:focus-visible, .app a:focus-visible, .sheet button:focus-visible, .sheet a:focus-visible, .panel select:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+@media (max-width: 699px) {
+  .head { grid-template-columns: 1fr auto 1fr; padding: 0.875rem 1rem; }
+  .mark h1 { font-size: 1.25rem; }
+  .backLink span { display: none; }
+  .page { padding: 5rem 1rem 3rem; }
+  .list button { grid-template-columns: 3.5rem 1fr auto; gap: 0.875rem; padding: 0.625rem 0; }
+  .list[data-ranked] button { grid-template-columns: 1.25rem 3.5rem 1fr auto; }
+  .what b { font-size: 1.125rem; }
+  .rate { font-size: 1.625rem; }
+}
+@media (prefers-reduced-motion: reduce) { .room i, .words, .scrim, .sheet { animation: none; } .art, .bubble span, .room i, .thumb .cover, .what { transition: none; } .thumb { transform: none; } }

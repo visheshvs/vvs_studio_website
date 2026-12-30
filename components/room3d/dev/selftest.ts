@@ -10,7 +10,7 @@ import type { DevApi } from '../engine';
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 type Say = (ok: boolean, what: string) => void;
-const STOP = { room: 0, computer: 1, notebook: 2, shelf: 3, turntable: 4, projector: 5 };
+const STOP = { room: 0, computer: 1, notebook: 2, shelf: 3, turntable: 4, gallery: 5, projector: 6 };
 
 export async function run(api: DevApi) {
   const { camera, room, canvas, elements } = api;
@@ -35,7 +35,7 @@ export async function run(api: DevApi) {
     return { x: box.left + (q.x + 1) / 2 * box.width, y: box.top + (1 - q.y) / 2 * box.height };
   };
   const clickAt = (p: { x: number; y: number }) => canvas.dispatchEvent(new MouseEvent('click', { clientX: p.x, clientY: p.y, bubbles: true }));
-  const { desk, fader, journal, dock, films, panel, shelf } = elements;
+  const { desk, fader, journal, dock, films, panel, shelf, frame } = elements;
   const find = (selector: string) => document.querySelector<HTMLElement>(selector)!;
   const win = (id: string) => desk.querySelector<HTMLElement>('[data-window="' + id + '"]');
   const depth = () => (history.state && history.state.roomOpen ? [].concat(history.state.roomOpen).length : 0);
@@ -54,12 +54,12 @@ export async function run(api: DevApi) {
   const narrow = innerWidth < 900, places = document.querySelector<HTMLElement>('#room-steps [aria-expanded]')!;
   if (narrow) { places.click(); await wait(400); }
   const links = [...dock.querySelectorAll<HTMLAnchorElement>('a[href]')];
-  say(links.length === 6 && links.every((a) => a.tabIndex === 0 && a.getClientRects().length > 0), 'the bar has six real links the Tab key reaches: ' + links.map((a) => a.getAttribute('href')).join(' '));
+  say(links.length === 7 && links.every((a) => a.tabIndex === 0 && a.getClientRects().length > 0), 'the bar has seven real links the Tab key reaches: ' + links.map((a) => a.getAttribute('href')).join(' '));
   say(!document.querySelector('[data-dot], [data-note], [data-stop]'), 'no pulsing dots and no notes');
   const all = [...document.querySelectorAll<HTMLElement>('[data-target]')];
-  say(all.length === 8 && all.every((b) => b.tagName === 'BUTTON' && !!b.getAttribute('aria-label')), 'eight things to click, each a real button with a name: ' + all.map((b) => b.getAttribute('aria-label')).join(' / '));
+  say(all.length === 9 && all.every((b) => b.tagName === 'BUTTON' && !!b.getAttribute('aria-label')), 'nine things to click, each a real button with a name: ' + all.map((b) => b.getAttribute('aria-label')).join(' / '));
   const bar = document.getElementById('room-bar')!.getBoundingClientRect(), round = [...document.querySelectorAll<HTMLElement>('#room-bar button')].filter((b) => b.getClientRects().length > 0 && !b.closest('[data-player]'));
-  const lying = [...document.querySelectorAll<HTMLElement>('#room-bar [data-player] button')].filter((b) => b.getClientRects().length > 0).map((b) => b.textContent);
+  const lying = [...document.querySelectorAll<HTMLElement>('#room-bar [data-player] button')].filter((b) => b.getClientRects().length > 0).map((b) => b.textContent || b.getAttribute('aria-label'));
   say(lying.length === 0 || (['Play', 'Pause'].includes(lying[0] ?? '') && !!lying[1]), lying.length ? 'a record is on the player: ' + lying[1] : 'no music yet: no player in the bar');
   say(bar.top >= 0 && bar.right <= innerWidth && bar.left >= 0 && dock.scrollWidth <= dock.clientWidth, 'the bar is inside the window (' + Math.round(bar.left) + ' to ' + Math.round(bar.right) + ' of ' + innerWidth + ') and no name is cut off');
   say(round.map((b) => b.getAttribute('aria-label') ?? '').join() === 'Studia Medio: the whole room,' + (narrow ? 'The place before,,The next place,Evening light,Menu' : 'Day,Evening,Sound,Pages view') && round.every((b) => b.getBoundingClientRect().width >= 24 && b.getBoundingClientRect().height >= 24), 'the bar\'s buttons have names: ' + round.map((b) => b.getAttribute('aria-label')).join(', '));
@@ -72,7 +72,7 @@ export async function run(api: DevApi) {
     arrow('The next place').click(); await wait(200); arrow('The next place').click(); await until(() => api.state().stop === 3 && atView(3)); const third = places.textContent;
     for (let i = 0; i < 3; i++) { arrow('The place before').click(); await wait(200); } // back the way it came: the next checks count the laps
     await until(() => at(0));
-    say(shut && first === 'The whole room6 places' && second === 'About and Projects1 and 2 of 6' && third === 'Photobooks4 of 6', 'the strip: ' + [first, second, third].join(' > ') + ', two quick taps go two places on');
+    say(shut && first === 'The whole room7 places' && second === 'About and Projects1 and 2 of 7' && third === 'Photobooks4 of 7', 'the strip: ' + [first, second, third].join(' > ') + ', two quick taps go two places on');
   }
 
   // 1. The wheel: held at a stop, one stop for one push, never past it.
@@ -110,10 +110,10 @@ export async function run(api: DevApi) {
   key('ArrowDown'); await until(() => at(2));
 
   // 2. Round and round.
-  for (const stop of [3, 4, 5]) { await wait(300); await flick(110); await until(() => at(stop)); say(at(stop), 'next flick: stop ' + stop + ', the bar marks ' + marked() + ', the address says ' + location.hash); }
+  for (const stop of [3, 4, 5, 6]) { await wait(300); await flick(110); await until(() => at(stop)); say(at(stop), 'next flick: stop ' + stop + ', the bar marks ' + marked() + ', the address says ' + location.hash); }
   await wait(300); await flick(110); await until(() => at(0, 1));
   say(at(0, 1) && marked() === '' && location.hash === '', 'and on: back out at the wide view, one lap further, nothing marked');
-  await wait(300); await flick(110, -1); await until(() => at(5));
+  await wait(300); await flick(110, -1); await until(() => at(6));
   await wait(300); await flick(110); await until(() => at(0, 1));
   say(at(0, 1), 'up goes backwards to the projector, down comes back');
   window.scrollTo(0, api.yOf(12 + 2 / LEGS)); await until(() => api.state().stop === 2 && api.state().p < 1);
@@ -139,16 +139,16 @@ export async function run(api: DevApi) {
   say(document.activeElement === button('notebook'), 'key 3 put the keyboard on the notebook\'s button');
   let covered = false, between = 0;
   const watchJump = setInterval(() => { if (fader.style.opacity === '1') covered = true; if (api.state().stop === -1) between++; }, 8);
-  key('6'); await wait(900);
+  key('7'); await wait(900);
   clearInterval(watchJump);
-  say(api.state().stop === 5 && atView(5) && covered && between === 0 && back.dataset.on === 'true', 'key 6 from three legs away: cross-faded straight there, and the way back to the room shows');
-  const from5 = api.state().p;
+  say(api.state().stop === 6 && atView(6) && covered && between === 0 && back.dataset.on === 'true', 'key 7 from four legs away: cross-faded straight there, and the way back to the room shows');
+  const from6 = api.state().p;
   key('0'); await wait(400);
   const pulling = api.state();
   await until(() => api.state().stop === 0 && api.state().p === api.state().goal && !api.state().tweening);
-  say(pulling.tweening && pulling.p > from5 && at(0, api.state().lap), 'key 0 from the projector: pulled back out, one leg forwards');
-  key('ArrowUp'); await until(() => api.state().stop === 5);
-  say(api.state().stop === 5, 'arrow up from the wide view: backwards to the projector');
+  say(pulling.tweening && pulling.p > from6 && at(0, api.state().lap), 'key 0 from the projector: pulled back out, one leg forwards');
+  key('ArrowUp'); await until(() => api.state().stop === 6);
+  say(api.state().stop === 6, 'arrow up from the wide view: backwards to the projector');
   back.querySelector('button')!.click(); await until(() => api.state().stop === 0 && atView(0));
   say(api.state().stop === 0 && atView(0), 'the "Back to the room" button');
   key('e'); await wait(2500);
@@ -158,7 +158,7 @@ export async function run(api: DevApi) {
   say(document.documentElement.dataset.light === 'day' && sessionStorage.getItem('studio-light') === 'day', 'the chosen light holds for this visit, and the pages follow it');
 
   // 4. The things to click. At every stop: the keyboard reaches that stop's own and no other's.
-  const own: Record<number, string> = { 1: 'screen', 2: 'notebook', 3: 'photobooks', 4: 'turntable,deck,records,musicBooks', 5: 'projector' };
+  const own: Record<number, string> = { 1: 'screen', 2: 'notebook', 3: 'photobooks', 4: 'turntable,deck,records,musicBooks', 5: 'gallery', 6: 'projector' };
   for (const [stop, ids] of Object.entries(own)) {
     key(stop === '1' ? 'ArrowDown' : String(+stop + 1)); await until(() => api.state().stop === +stop && atView(+stop) && !api.state().tweening); await wait(200);
     const tabs = all.filter((b) => b.tabIndex === 0 && getComputedStyle(b).visibility === 'visible').map((b) => b.dataset.target).join();
@@ -171,8 +171,8 @@ export async function run(api: DevApi) {
   button('notebook').focus({ focusVisible: true } as FocusOptions); await until(() => api.state().stop === 2 && atView(2));
   say(api.state().stop === 2 && document.activeElement === button('notebook'), 'the Tab key on the notebook\'s button takes the camera there');
   key('0'); await until(() => api.state().stop === 0 && atView(0));
-  clickAt(pageOf(room.handles.targets.projector.centre)); await until(() => api.state().stop === 5 && atView(5));
-  say(api.state().stop === 5 && api.state().open === null, 'a click on the projector from the wide view goes to its stop');
+  clickAt(pageOf(room.handles.targets.projector.centre)); await until(() => api.state().stop === 6 && atView(6));
+  say(api.state().stop === 6 && api.state().open === null, 'a click on the projector from the wide view goes to its stop');
   key('0'); await until(() => api.state().stop === 0 && atView(0));
 
   // 5. A click on the About icon, from the wide view: walks to the computer and opens it.
@@ -219,7 +219,7 @@ export async function run(api: DevApi) {
   const files = [...win('projects')!.querySelectorAll('ul[aria-label="In this folder"] button')].map((b) => b.textContent), listedAll = win('projects')!.querySelectorAll('[data-project]').length;
   win('projects')!.querySelector<HTMLElement>('ul li:last-child button')!.click(); await wait(1200);
   const group = win('projects')!.querySelector<HTMLElement>('[data-group="Research"]')!.getBoundingClientRect(), pane = win('projects')!.querySelector('[data-scrolls]')!.getBoundingClientRect();
-  say(files.join() === 'Studia Medio,ConTech Landscape,Nexportify,Research' && listedAll === 11 && group.top >= pane.top - 2 && group.top < pane.bottom, 'the folder: ' + files.join(', ') + '; Research goes to its part of the page, of ' + listedAll + ' projects');
+  say(files.join() === 'Studia Medio,ConTech Landscape,Nexportify,Research' && listedAll === 12 && group.top >= pane.top - 2 && group.top < pane.bottom, 'the folder: ' + files.join(', ') + '; Research goes to its part of the page, of ' + listedAll + ' projects');
   win('projects')!.querySelector<HTMLElement>('[data-light-button="close"]')!.click(); await wait(300);
   say(!win('projects') && api.state().window === 'about', 'red: closed');
   // The rest of the site as windows of the computer: the dock, the Music folder, the Window menu.
@@ -331,6 +331,64 @@ export async function run(api: DevApi) {
     key('Escape'); await wait(400);
   }
 
+  // The gallery wall: in at the first frame, round by the arrows, and out again.
+  key('6'); await until(() => api.state().stop === 5 && atView(5)); await wait(200);
+  const hung = room.handles.gallery;
+  if (hung.length > 1) {
+    // (The real shapes are asked, not the simple boxes of room.hidden: up close those hide what can be seen.)
+    const looker = new THREE.Raycaster();
+    const inTheWay = (point: [number, number, number]) => {
+      const to = new THREE.Vector3(...point), far = camera.position.distanceTo(to) - 0.04;
+      looker.set(camera.position, to.sub(camera.position).normalize()); looker.camera = camera; looker.near = 0; looker.far = far;
+      return looker.intersectObjects(room.scene.children, true).find((h) => { const m = (h.object as THREE.Mesh).material as THREE.Material; return h.object.visible && m && !m.transparent; })?.object.name ?? '';
+    };
+    const blocked = new Set<string>();
+    const inFront = () => { // the whole frame in the window, square on, with nothing of the room before it
+      const now = hung.find((f) => 'photos/' + f.id === api.state().open), box = canvas.getBoundingClientRect();
+      if (!now) return false;
+      const [tl, tr, br, bl] = now.corners.map(pageOf);
+      const by = now.corners.map(inTheWay).filter(Boolean);
+      if (by.length) blocked.add(now.id + ' by ' + by[0]);
+      return !by.length && Math.abs(tl.y - tr.y) < 1 && Math.abs(tl.x - bl.x) < 1 && tl.x > 8 && tl.y > 8 && br.x < box.width - 8 && br.y < Math.min(box.height, innerHeight) - 60;
+    };
+    const there = (i: number) => api.state().open === 'photos/' + hung[i].id && api.state().zoom === 1 && !api.state().walking && location.hash === '#photos/' + hung[i].id;
+    const last = hung.length - 1, entriesBefore = history.length, right = new Set<number>();
+    key('Enter'); await until(() => there(0));
+    say(there(0) && inFront() && depth() === 1 && !frame.hidden && frame.contains(document.activeElement), 'Enter at the gallery wall: in front of the first frame, ' + location.hash);
+    const label = frame.querySelector<HTMLElement>('[data-label]'); await wait(200);
+    if (label) { const l = label.getBoundingClientRect(), f = pageOf(hung[0].corners[2]); say(label.dataset.on === 'true' && l.right <= innerWidth && l.bottom <= innerHeight - 60 && (l.left >= f.x - 1 || l.top >= f.y - 1), 'its label is beside or under it: ' + label.textContent); }
+    for (let i = 0; i < hung.length; i++) { await until(() => there(i)); if (there(i) && inFront()) right.add(i); key('ArrowRight'); }
+    await until(() => there(0));
+    say(right.size === hung.length && there(0), 'the right arrow walks to each of the ' + hung.length + ' frames, every one whole and in clear view (' + [...right].join(' ') + (blocked.size ? '; hidden: ' + [...blocked].join(', ') : '') + '), and round to the first');
+    key('ArrowLeft'); await until(() => there(last));
+    say(there(last), 'the left arrow goes round the other way');
+    frame.querySelector<HTMLElement>('[aria-label="The next photo"]')!.click(); await until(() => there(0));
+    say(there(0), 'the arrow on the screen');
+    const swipe = async (dx: number, dy: number) => {
+      const touch = (x: number, y: number) => [new Touch({ identifier: 1, target: canvas, clientX: x, clientY: y })];
+      canvas.dispatchEvent(new TouchEvent('touchstart', { touches: touch(200, 300), bubbles: true }));
+      for (let i = 1; i <= 5; i++) { canvas.dispatchEvent(new TouchEvent('touchmove', { touches: touch(200 + dx * i / 5, 300 + dy * i / 5), bubbles: true, cancelable: true })); await wait(16); }
+      canvas.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true }));
+    };
+    await swipe(-120, 20); await until(() => there(1)); const swiped = there(1);
+    await swipe(120, 20); await until(() => there(0));
+    say(swiped && there(0), 'a swipe goes to the next frame, and the other way back');
+    for (let i = 0, size = 30; size > 1; i++, size *= 0.93) { canvas.dispatchEvent(new WheelEvent('wheel', { deltaX: size, deltaY: 1, bubbles: true, cancelable: true })); await wait(8); }
+    await until(() => there(1));
+    say(there(1), 'a trackpad swipe sideways: one frame on, and no further');
+    say(history.length - entriesBefore <= 1 && depth() === 1, 'walking the wall adds no steps to the browser\'s history');
+    history.back(); await until(() => api.state().zoom === 0 && atView(5));
+    say(api.state().open === null && atView(5) && location.hash === '#photos' && !!frame.hidden, 'Back: out at the whole wall again');
+    clickAt(pageOf([hung[last].corners[0][0], (hung[last].corners[0][1] + hung[last].corners[2][1]) / 2, (hung[last].corners[0][2] + hung[last].corners[1][2]) / 2])); await until(() => there(last));
+    say(there(last), 'a click on one frame goes straight to it');
+    key('Escape'); await until(() => api.state().zoom === 0 && atView(5));
+    say(api.state().open === null && atView(5) && document.activeElement === button('gallery'), 'Esc: out again, the keyboard on the wall\'s button');
+  } else if (!hung.length) {
+    key('Enter'); await wait(600);
+    say(api.state().open === 'photos/none' && !!panel.firstElementChild, 'no photos: the page says so over the room');
+    key('Escape'); await wait(400);
+  }
+
   // The music corner: each thing opens its own page over the room.
   key('5'); await until(() => api.state().stop === 4 && atView(4)); await wait(200);
   for (const [id, page] of [['deck', 'music/dj-sets'], ['turntable', 'music/now-playing'], ['records', 'music/all'], ['musicBooks', 'music/all']] as const) {
@@ -382,7 +440,7 @@ export async function run(api: DevApi) {
   say((window as unknown as { __same?: boolean }).__same === true && api.state().open === null && location.hash === '#music' && document.activeElement === button('deck'), 'an address typed by hand: opened, and Esc closes it on the same page, the keyboard on the deck');
 
   // The projector: evening for the films, and the light that was there comes back.
-  key('6'); await until(() => api.state().stop === 5 && atView(5));
+  key('7'); await until(() => api.state().stop === 6 && atView(6));
   const lit = api.state().light;
   key('Enter'); await wait(500);
   const dimmed = api.state().light;
@@ -394,7 +452,7 @@ export async function run(api: DevApi) {
   history.back(); await until(() => api.state().zoom === 0 && api.state().light === lit, 6000);
   await until(() => wall.uRest.value === 1, 3000); clearInterval(watching);
   say(flared && wentDark && wall.uRest.value === 1, 'closing it switches the projector off: the lamp flares, the wall goes dark, the leaves come back');
-  say(api.state().open === null && api.state().light === lit && films.hidden && atView(5), 'Back: the picture is on the wall again and the light is ' + lit + ' as before');
+  say(api.state().open === null && api.state().light === lit && films.hidden && atView(6), 'Back: the picture is on the wall again and the light is ' + lit + ' as before');
   key('3'); await until(() => api.state().stop === 2 && atView(2)); await wait(300);
 
   // 7. The Pages view's card.
@@ -426,7 +484,7 @@ export async function run(api: DevApi) {
   say(api.state().stop === 0 && atView(0), 'the mark and the name lead to the wide view');
 
   // 8. The projector at rest: light through leaves, and it moves.
-  key('6'); await until(() => api.state().stop === 5 && atView(5));
+  key('7'); await until(() => api.state().stop === 6 && atView(6));
   const leaves = (room.scene.getObjectByName('projection') as unknown as { material: { uniforms: Record<string, { value: number }> } }).material.uniforms;
   const swayed = leaves.uTime.value;
   await wait(1500);
@@ -448,8 +506,8 @@ export async function run(api: DevApi) {
     await wait(900);
     const underFinger = api.state().held === null;
     finger('touchend', 500);
-    await until(() => api.state().stop === 4 && atView(4));
-    say(!drag.defaultPrevented && underFinger && api.state().stop === 4 && atView(4), 'a finger: not held back, nothing moves while it is down, and pulled in to the turntable once it lets go');
+    await until(() => api.state().stop === from % LEGS - 1 && atView(from % LEGS - 1));
+    say(!drag.defaultPrevented && underFinger && api.state().stop === from % LEGS - 1 && atView(from % LEGS - 1), 'a finger: not held back, nothing moves while it is down, and pulled in to the stop before once it lets go');
   } catch (error) { console.log('test skip finger: ' + (error as Error).message); }
 
   // 10. Rest: with nobody touching the page, nothing is drawn. Nor while the tab is hidden.
@@ -486,10 +544,10 @@ async function runCalm({ api, say, key, flick, at, done }: { api: DevApi; say: S
   const places = new Set<number>(), zooms = new Set<number>();
   let covered = false;
   const watch = setInterval(() => { const s = api.state(); places.add(+(s.p * LEGS).toFixed(2)); zooms.add(s.zoom); if (fader.style.opacity === '1') covered = true; }, 4);
-  for (let i = 1; i <= 6; i++) { key('ArrowDown'); await wait(450); }
-  say(at(0, 1) && covered, 'arrow down six times: once round, back at the wide view');
+  for (let i = 1; i <= LEGS; i++) { key('ArrowDown'); await wait(450); }
+  say(at(0, 1) && covered, 'arrow down seven times: once round, back at the wide view');
   key('ArrowUp'); await wait(450);
-  say(at(5), 'arrow up: one stop back, the projector');
+  say(at(6), 'arrow up: one stop back, the projector');
   await flick(110); await wait(400);
   say(at(0, 1), 'one flick of the wheel: one stop on, and no further');
   key('5'); await wait(600);
@@ -498,7 +556,7 @@ async function runCalm({ api, say, key, flick, at, done }: { api: DevApi; say: S
   say(api.state().open === 'desk' && api.state().zoom === 1 && !desk.hidden, 'key 1: the close view with About open');
   document.getElementById('desk-leave')!.click(); await wait(700);
   say(api.state().zoom === 0 && api.state().stop === 1, 'Back to the room: at the stop');
-  key('6'); await wait(700); key('Enter'); await wait(1200);
+  key('7'); await wait(700); key('Enter'); await wait(1200);
   say(api.state().open === 'films' && api.state().zoom === 1, 'the projector: straight to the films');
   key('Escape'); await wait(900);
   key('3'); await wait(700); key('Enter'); await wait(700);

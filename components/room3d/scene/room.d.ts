@@ -2,6 +2,7 @@
 // the drawing code approved in the sandbox), so TypeScript reads this file in its place.
 import type { Camera, Object3D, Scene, WebGLRenderer } from 'three';
 import type { AppKind, DesktopApp, DesktopIcon, DesktopLayout, IconBox } from '../../../lib/roomDesktop.ts';
+import type { Hung } from '../../../lib/galleryWall.ts';
 import type { RoomBook } from '../../../lib/roomBooks.ts';
 
 export type { AppKind, DesktopApp, DesktopIcon, DesktopLayout, IconBox, RoomBook };
@@ -18,8 +19,8 @@ export type View = { position: Triple; target: Triple; fov: number; shift?: numb
 export type PictureChoice = { draw: string } | { src: string; at?: [number, number] };
 
 // The things a visitor can choose, and the stop each belongs to.
-export type TargetId = 'screen' | 'notebook' | 'photobooks' | 'deck' | 'turntable' | 'records' | 'musicBooks' | 'projector';
-export type StopName = 'computer' | 'notebook' | 'shelf' | 'turntable' | 'projector';
+export type TargetId = 'screen' | 'notebook' | 'photobooks' | 'deck' | 'turntable' | 'records' | 'musicBooks' | 'gallery' | 'projector';
+export type StopName = 'computer' | 'notebook' | 'shelf' | 'turntable' | 'gallery' | 'projector';
 // `box` is the thing itself (for a button laid over it); `centre` is a point on it that can be seen.
 export type Target = { id: TargetId; stop: StopName; box: Box; centre: Triple };
 
@@ -38,6 +39,8 @@ export type RoomWords = {
   // entry the room draws a near stand-in.
   fonts?: Record<string, string>;
   pictures?: Record<string, PictureChoice>;
+  // The gallery wall's frames, in walking order.
+  gallery?: Hung[];
 };
 
 export type Look = { glow: number; vignette: number; saturation: number; contrast: number };
@@ -60,6 +63,8 @@ export type Handles = {
   anchors: Record<StopName, Triple>;
   hover: Record<string, { centre: Triple; deflection: () => number; twist?: () => number }>;
   targets: Record<TargetId, Target>;
+  // The gallery wall's frames in walking order, each with its corners (as below).
+  gallery: { id: string; corners: Triple[] }[];
   // The photobook shelf, for the close look: the bay's four corners (top left, top right,
   // bottom right, bottom left as seen from the room), the way it faces, and each book.
   photobooks: { corners: Triple[]; normal: Triple; books: { slug: string; title: string; box: Box; centre: Triple }[] };
@@ -79,8 +84,8 @@ export type Room = {
 
   // What is under a point of the picture: the nearest target the ray really meets (its own
   // boxes, not one loose box), not hidden by furniture or a plant. `book` is set when the
-  // target is 'photobooks' and there are books: the one the ray meets.
-  pick: (ndc: Ndc, camera: Camera) => { target: TargetId; book?: string; distance: number } | null;
+  // target is 'photobooks' and there are books: the one the ray meets; `frame` the same on the gallery wall.
+  pick: (ndc: Ndc, camera: Camera) => { target: TargetId; book?: string; frame?: string; distance: number } | null;
 
   // The glow round each target, 0 (off) to 1. Targets left out go to 0. It fades over 0.4 s.
   // pulse false holds it steady (less motion). In `still` it changes at once.
@@ -94,6 +99,9 @@ export type Room = {
   // The shelf's step-in: true slides the photobooks forward one after another and stands
   // them up straighter; false puts them back.
   setBooksOut: (out: boolean, options?: { instant?: boolean }) => void;
+
+  // The gallery frame that is looked at closely gets its big photo; null puts the small one back.
+  showPhoto: (id: string | null) => void;
 
   // The projector's start-up on the wall: lamp warming, a test card, focus, then bare light.
   projector: {

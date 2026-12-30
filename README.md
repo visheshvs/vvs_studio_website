@@ -17,6 +17,7 @@ Studio is not a portfolio or a feed. It is a room, drawn in code after a real st
 - **Projects**: Showcase of creative work and experiments
   - Reusable ProjectCard component
   - Live site and GitHub repository links
+- **Heard**: A listening log of music I have listened to and rated, in three views that fill the window (see [Heard](#heard))
 - **Photobooks**: A shelf of hardcover books with page-turning, designed with a local-only Designer (see [Photobooks](#photobooks))
 - **Music**: what is on the turntable (Now Playing), DJ sets, digging, yearly lists and hifi bars, with players from Spotify and SoundCloud
 - **Automatic Deployment**: GitHub Actions workflow for static site generation
@@ -26,7 +27,7 @@ Studio is not a portfolio or a feed. It is a room, drawn in code after a real st
 - On any device with a graphics card, phones included, the home page is the **3D room**. A device that cannot run it, or draws it slowly, gets the **Pages view**. The published page holds the Pages view's words, so it also works without scripts. On an upright phone the wide view stands closer, so it shows the desk, the sofa and the round table and not the whole room.
 - `lib/studioHotspots.ts` is the one list of sections, stops and pictures. `lib/roomRoute.ts` holds the scroll route and its feel (`SCROLL`).
 - `components/room3d/` is the 3D room: `scene/room.js` builds the room, `engine.ts` moves the camera, `RoomShell.tsx` is the page around it.
-- `components/PagesView.tsx` is the Pages view: all six sections on one page, with a room panel that changes with the scroll (sums in `lib/pagesScroll.ts`). A visitor who chose it is sent from a section's own page to that section in it.
+- `components/PagesView.tsx` is the Pages view: all seven sections on one page, with a room panel that changes with the scroll (sums in `lib/pagesScroll.ts`). A visitor who chose it is sent from a section's own page to that section in it.
 - **Room view / Pages view** (`lib/useViewMode.ts`) is remembered in the visitor's browser. **Day / Evening** follows the system's light or dark setting; the switch changes it for that visit only, until the system changes (`lib/light.ts`, which marks `<html data-light>`). Both stand in the room's rail and at the top of every page's room panel. On a narrow window (a phone) the room and the pages share one bar instead: the site's name, day or evening, and a menu (`components/PhoneMenu.tsx`) with the two views as pictures, the music and the sound. The record on the player shows in a strip under the bar from the start.
 - **Projects** are written once, in `lib/projects.ts`, with the years in one form for all. `image` is a project's picture: a wide one (16:9, about 960 px across) in `public/images/previews/`. A journal entry takes one the same way, as `image:` at the top of its file. Without one, a plain plate with the name stands there. The **Resume** on the room's computer is the Notion page itself, shown through the address Notion makes for embedding (`lib/contact.ts`).
 - Every page of the site has a **room panel** at its side (`components/pages/RoomPanel.tsx`): a picture of the room at that section's stop. On a computer that runs the 3D room, a live view with the same framing fades in over it (`components/room3d/PanelRoom.tsx`). Phones and the Pages view keep the picture.
@@ -37,11 +38,22 @@ Studio is not a portfolio or a feed. It is a room, drawn in code after a real st
 
 ### Your own photos in the room
 
-Run `npm run dev`, then open `http://localhost:3000/designer` and choose **Pictures for the room**. Drop a photo on a place: the desktop background, the frame above the computer, or one of the two black frames on the bookshelf. Click the photo to choose the part that stays in sight, and reload the room to see it. The same page takes photos of the real wall art, as references for drawings; those are never published.
+Run `npm run dev`, then open `http://localhost:3000/designer` and choose **Pictures for the room**. Drop a photo on a place: the desktop background, the frame above the computer, or one of the two black frames on the bookshelf. Click the photo to choose the part that stays in sight, and reload the room to see it.
 
 - Photos are kept in `room-pictures/`, which git ignores: the originals as they are, and web copies without the camera's data.
 - **Upload to Cloudflare** sends the originals to the private bucket and the web copies of the four photos to the public one, and writes `content/room-pictures.json`. They go live when that is committed and pushed. It needs the same `R2_` values as the photobooks.
 - The public bucket lets only the live site and `localhost:3000` load its pictures into the 3D room (its CORS rule). On any other port a published photo is replaced by the drawing; photos still on this Mac show everywhere.
+
+### Photos on the gallery wall
+
+The wall over the record player is the **gallery wall**. Run `npm run dev`, then open `http://localhost:3000/designer` and choose **Gallery wall**. The page shows the wall at its real shape, 2.5 m wide and 1.4 m high, for up to 16 frames.
+
+- Drop photos on the wall, or add an empty frame by its proportion. Drag a frame to move it and a corner to size it; it lines up with the others by itself (hold Option for free placing). Frames can't overlap or leave the wall.
+- Each frame has its frame colour, a mat or none, the part of the photo that stays in sight, and a label: title, caption, place and year, all optional.
+- The walk goes from left to right until you arrange an order of your own.
+- Everything is saved as you go in `content/gallery-wall.json`. The photos stay in `room-pictures/gallery/`, which git ignores, and show in the room and on `/photos` (the Photo Gallery page: one photo at a time, with a preview of all of them) on this Mac at once.
+- **Upload to Cloudflare** sends the originals to the private bucket and web copies without the camera's data to the public one. Visitors see the photos after that, once `content/gallery-wall.json` is committed and pushed. It needs the same `R2_` values as the photobooks.
+- The size and place of the wall in the room is `WALL` in `lib/galleryWall.ts`. After changing the wall, take the pictures in `public/images/room/` that show it again.
 
 ### Your own recordings
 
@@ -49,10 +61,46 @@ In the Designer choose **Music for the studio** and drop MP3, M4A or WAV files o
 
 - The studio computer shows the rest of the site as windows too: the Music folder and the record in the dock (Now Playing), the Journal as notes, the Photobooks as a photo library, Moving Images as a browser. Each has "See it in the room", and all are in its Window menu.
 - Two small extras are in the computer's dock and Studio menu: a **Terminal** that answers a few commands (`lib/roomTerminal.ts`, type `help`), and a **Camera** that shows the room from the monitor's side and lets a visitor take a photo of themselves. The photo is made in the browser and is never sent anywhere; saving it downloads it, and the desktop says so. While the camera is on, the visitor is taken out of their own background and stood in the room (`components/room3d/cutout.ts`). MediaPipe does that in the browser: its runtime is copied from `node_modules` into `public/mediapipe/` by `scripts/copy-mediapipe.mjs` before `npm run dev` and `npm run build` (not kept in git), and its small model `public/mediapipe/selfie_segmenter.tflite` is kept in git. Both are served by this site and only fetched when a camera is turned on. The room's picture is the only one that shows the wall behind the visitor, where a simple kitchen stands, with a passage leading off beside it (`buildKitchen` and the `passage` of `buildShell` in `components/room3d/scene/room.js`); the kitchen is only built for this picture, so the room itself does not carry it. The picture is taken in development with `/room?still=1&force=1&stop=1&from=-1.55,1.50,0.5,0.75,0.95,3.8,72` (add `&light=evening` for the second one) and saved as `public/images/room/from-monitor-day.jpg` and `-evening.jpg`.
-- The six frames on the gallery wall are our own drawings (`public/images/room/wall-1.svg` to `wall-6.svg`), set in `components/room3d/pictures.ts`.
 - Files are kept in `studio-music/`, which git ignores.
 - **Upload to Cloudflare** sends them to the public bucket (`music/`) and writes `content/music-tracks.json`. They go live when that is committed and pushed. It needs the same `R2_` values as the photobooks.
 - Anyone can play and download what is uploaded, so only upload what you may share.
+
+## Heard
+
+Heard is the listening log: the music I have listened to and rated, owned or not, at `/heard`. It is presented as a project of its own. (In the code it is still called the listening log: `lib/listeningLog.ts`, `components/listeninglog/`.) Each album, EP, single or compilation is a release, with its first artist and any others, a rating from 0.0 to 10.0, an optional heart, a kind, one or more genres, the year it came out, my thoughts and links to hear it.
+
+In the Designer choose **Heard** (`/designer/log`, only in `npm run dev`):
+
+- Paste an album link from Spotify, Apple Music or Bandcamp and press **Fill in from link**. Apple Music gives everything. Spotify gives the title, artist and cover, and the year, kind and genre come from Apple's catalogue when the names match exactly. Bandcamp turns the server away with a robot check, which is left alone: the names come from the link's address and the rest from Apple's catalogue when it has the release, and the page says what to check or add by hand.
+- The form is in two groups: what the link fills in, which can still be changed, and what is yours to add (rating, heart, day, tags and thoughts). A link also starts a look for the release's other links.
+- **Top of the year** holds two lists for each year, albums with EPs, and singles. Each is made by hand: tick any number of releases and press **Add to the list** (they join in the order they were ticked), with **Select all**, **Select rated** and **Clear selection** to help, and **Show other years** for releases from other years, grouped by year; or **Start from the ratings**, then remove and reorder. Both the releases to pick from and the list itself sort by rating, artist or title. A list is a draft, kept in the log and seen only here, until **Publish** is pressed and saved. Published lists are in the filters of Heard and have a link of their own. (Drafts are in `content/listening-log.json`, which is as public as the rest of this repo once pushed.)
+- The list of releases has each one's rating, heart, day, tags and thoughts in place. **All**, **Rated**, **Not rated** and **To check** narrow it, and so do the coloured kinds beside them, any number at once. **Sort by** puts it in order of the newest, rating, artist or title.
+- There is one save button. A bar comes up at the foot of the window as soon as anything is changed, in the form, the top lists or the rows, and saves all of it together (Command S does the same). A row is amber until it is saved, green after, and red with the reason when it could not be.
+- **To check** holds what could not be found out by itself, such as a release that Apple Music does not have. **It is right** takes the flag off.
+- **A single whose album is not out yet** stays a single, with the album and its day kept beside it. On that day it comes up under **To check**: **Make it the album** fills in the album's details over it and keeps your rating, heart, tags and thoughts, and **Keep the single** leaves it as it is.
+- **The other links** (Spotify, Bandcamp, Apple Music, YouTube Music) are looked for by themselves (`lib/findLinks.ts`, `lib/findLinksStore.ts`): Spotify's public page of a playlist's song names its album, and MusicBrainz, the open music database, lists addresses at the stores. A link is only taken for the same artist and title, and only fills an empty box. **Find links** in the list does it for every new release. YouTube and Bandcamp ask programs not to use their search, so what is still missing has a **Search there** link in the form, to be found by hand.
+- Everything is saved in `content/listening-log.json` and goes live when that is committed and pushed. Nothing is uploaded.
+
+**Rate what is waiting** (`/designer/log/rate`) goes through the releases that are not rated yet, one at a time: type a rating and press Enter, and it is saved with today's date and the next one comes. **Skip for now** sends one to the back of the pile. The pile can be narrowed by kind and genre, and the last one rated can be brought back. The list of releases in the Designer can also show all, rated or not rated.
+
+Nothing is kept twice. A release with the same store link, or the same first artist and title in any edition, is refused, whether it is added by hand or from a playlist (`lib/sameRelease.ts`). A single and an album that share a name are two releases.
+
+**Bring in a playlist** (`/designer/log/playlist`) adds many releases at once, as not rated:
+
+- Export a Spotify playlist as a CSV file with Exportify and choose the file. Each line is a song.
+- **Look up the releases** asks Apple's public catalogue what each song's first artist has out, one artist at a time. Apple allows about twenty questions a minute, so a playlist of 350 songs takes about twenty minutes. It can be stopped and carried on.
+- A song with several artists is filed under the first. A deluxe or other edition gives way to the regular one when the artist has both. A song that came out as a single goes under the album or EP that holds it, and stays a single when none does, or when that album is not out yet. A remix or a live take is only filed under a release that holds that very version.
+- What Apple does not know is still listed from the playlist's own words, without a tick and marked to check by hand.
+- Tick what to keep, change a kind if it is wrong, and press **Add to Heard as not rated**. Nothing is added without a tick, and a release that is in Heard already cannot be added twice.
+- The rules are in `lib/playlistImport.ts`, the questions to Apple in `lib/playlistImportStore.ts`.
+
+Covers are never copied into the log: each release keeps the address of its cover at the store, and two colours read from it. A release without a cover, or whose cover does not come, shows a name plate in those colours.
+
+The log is a page of its own that fills the window, without the site's frame, like a small app. It is one of the projects (`lib/projects.ts`), so the Music and Projects pages both lead to it, in a new tab. It has three views, chosen with the three buttons at the top right, beside **Filters** (the published top lists, the order, kind, any number of genres, year, rating and hearts): **Row** (covers side by side), **Depth** (covers one behind another, in a room that takes the nearest cover's colours) and **List**. It opens in the Row, or in the view last chosen in that browser, with the highest rated first (`FIRST_ORDER` in `lib/listeningLog.ts`). Changing view flies each cover from its place in one view to its place in the next, and the new view opens on the release that was in front. Every view has buttons to the first and the last release. In Row and Depth the release's words sit under the covers between the arrows, and open it as its cover does. The list eases as it scrolls on a wide window, and its covers tip with the scrolling and lift under the pointer. The **Filters** button shows how many filters are on. A release can be logged before it is rated: it shows as NR, and only under the **Not rated** choice. A phone, and anyone who asks for less motion, gets the list. The address follows what is showing, a top list or any filters (`lib/heardLink.ts`), so it can be shared: `/heard?top=2026-albums` opens My Top albums and EPs of 2026, `?top=2026-singles` the singles. **Share** beside a top list, and under the filters, copies it. In Row and Depth the play button left of the views runs a slideshow, one release at a time, until it is paused. The mark at the top left leads to the home page. Its picture on the Projects page (`public/images/previews/heard.jpg`) is a picture of the page itself, with real covers in it. While the log is empty, the page on this Mac shows made-up releases (`lib/listeningLogSample.ts`); the published site never does.
+
+- Rules and tests: `lib/listeningLog.ts`, `lib/listeningLog.test.ts`. Saving and link reading: `lib/listeningLogStore.ts`, `app/api/listening-log/route.dev.ts`.
+- The page: `components/listeninglog/` (`ListeningLog.tsx` for the list, filters and opened release, `Stage.tsx` for the covers in the three views and their flight between them).
+- The Row view takes after [Discography](https://github.com/dmtrbrl/discography) by Dmytro Barylo and the Depth view after the [Atmospheric Depth Gallery](https://github.com/houmahani/codrops-depth-gallery) by Houmahani Kane (Codrops). The code here was written for this site and uses none of theirs; the page credits both.
 
 ## Photobooks
 

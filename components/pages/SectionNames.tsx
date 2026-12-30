@@ -15,7 +15,7 @@ type Props = {
 export default function SectionNames({ tint, inside, onGo }: Props) {
   const nav = useRef<HTMLElement>(null);
   const plain = useSyncExternalStore(onViewChange, pagesKept, () => false);
-  // Too narrow for all six: the row scrolls sideways, and the marked name is kept in sight.
+  // Too narrow for all seven: the row scrolls sideways, and the marked name is kept in sight.
   useEffect(() => {
     const row = nav.current, marked = row?.querySelector<HTMLElement>('[aria-current]');
     if (!row || row.scrollWidth <= row.clientWidth + 1) return;

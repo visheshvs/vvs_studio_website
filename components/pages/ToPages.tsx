@@ -1,6 +1,6 @@
 'use client';
 // On a section's own page: a visitor of the Pages view goes on to the same section in it, where all
-// six are one page.
+// seven are one page.
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { onViewChange, pagesKept } from '@/lib/useViewMode';

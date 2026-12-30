@@ -1,6 +1,6 @@
 // Every project, written once: the Projects page (components/pages/ProjectsContent.tsx), the
-// Projects folder on the room's computer and its Terminal read them from here. Nexportify is on the
-// Music page too. `years` is written the same way for all: '2024', '2020 to 2024' or '2025 to now'.
+// Projects folder on the room's computer and its Terminal read them from here. Heard and Nexportify
+// are on the Music page too. `years` is written the same way for all: '2024', '2020 to 2024' or '2025 to now'.
 export type Project = {
   title: string;
   years: string;
@@ -22,6 +22,15 @@ export const nexportify: Project = {
   tags: ['Music', 'Data Visualization', 'Spotify API', 'Open Source'],
 };
 
+export const heard: Project = {
+  title: 'Heard',
+  image: '/images/previews/heard.jpg',
+  years: '2026 to now',
+  description: 'My listening log, somewhere between a journal entry and a Letterboxd for music. I couldn\u2019t find an app like that, so I made one. I paste a link or bring in a whole playlist, and it adds the cover, the artists, the year, the genres and the links to listen to each album, EP and single. I add a rating, a heart and my thoughts, and at the end of the year it helps me make my list of top albums and singles. You can browse it as a row of covers, as covers in depth or as a list.',
+  liveUrl: '/heard',
+  tags: ['Music', 'Listening Log', 'Next.js', 'React', 'TypeScript'],
+};
+
 export const tools: Project[] = [
   {
     title: 'Studia Medio',
@@ -40,6 +49,7 @@ export const tools: Project[] = [
     tags: ['Construction Tech', 'AECO', 'Directory', 'Open Data', 'Open Source'],
   },
   nexportify,
+  heard,
   {
     title: 'Chat with P6 Schedule',
     years: '2024',

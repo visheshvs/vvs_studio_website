@@ -7,20 +7,12 @@ export type RoomPhoto = { src: string; at?: At };
 export type RoomPhotos = Record<string, RoomPhoto>; // by slot
 
 // `ratio` is the shape the place shows, width over height (room.js, addFrame and the monitor).
-// `kind`: a photo is shown in the room as it is. A reference is a photo of a real artwork from
-// which a simplified drawing is made by hand; it is kept private and never published.
-export type Slot = { id: string; name: string; where: string; ratio: number; kind: 'photo' | 'reference' };
+export type Slot = { id: string; name: string; where: string; ratio: number };
 export const SLOTS: Slot[] = [
-  { id: 'wallpaper', name: 'Desktop background', where: 'The computer, on its screen and when it is open', ratio: 16 / 9, kind: 'photo' },
-  { id: 'deskPhoto', name: 'Frame above the computer', where: 'The narrow upright frame on the wall', ratio: 0.53, kind: 'photo' },
-  { id: 'shelfPrint', name: 'Large black frame', where: 'The bookshelf, middle', ratio: 1.36, kind: 'photo' },
-  { id: 'shelfSmall', name: 'Small black frame', where: 'The bookshelf, in front of the large one', ratio: 0.75, kind: 'photo' },
-  { id: 'gallery1', name: 'Wall art 1', where: 'Bottom row, nearest the corner', ratio: 0.7, kind: 'reference' },
-  { id: 'gallery2', name: 'Wall art 2', where: 'Bottom row, middle', ratio: 0.74, kind: 'reference' },
-  { id: 'gallery3', name: 'Wall art 3', where: 'Bottom row, nearest the projector', ratio: 0.72, kind: 'reference' },
-  { id: 'gallery4', name: 'Wall art 4', where: 'Top row, nearest the corner', ratio: 0.81, kind: 'reference' },
-  { id: 'gallery5', name: 'Wall art 5', where: 'Top row, middle', ratio: 1.1, kind: 'reference' },
-  { id: 'gallery6', name: 'Wall art 6', where: 'Top row, nearest the projector', ratio: 0.71, kind: 'reference' },
+  { id: 'wallpaper', name: 'Desktop background', where: 'The computer, on its screen and when it is open', ratio: 16 / 9 },
+  { id: 'deskPhoto', name: 'Frame above the computer', where: 'The narrow upright frame on the wall', ratio: 0.53 },
+  { id: 'shelfPrint', name: 'Large black frame', where: 'The bookshelf, middle', ratio: 1.36 },
+  { id: 'shelfSmall', name: 'Small black frame', where: 'The bookshelf, in front of the large one', ratio: 0.75 },
 ];
 export const slotOf = (id: string) => SLOTS.find((s) => s.id === id);
 
@@ -29,9 +21,9 @@ export type KeptPhoto = { file: string; original: string; at: At };
 export type Kept = Record<string, KeptPhoto>;
 
 export const PUBLIC_ROOM = 'https://media.visheshvs.com/room';
-// What the room is told: photos only, never a reference.
+// What the room is told: only the photos whose place is still in the room.
 export function photosFrom(kept: Kept, base: string): RoomPhotos {
-  return Object.fromEntries(Object.entries(kept).filter(([id]) => slotOf(id)?.kind === 'photo').map(([id, p]) => [id, { src: `${base}/${p.file}`, at: p.at }]));
+  return Object.fromEntries(Object.entries(kept).filter(([id]) => slotOf(id)).map(([id, p]) => [id, { src: `${base}/${p.file}`, at: p.at }]));
 }
 
 // The part of an image (x, y, width, height) that fills a surface w by h, with `at` as near the

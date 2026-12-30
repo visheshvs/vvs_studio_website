@@ -6,7 +6,7 @@ import styles from './pages/pages.module.css';
 export default function MusicCard({ entry }: { entry: MusicPostMetadata }) {
   return (
     <div className={styles.card}>
-      {entry.title && <h2><Link href={`/music/${entry.slug}`}>{entry.title}</Link></h2>}
+      {entry.title && <h3><Link href={`/music/${entry.slug}`}>{entry.title}</Link></h3>}
       {entry.excerpt && <p>{entry.excerpt}</p>}
       {entry.links && entry.links.length > 0 && (
         <div className={styles.outs}>

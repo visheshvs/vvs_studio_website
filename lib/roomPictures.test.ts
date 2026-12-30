@@ -12,7 +12,7 @@ test('a photo fills its place, never leaves its own edges, and keeps the chosen 
   assert.deepEqual(coverCrop(2000, 1000, 100, 100, [1, 0.5]), [1000, 0, 1000, 1000]);
 });
 
-test('a reference photo of an artwork is never handed to the room', () => {
+test('a photo whose place is no longer in the room is not handed to it', () => {
   const p = { file: 'a.jpg', original: 'a.png', at: [0.5, 0.5] as [number, number] };
   assert.deepEqual(photosFrom({ wallpaper: p, gallery1: p, nonsense: p }, '/x'), { wallpaper: { src: '/x/a.jpg', at: [0.5, 0.5] } });
 });

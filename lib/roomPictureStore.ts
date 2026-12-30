@@ -66,14 +66,14 @@ export const readWeb = (file: string) => (/^[A-Za-z0-9-]+\.jpg$/.test(file) ? fs
 export async function publishPhotos(): Promise<void> {
   if (!r2Ready()) throw new Error('Cloudflare is not set up: fill in the R2_ values in .env.local and restart npm run dev');
   const kept = await readKept(), before = await readPublished();
-  // Originals first, all of them private, the references for the wall art too.
+  // Originals first, all of them private.
   for (const photo of Object.values(kept)) {
     const done = path.join(LOCAL, 'originals', `${photo.original}.backed-up`);
     if (await fs.access(done).then(() => true, () => false)) continue;
     await putPrivate(`room/originals/${photo.original}`, await fs.readFile(path.join(LOCAL, 'originals', photo.original)));
     await fs.writeFile(done, '');
   }
-  const shown = Object.fromEntries(Object.entries(kept).filter(([id]) => slotOf(id)?.kind === 'photo'));
+  const shown = Object.fromEntries(Object.entries(kept).filter(([id]) => slotOf(id)));
   const old = new Set(Object.values(before).map((p) => p.file)), now = new Set(Object.values(shown).map((p) => p.file));
   for (const file of now) if (!old.has(file)) await putPublic(`room/${file}`, await fs.readFile(path.join(LOCAL, 'web', file)));
   await fs.writeFile(PUBLISHED, JSON.stringify(shown, null, 2) + '\n');

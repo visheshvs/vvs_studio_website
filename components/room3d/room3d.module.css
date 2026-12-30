@@ -47,7 +47,7 @@ html.roomPage body { background: #15120f; }
   .poster img { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; transform: none; object-fit: cover; }
 }
 
-/* The index rail (Vishesh, 25 Dec 2026, replacing the walnut plaque): the site's name, the six
+/* The index rail (Vishesh, 25 Dec 2026, replacing the walnut plaque): the site's name, the seven
    places numbered as their keys, and the settings as words, down the left edge on frosted glass
    that fades out to the right. One typeface, the pages' own. Under 900 px it is a strip at the
    top (name and settings) and a strip at the foot (the places). */
@@ -236,6 +236,20 @@ html.roomPage body { background: #15120f; }
 .shelf .shelfBack { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); transform: translateX(-50%); pointer-events: auto; }
 .shelfBack:hover, .overBack:hover, .overFull:hover { filter: brightness(1.18); }
 
+/* One frame on the gallery wall: the arrows either side of the way back, and the label, a card on the wall as in a museum. */
+.frameBar { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
+.shelf .frameBar .shelfBack { position: static; transform: none; white-space: nowrap; }
+.shelf .frameBar .shelfBack[aria-label] { padding: 0 12px; }
+@media (min-width: 900px) { .frameBar { left: calc(50% + 122px); } } /* the middle of what the rail leaves */
+.label { position: absolute; left: 0; top: 0; box-sizing: border-box; width: 260px; max-height: 60vh; overflow-y: auto; padding: 14px 16px 15px; pointer-events: auto; opacity: 0; color: #1f1c18; background: #f6f3ec; box-shadow: 0 1px 2px rgba(20, 12, 6, 0.35), 0 5px 16px rgba(20, 12, 6, 0.2); font: 400 14px/1.45 var(--g); }
+.label[data-on='true'] { opacity: 1; transition: opacity 0.3s ease; }
+.shelf[data-light='evening'] .label { background: #e6d9c4; }
+.label :is(h2, p) { margin: 0; }
+.label h2 { font: 500 16px/1.3 var(--g); }
+.label h2 + p, .label p + p { margin-top: 5px; }
+.label .where { color: #5a5247; }
+@media (max-width: 899px) { .frameBar, .shelf > .shelfBack { bottom: calc(env(safe-area-inset-bottom) + 80px); } .label { width: min(340px, calc(100vw - 32px)); max-height: 30vh; } }
+
 /* A page of the site over the room. The room shows round it, darker, and the room's own bar steps aside. */
 .aside { visibility: hidden; opacity: 0; transition: opacity 0.2s ease, visibility 0s linear 0.2s; }
 .over { position: fixed; z-index: 12; inset: 0; animation: over 0.28s ease; font: 400 16px/1.7 var(--g); color: var(--foreground); }
@@ -265,7 +279,7 @@ html.roomPage body { background: #15120f; }
 }
 
 /* still=1 draws one moment for a picture: the controls are left out, unless ui=1 asks for them. */
-.root[data-still='true']:not([data-ui='true']) :is(.bar, .back, .hint, .target, .save, .message, .shelfBack) { display: none; }
+.root[data-still='true']:not([data-ui='true']) :is(.bar, .back, .hint, .target, .save, .message, .shelfBack, .label) { display: none; }
 .root[data-still='true'] .readout { display: none; }
 .root[data-still='true'] *, .root[data-calm='true'] :is(.poster, .back, .hint, .names a, .round) { transition: none !important; animation: none !important; }
 @media (prefers-reduced-motion: reduce) {

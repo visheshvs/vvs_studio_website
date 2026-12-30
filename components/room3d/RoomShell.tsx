@@ -3,7 +3,7 @@
 // The 3D room's page, without the 3D: the opening picture, the bar at the top right, a button
 // for every object, and what opens: the computer's desktop, the notebook's pages, the photobooks,
 // the projector's films, and the site's own pages laid over the room. All of it is ordinary page. It decides whether this device gets the 3D room and only then loads it
-// (RoomCanvas). Without 3D, this is the whole page: the picture and six real links.
+// (RoomCanvas). Without 3D, this is the whole page: the picture and seven real links.
 // This file must not import three.js.
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
@@ -20,12 +20,13 @@ import { DESKTOP } from '@/lib/roomDesktop';
 import { openedName, track as count } from '@/lib/analytics';
 import { HomeRoom } from '@/lib/homeRoom';
 import Mark from './Mark';
+import { nameOf, whereWhen } from '@/lib/galleryWall';
 import { canRun3D, deviceFacts } from '@/lib/roomSupport';
 import { closeUp, hotspots, PAGES_SITE, stills, stops, wideView, type Hotspot } from '@/lib/studioHotspots';
 import type { RoomElements, RoomHandle, RoomState } from './engine';
 import type { RoomBook, TargetId } from './scene/room.js';
 import Desk, { type DeskHandle } from './Desk';
-import { HouseIcon, SoundIcon } from './Icons';
+import { ArrowIcon, HouseIcon, SoundIcon } from './Icons';
 import Journal from './Journal';
 import Panel from './Panel';
 import TopBar from './TopBar';
@@ -58,6 +59,7 @@ const TARGETS: { id: TargetId; stop: number; label: string }[] = [
   { id: 'deck', stop: stopIndex('turntable'), label: 'DJ Sets: the deck' },
   { id: 'records', stop: stopIndex('turntable'), label: 'Music: the records' },
   { id: 'musicBooks', stop: stopIndex('turntable'), label: 'Music: the books' },
+  { id: 'gallery', stop: stopIndex('gallery'), label: 'Photo Gallery: the gallery wall' },
   { id: 'projector', stop: stopIndex('projector'), label: 'Moving Images: the projector' },
 ];
 // What the pages open over the room are called, and where each lives on the site.
@@ -92,7 +94,7 @@ function madeUpBooks(count: number): RoomBook[] {
 const modified = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(window.location.search).get('calm') === '1';
 
-export default function RoomShell({ entries, books, photos, tracks, about, projects, movingImages, albums, overlays, bookPages, entryPages }: Props) {
+export default function RoomShell({ entries, books, photos, gallery, tracks, about, projects, movingImages, albums, overlays, bookPages, entryPages }: Props) {
   const router = useRouter();
   const home = useContext(HomeRoom); // null on the test page
   const [mode, setMode] = useState<Mode>(home ? 'on' : 'deciding'); // the home page has already decided
@@ -122,6 +124,7 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
   const desktop = useRef<DeskHandle>(null);
   const journalEl = useRef<HTMLElement>(null);
   const shelfEl = useRef<HTMLElement>(null);
+  const frameEl = useRef<HTMLElement>(null);
   const filmsEl = useRef<HTMLElement>(null);
   const panelEl = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLElement>(null);
@@ -142,7 +145,8 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
     // there, to see how a fuller shelf is laid out.
     books: shownBooks,
     pictures: { ...pictures, ...photos, ...recordPicture(tracks[0]?.artSrc) },
-  }), [entries, shownBooks, photos, tracks]);
+    gallery,
+  }), [entries, shownBooks, photos, gallery, tracks]);
 
   // ---- who gets 3D ----
   useEffect(() => {
@@ -178,15 +182,17 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
     if (id === 'photobooks/none') return shownBooks.length === 0;
     if (kind === 'journal' && name) return Object.hasOwn(entryPages, name);
     if (kind === 'photobooks') return Object.hasOwn(bookPages, name);
+    if (id === 'photos/none') return gallery.length === 0;
+    if (kind === 'photos') return gallery.some((f) => f.id === name);
     if (kind === 'music') return Object.hasOwn(overlays, id);
     return openInfo(id) !== null;
-  }, [shownBooks, entryPages, bookPages, overlays]);
+  }, [shownBooks, gallery, entryPages, bookPages, overlays]);
   const stepIn = useCallback((section: Hotspot) => {
     const room3d = handle.current;
     if (!room3d) return leave(section.href);
     if (section.stop === 'computer') room3d.open('desk', section.id as DeskWindow);
-    else room3d.open(section.stop === 'notebook' ? 'journal' : section.stop === 'shelf' ? (shownBooks.length ? 'shelf' : 'photobooks/none') : section.stop === 'turntable' ? 'music/all' : 'films');
-  }, [leave, shownBooks]);
+    else room3d.open(section.stop === 'notebook' ? 'journal' : section.stop === 'shelf' ? (shownBooks.length ? 'shelf' : 'photobooks/none') : section.stop === 'turntable' ? 'music/all' : section.stop === 'gallery' ? 'photos/' + (gallery[0]?.id ?? 'none') : 'films');
+  }, [leave, shownBooks, gallery]);
 
   // ---- what the room tells the page ----
   const onState = useCallback((next: RoomState) => {
@@ -196,12 +202,14 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
     // A screen reader hears each arrival once, and nothing while the camera travels. (Leaving
     // clears the line without a sound, so coming back to the same stop is heard again.)
     if (next.open === 'films' && before.open !== 'films') return setLive('Evening light for the films');
+    const at = next.open !== before.open ? gallery.findIndex((f) => 'photos/' + f.id === next.open) : -1;
+    if (at >= 0) return setLive(`${nameOf(gallery[at], at + 1)}, ${at + 1} of ${gallery.length}`);
     if (next.stop !== before.stop && next.stop < 0) setLive('');
     if (next.stop !== before.stop && next.stop >= 0) {
       const here = sectionsAtStop(next.stop);
       setLive(next.stop === 0 ? 'The whole studio' : here.length > 1 ? here.map((h) => h.label).join(' and ') + ': ' + stops[next.stop - 1].object : here[0].label + ': ' + here[0].line);
     }
-  }, []);
+  }, [gallery]);
   // ---- what the visitor did, for the count (lib/analytics.ts) ----
   // A place counts once the camera has rested there for a second; the places it only passes do
   // not. Where the visit began is not counted: that is the page view itself.
@@ -233,12 +241,13 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
     else setMode('failed');
   }, [home]);
   // Something in the room was chosen: clicked at its own stop, or its button pressed.
-  const onTarget = useCallback((id: TargetId, detail?: { book?: string }) => {
+  const onTarget = useCallback((id: TargetId, detail?: { book?: string; frame?: string }) => {
     const room3d = handle.current;
     if (!room3d) return;
     if (id === 'screen') room3d.open('desk');
     else if (id === 'deck') room3d.open('music/dj-sets');
     else if (id === 'turntable') room3d.open('music/now-playing');
+    else if (id === 'gallery' && detail?.frame) room3d.open('photos/' + detail.frame); // the one that was clicked
     // At the shelf the first click goes close; there, a click on a book opens it.
     else if (id === 'photobooks' && detail?.book && state.current.open === 'shelf') room3d.open('photobooks/' + detail.book);
     else stepIn(sectionsAtStop(TARGETS.find((t) => t.id === id)!.stop)[0]);
@@ -246,12 +255,12 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
   const onEnter = useCallback((stop: number) => { const section = sectionsAtStop(stop)[0]; if (section) stepIn(section); }, [stepIn]);
   const onWindow = useCallback((window: WinId) => desktop.current?.show(window), []);
   const elements = useCallback((): Omit<RoomElements, 'mount'> | null => {
-    if (!root.current || !track.current || !fader.current || !desk.current || !journalEl.current || !shelfEl.current || !filmsEl.current || !panelEl.current || !dock.current) return null;
+    if (!root.current || !track.current || !fader.current || !desk.current || !journalEl.current || !shelfEl.current || !frameEl.current || !filmsEl.current || !panelEl.current || !dock.current) return null;
     return {
       root: root.current, track: track.current, fader: fader.current, poster: poster.current,
       desk: desk.current, deskFocus: () => desk.current?.querySelector<HTMLElement>('[data-front="true"] h2') ?? desk.current?.querySelector<HTMLElement>('[data-icon]') ?? null,
       journal: journalEl.current, journalFocus: () => journalEl.current?.querySelector<HTMLElement>('[data-heading], [data-list-heading]') ?? null,
-      shelf: shelfEl.current, films: filmsEl.current, panel: panelEl.current,
+      shelf: shelfEl.current, frame: frameEl.current, films: filmsEl.current, panel: panelEl.current,
       targets: targets.current, dock: dock.current, readout: readout.current,
     };
   }, []);
@@ -273,7 +282,7 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
     return () => { off.abort(); sounds.dispose(); };
   }, [mode]);
 
-  // ---- number keys: 1 to 6 are the sections in the bar's order ----
+  // ---- number keys: 1 to 7 are the sections in the bar's order ----
   useEffect(() => {
     if (mode !== 'on') return;
     const onKey = (e: KeyboardEvent) => {
@@ -341,6 +350,8 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
     const id = href === '/music' ? 'music/all' : href.slice(1);
     return id.startsWith('music/') && known(id) ? () => handle.current?.open(id) : null;
   };
+  // The frame on the gallery wall that is looked at.
+  const frame = gallery.find((f) => 'photos/' + f.id === room.open);
   const backWords = book ? 'Back to the shelf' : room.depth > 1 ? 'Back to the list' : 'Back to the room';
   // The opening picture's light. While the 3D room runs the picture is hidden, and it keeps
   // the picture it has (following the buttons would download the other one for nothing). If
@@ -369,7 +380,7 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
         {!light && <source data-evening={TALL} suppressHydrationWarning media={`${TALL} and (prefers-color-scheme: dark)`} srcSet={STILL_TALL.evening} />}
         <source media={TALL} srcSet={light === 'evening' ? STILL_TALL.evening : STILL_TALL.day} />
         {!light && <source data-evening="" suppressHydrationWarning media="(prefers-color-scheme: dark)" srcSet={STILL.evening} />}
-        <img src={light === 'evening' ? STILL.evening : STILL.day} alt="The Studia Medio studio: a desk with a computer, a notebook on a round table, a white shelf, a record player and a projector." onLoad={() => setPictureIn(true)} onError={() => setPictureIn(true)} />
+        <img src={light === 'evening' ? STILL.evening : STILL.day} alt="The Studia Medio studio: a desk with a computer, a notebook on a round table, a white shelf, a record player, framed photographs and a projector." onLoad={() => setPictureIn(true)} onError={() => setPictureIn(true)} />
       </picture>
       <Mark size={46} busy={!pictureIn} className={styles.waiting} />
       </div>
@@ -433,6 +444,23 @@ export default function RoomShell({ entries, books, photos, tracks, about, proje
           <button key={b.slug} type="button" data-book={b.slug} className={styles.target} data-seen="true" aria-label={`Open the photobook ${b.title}`} onFocus={() => handle.current?.hoverBook(b.slug)} onBlur={() => handle.current?.hoverBook(null)} onClick={() => onTarget('photobooks', { book: b.slug })} />
         ))}
         <button id="room-shelf-back" type="button" className={styles.shelfBack} title="Back to the room (Esc)" onClick={back}><HouseIcon /><span>Back to the room</span></button>
+      </section>
+
+      {/* One frame on the gallery wall, close up: its label, the arrows and the way back. The page code
+          puts the label on the wall beside the frame. */}
+      <section ref={frameEl} id="room-frame" className={styles.shelf} aria-label="Photo Gallery" data-light={room.light} hidden>
+        {frame && (frame.title || frame.caption || whereWhen(frame)) && (
+          <div key={frame.id} data-label={frame.id} className={styles.label}>
+            {frame.title && <h2>{frame.title}</h2>}
+            {frame.caption && <p>{frame.caption}</p>}
+            {whereWhen(frame) && <p className={styles.where}>{whereWhen(frame)}</p>}
+          </div>
+        )}
+        <div className={styles.frameBar}>
+          {gallery.length > 1 && <button type="button" className={styles.shelfBack} aria-label="The photo before" title="The photo before (left arrow)" onClick={() => handle.current?.stepFrame(-1)}><ArrowIcon way={-1} /></button>}
+          <button type="button" data-back className={styles.shelfBack} title="Back to the room (Esc)" onClick={back}><HouseIcon /><span>Back to the room</span></button>
+          {gallery.length > 1 && <button type="button" className={styles.shelfBack} aria-label="The next photo" title="The next photo (right arrow)" onClick={() => handle.current?.stepFrame(1)}><ArrowIcon way={1} /></button>}
+        </div>
       </section>
 
       {/* The projector's picture, once it fills the window. */}

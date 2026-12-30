@@ -14,7 +14,7 @@ test('every open thing has an address that opens it again', () => {
 });
 
 test('stops have their section\'s address, and the wide view has none', () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map((s) => hashOf(s, null)), ['', 'about', 'journal', 'photobooks', 'music', 'moving-images']);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((s) => hashOf(s, null)), ['', 'about', 'journal', 'photobooks', 'music', 'photos', 'moving-images']);
   for (let s = 0; s <= 5; s++) assert.deepEqual(parseHash(hashOf(s, null)), { stop: s, open: null });
   assert.deepEqual(parseHash('#projects'), { stop: 1, open: null });
 });

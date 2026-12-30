@@ -1,0 +1,378 @@
+{
+  "frames": [
+    {
+      "id": "fmy9ysnbwt85",
+      "shape": "3:2",
+      "x": 9.4,
+      "y": 21.7,
+      "width": 35.48,
+      "mat": "offwhite",
+      "color": "black",
+      "photo": {
+        "file": "photo-my9yuc5bd0znpk.jpg",
+        "small": "photo-my9yuc5bd0znpk-s.jpg",
+        "original": "photo-my9yuc5bd0znpk.jpg",
+        "width": 3631,
+        "height": 2433,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Oakland, CA",
+      "year": 2026
+    },
+    {
+      "id": "fmy9yup5rqcn",
+      "shape": "4:3",
+      "x": 7.8,
+      "y": 58.4,
+      "width": 27.77,
+      "mat": "#0b6854",
+      "color": "white",
+      "photo": {
+        "file": "photo-my9ywasrjlm756.jpg",
+        "small": "photo-my9ywasrjlm756-s.jpg",
+        "original": "photo-my9ywasrjlm756.jpg",
+        "width": 3631,
+        "height": 2433,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Oakland, CA",
+      "year": 2026
+    },
+    {
+      "id": "fmy9yxkvjq3u",
+      "shape": "3:2",
+      "x": 49.6,
+      "y": 62.5,
+      "width": 31.24,
+      "mat": "#f0a97d",
+      "color": "white",
+      "photo": {
+        "file": "photo-my9yxuy81yrc01.jpg",
+        "small": "photo-my9yxuy81yrc01-s.jpg",
+        "original": "photo-my9yxuy81yrc01.jpg",
+        "width": 3631,
+        "height": 2433,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Oakland, CA",
+      "year": 2026
+    },
+    {
+      "id": "fmy9yyd01zn2",
+      "shape": "3:2",
+      "x": 9.4,
+      "y": 102.3,
+      "width": 28.52,
+      "mat": "white",
+      "color": "black",
+      "photo": {
+        "file": "photo-my9yyonowt62fn.jpg",
+        "small": "photo-my9yyonowt62fn-s.jpg",
+        "original": "photo-my9yyonowt62fn.jpg",
+        "width": 6240,
+        "height": 4160,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Chicago, IL"
+    },
+    {
+      "id": "fmy9yyz06q9u",
+      "shape": "3:2",
+      "x": 59.7,
+      "y": 4.8,
+      "width": 36,
+      "mat": "offwhite",
+      "color": "black",
+      "photo": {
+        "file": "photo-my9yz6uyhgzibr.jpg",
+        "small": "photo-my9yz6uyhgzibr-s.jpg",
+        "original": "photo-my9yz6uyhgzibr.jpg",
+        "width": 3130,
+        "height": 2075,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Mahabalipuram, India"
+    },
+    {
+      "id": "fmy9yzbrf1fg",
+      "shape": "3:2",
+      "x": 136.3,
+      "y": 58.4,
+      "width": 36,
+      "mat": "offwhite",
+      "color": "walnut",
+      "photo": {
+        "file": "photo-my9yzk4e86hal5.jpg",
+        "small": "photo-my9yzk4e86hal5-s.jpg",
+        "original": "photo-my9yzk4e86hal5.jpg",
+        "width": 3130,
+        "height": 2075,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Seattle, WA"
+    },
+    {
+      "id": "fmy9z255wst8",
+      "shape": "3:2",
+      "x": 64.2,
+      "y": 41.7,
+      "width": 16.65,
+      "mat": "white",
+      "color": "black",
+      "photo": {
+        "file": "photo-my9z2e2ujms0h7.jpg",
+        "small": "photo-my9z2e2ujms0h7-s.jpg",
+        "original": "photo-my9z2e2ujms0h7.jpg",
+        "width": 3024,
+        "height": 2005,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Oakland, CA",
+      "year": 2026
+    },
+    {
+      "id": "fmy9z34tq2ez",
+      "shape": "3:2",
+      "x": 85.3,
+      "y": 103.8,
+      "width": 33.44,
+      "mat": "white",
+      "color": "black",
+      "photo": {
+        "file": "photo-my9z3ickmfb3cj.jpg",
+        "small": "photo-my9z3ickmfb3cj-s.jpg",
+        "original": "photo-my9z3ickmfb3cj.jpg",
+        "width": 6240,
+        "height": 4160,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Chicago, IL"
+    },
+    {
+      "id": "fmy9z4h6xjv5",
+      "shape": "2:3",
+      "x": 51.4,
+      "y": 96.6,
+      "width": 20.06,
+      "mat": "offwhite",
+      "color": "walnut",
+      "photo": {
+        "file": "photo-my9zewec3ozn32.jpg",
+        "small": "photo-my9zewec3ozn32-s.jpg",
+        "original": "photo-my9zewec3ozn32.jpg",
+        "width": 2048,
+        "height": 3089,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Redwood NP, CA"
+    },
+    {
+      "id": "fmy9z9g2rhj6",
+      "shape": "3:2",
+      "x": 136.3,
+      "y": 100.1,
+      "width": 36,
+      "mat": "offwhite",
+      "color": "black",
+      "photo": {
+        "file": "photo-my9z9lnijb7i76.jpg",
+        "small": "photo-my9z9lnijb7i76-s.jpg",
+        "original": "photo-my9z9lnijb7i76.jpg",
+        "width": 3090,
+        "height": 2048,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "San Jose, CA"
+    },
+    {
+      "id": "fmy9zg0mjifl",
+      "shape": "2:3",
+      "x": 94.9,
+      "y": 52.4,
+      "width": 23.98,
+      "mat": "offwhite",
+      "color": "#fc6e24",
+      "photo": {
+        "file": "photo-my9zh3wquusa4g.jpg",
+        "small": "photo-my9zh3wquusa4g-s.jpg",
+        "original": "photo-my9zh3wquusa4g.jpg",
+        "width": 2075,
+        "height": 3130,
+        "at": [
+          0.675,
+          0.566
+        ],
+        "up": true
+      },
+      "place": "Mahabalipuram, India"
+    },
+    {
+      "id": "fmy9zishybh2",
+      "shape": "2:3",
+      "x": 187.2,
+      "y": 88.1,
+      "width": 24,
+      "mat": "#dcd3d5",
+      "color": "black",
+      "photo": {
+        "file": "photo-my9zishtn5hy87.jpg",
+        "small": "photo-my9zishtn5hy87-s.jpg",
+        "original": "photo-my9zishtn5hy87.jpg",
+        "width": 1024,
+        "height": 1545,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Philadelphia, PA"
+    },
+    {
+      "id": "fmy9zjk1n63q",
+      "shape": "2:3",
+      "x": 110.6,
+      "y": 1.5,
+      "width": 24,
+      "mat": "offwhite",
+      "color": "black",
+      "photo": {
+        "file": "photo-my9zjk1bdz0ba8.jpg",
+        "small": "photo-my9zjk1bdz0ba8-s.jpg",
+        "original": "photo-my9zjk1bdz0ba8.jpg",
+        "width": 2075,
+        "height": 3130,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Berkeley, CA"
+    },
+    {
+      "id": "fmy9zm3swse7",
+      "shape": "2:3",
+      "x": 148.3,
+      "y": 7.5,
+      "width": 24,
+      "mat": "offwhite",
+      "color": "walnut",
+      "photo": {
+        "file": "photo-my9zm3smsd34rg.jpg",
+        "small": "photo-my9zm3smsd34rg-s.jpg",
+        "original": "photo-my9zm3smsd34rg.jpg",
+        "width": 2075,
+        "height": 3130,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Marin, CA"
+    },
+    {
+      "id": "fmy9znoliabt",
+      "shape": "3:2",
+      "x": 188,
+      "y": 49,
+      "width": 36,
+      "mat": "offwhite",
+      "color": "black",
+      "photo": {
+        "file": "photo-my9znolbyg1voy.jpg",
+        "small": "photo-my9znolbyg1voy-s.jpg",
+        "original": "photo-my9znolbyg1voy.jpg",
+        "width": 3130,
+        "height": 2075,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "Oakland, CA"
+    },
+    {
+      "id": "fmy9znyqz8b1",
+      "shape": "2:3",
+      "x": 188.5,
+      "y": 3.3,
+      "width": 22,
+      "mat": "offwhite",
+      "color": "#e06e77",
+      "photo": {
+        "file": "photo-my9znyqtm8vt79.jpg",
+        "small": "photo-my9znyqtm8vt79-s.jpg",
+        "original": "photo-my9znyqtm8vt79.jpg",
+        "width": 2075,
+        "height": 3130,
+        "at": [
+          0.5,
+          0.5
+        ],
+        "up": true
+      },
+      "place": "San Francisco, CA"
+    }
+  ],
+  "order": [
+    "fmy9ysnbwt85",
+    "fmy9yyz06q9u",
+    "fmy9zjk1n63q",
+    "fmy9zm3swse7",
+    "fmy9znyqz8b1",
+    "fmy9yup5rqcn",
+    "fmy9yxkvjq3u",
+    "fmy9z255wst8",
+    "fmy9zg0mjifl",
+    "fmy9yzbrf1fg",
+    "fmy9znoliabt",
+    "fmy9yyd01zn2",
+    "fmy9z4h6xjv5",
+    "fmy9z34tq2ez",
+    "fmy9z9g2rhj6",
+    "fmy9zishybh2"
+  ]
+}

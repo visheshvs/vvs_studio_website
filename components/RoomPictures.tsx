@@ -20,15 +20,15 @@ function Card({ slot, photo, onFile, onPoint, onEmpty }: { slot: Slot; photo?: K
       <p>{slot.where}</p>
       <div className={styles.space}>
         {photo ? (
-          <button type="button" className={styles.whole} title={slot.kind === 'photo' ? 'Click the part that must stay in sight' : undefined} onClick={slot.kind === 'photo' ? point : undefined}>
+          <button type="button" className={styles.whole} title="Click the part that must stay in sight" onClick={point}>
             <img src={`${URL}/files/${photo.file}`} alt={slot.name} onLoad={(e) => setSize([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])} />
-            {crop && size && slot.kind === 'photo' && <i style={{ left: `${crop[0] / size[0] * 100}%`, top: `${crop[1] / size[1] * 100}%`, width: `${crop[2] / size[0] * 100}%`, height: `${crop[3] / size[1] * 100}%` }} />}
+            {crop && size && <i style={{ left: `${crop[0] / size[0] * 100}%`, top: `${crop[1] / size[1] * 100}%`, width: `${crop[2] / size[0] * 100}%`, height: `${crop[3] / size[1] * 100}%` }} />}
           </button>
         ) : <span className={styles.empty} style={{ aspectRatio: slot.ratio, width: `min(100%, ${15 * slot.ratio}rem)` }}>Drop a photo here</span>}
       </div>
       <div className={styles.row}>
         <label>{photo ? 'Choose another' : 'Choose a photo'}<input type="file" accept="image/*" onChange={(e) => { const file = e.target.files?.[0]; if (file) onFile(file); e.target.value = ''; }} /></label>
-        {photo && <button type="button" onClick={onEmpty}>{slot.kind === 'photo' ? 'Back to the drawing' : 'Take it out'}</button>}
+        {photo && <button type="button" onClick={onEmpty}>Back to the drawing</button>}
       </div>
     </li>
   );
@@ -54,15 +54,8 @@ export default function RoomPictures({ start, online }: { start: Kept; online: b
     try { copy = (await webCopy(file)).blob; } catch { return setNote(`This browser cannot read ${file.name}. In Photos, use File, Export, and choose JPEG.`); }
     const form = new FormData();
     form.set('slot', slot.id); form.set('original', file); form.set('web', new File([copy], 'web.jpg'));
-    await ask('POST', form, slot.kind === 'photo' ? `${slot.name}: in. Reload the room to see it.` : `${slot.name}: kept. Tell Claude when they are all here.`);
+    await ask('POST', form, `${slot.name}: in. Reload the room to see it.`);
   }
-  const cards = (kind: Slot['kind']) => (
-    <ul className={styles.cards}>
-      {SLOTS.filter((s) => s.kind === kind).map((s) => (
-        <Card key={s.id} slot={s} photo={kept[s.id]} onFile={(file) => take(s, file)} onPoint={(at) => ask('PATCH', JSON.stringify({ slot: s.id, at }), 'Moved')} onEmpty={() => ask('DELETE', JSON.stringify({ slot: s.id }), `${s.name}: empty`)} />
-      ))}
-    </ul>
-  );
   const publish = () => { if (window.confirm('Send the originals to your private Cloudflare bucket, and smaller copies of the four photos to the public one?')) ask('PUT', undefined, 'Uploaded. They go live when the site is next pushed.'); };
 
   return (
@@ -77,12 +70,12 @@ export default function RoomPictures({ start, online }: { start: Kept; online: b
           <span role="status">{note || (online ? '' : 'Uploading is off: this copy of the site has no Cloudflare keys.')}</span>
         </div>
       </header>
-      <h2>Shown as they are</h2>
       <p>Click a picture to choose the part that stays in sight. The outline is what the frame shows.</p>
-      {cards('photo')}
-      <h2>Artwork to redraw</h2>
-      <p>Photos of the real artwork for the six frames on the wall. They are never published; a simple abstract version is drawn from each.</p>
-      {cards('reference')}
+      <ul className={styles.cards}>
+        {SLOTS.map((s) => (
+          <Card key={s.id} slot={s} photo={kept[s.id]} onFile={(file) => take(s, file)} onPoint={(at) => ask('PATCH', JSON.stringify({ slot: s.id, at }), 'Moved')} onEmpty={() => ask('DELETE', JSON.stringify({ slot: s.id }), `${s.name}: empty`)} />
+        ))}
+      </ul>
     </main>
   );
 }

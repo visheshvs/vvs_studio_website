@@ -1,0 +1,27 @@
+/* The Photo Gallery (PhotoGallery.tsx): one photo at a time, whole, and all of them small under it. */
+.gallery { min-width: 0; }
+/* As tall as leaves the previews in sight under it; on a narrow window nearly as tall as it is wide. */
+.stage { height: min(80vw, 60vh); }
+.row { display: flex; height: 100%; margin: 0; padding: 0; list-style: none; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.row::-webkit-scrollbar { display: none; }
+.row li { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; min-width: 0; height: 100%; container-type: size; scroll-snap-align: start; scroll-snap-stop: always; }
+.row img { display: block; width: min(100cqw, 100cqh * var(--shape)); height: auto; aspect-ratio: var(--shape); background: var(--raised) center / 100% 100% no-repeat; }
+.under { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; margin-top: 0.875rem; }
+.words { min-width: 0; max-width: 34em; padding-top: 0.625rem; font-size: 0.9375rem; line-height: 1.5; }
+.gallery .words h2 { margin-top: 0.25rem; font-weight: 500; font-size: 1.1875rem; line-height: 1.35; }
+.count, .where { color: var(--text-soft); }
+.count { font-variant-numeric: tabular-nums; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ways { display: flex; flex: none; gap: 0.5rem; margin-right: -0.6875rem; }
+.ways button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.ways button:hover { color: var(--mark); }
+.gallery .previews { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.125rem 0 0; padding: 0; list-style: none; }
+.previews button { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.previews img { display: block; width: auto; height: 2.75rem; opacity: 0.55; transition: opacity 0.15s; }
+.previews button:hover img, .previews [aria-current] img { opacity: 1; }
+.previews [aria-current] { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (min-width: 900px) {
+  .stage { height: clamp(18rem, 100vh - 23.5rem, 56rem); }
+  .previews img { height: 3.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { .previews img { transition: none; } }

@@ -24,13 +24,14 @@ export type Route = {
   journal: { wide: FitSet; tall: FitSet };
   shelf: { wide: FitSet; tall: FitSet };
   films: { fov: number; seconds: number };
+  frame: { fov: number; nearest: number; farthest: number; seconds: number };
   lean: number;
 };
 
 export const ROUTE: Route = {
   // How many window heights of scrolling each leg takes under a finger. A long walk or a wide
   // turn gets more, so the pace is about the same everywhere. (The wheel has its own pace: SCROLL.)
-  screens: { wide: [1.5, 1.0, 1.15, 1.3, 1.2, 1.4], tall: [1.2, 1.2, 1.2, 1.45, 1.3, 1.4] },
+  screens: { wide: [1.5, 1.0, 1.15, 1.3, 1.0, 1.2, 1.4], tall: [1.2, 1.2, 1.2, 1.45, 1.1, 1.2, 1.4] },
   rest: 0.15,           // the share of a leg, at each end, where the camera rests at the stop
   restTop: 0.05,        // the same at the very top: a small push already starts the walk
   smoothing: 11,        // how fast the camera catches up with the scroll position (a soft spring)
@@ -41,16 +42,18 @@ export const ROUTE: Route = {
     /* computer to notebook   */ [{ position: [-1.02, 1.44, 3.78], target: [-1.3, 0.9, 1.3], fov: 31 }],
     /* notebook to shelf      */ [{ position: [0.5, 1.3, 2.86], target: [0.45, 0.62, 0.7], fov: 48 }],
     /* shelf to turntable     */ [{ position: [0.98, 1.33, 2.12], target: [1.72, 1.05, 0.5], fov: 50 }],
-    /* turntable to projector */ [{ position: [0.36, 1.38, 3.25], target: [2.25, 1.02, 1.98], fov: 42 }],
-    /* projector to room      */ [{ position: [0.05, 1.5, 6.7], target: [2.0, 0.85, 2.8], fov: 38 }],
+    /* turntable to gallery   */ [],
+    /* gallery to projector   */ [],
+    /* projector to room      */ [{ position: [-0.1, 1.5, 7.0], target: [2.0, 0.85, 3.2], fov: 38 }],
   ],
   tall: [
     /* room to computer       */ [],
     /* computer to notebook   */ [{ position: [-0.35, 1.7, 4.7], target: [-0.9, 0.7, 1.6], fov: 54 }],
     /* notebook to shelf      */ [{ position: [0.45, 1.5, 3.2], target: [0.45, 0.55, 0.7], fov: 55 }],
     /* shelf to turntable     */ [{ position: [0.9, 1.4, 2.15], target: [1.75, 1.05, 0.45], fov: 58 }],
-    /* turntable to projector */ [{ position: [0.0, 1.42, 2.1], target: [2.25, 1.03, 1.95], fov: 60 }],
-    /* projector to room      */ [{ position: [0.0, 1.45, 5.4], target: [2.2, 1.2, 3.0], fov: 60 }],
+    /* turntable to gallery   */ [],
+    /* gallery to projector   */ [],
+    /* projector to room      */ [{ position: [0.1, 1.45, 5.7], target: [2.2, 1.2, 3.4], fov: 60 }],
   ],
   // The route goes round without end: after the projector the camera pulls back out to the wide
   // view and the next lap starts. The page holds this many laps and opens in the middle one.
@@ -72,6 +75,9 @@ export const ROUTE: Route = {
   shelf: { wide: { fov: 40, fill: [0.86, 0.6] }, tall: { fov: 56, fill: [0.96, 0.4] } },
   // The close look at the projector's picture on the wall: it grows until it covers the window.
   films: { fov: 40, seconds: 1.4 },
+  // The close look at one frame on the gallery wall, square on: how small and how far away it may get (metres
+  // of wall shown top to bottom, metres from the wall), and how long the walk to the next one takes.
+  frame: { fov: 40, nearest: 0.36, farthest: 3.4, seconds: 1.1 },
   lean: 3,              // at a stop, the most the view leans toward the mouse, in degrees
 };
 
@@ -96,8 +102,8 @@ export const SCROLL = {
   strayMs: 220,         // left standing between stops this long, the camera goes on to one
 };
 
-export const STOPS = 5; // the computer, the notebook, the shelf, the turntable, the projector
-export const LEGS = 6;  // one lap: the wide view, the five stops, and back out to the wide view
+export const STOPS = 6; // the computer, the notebook, the shelf, the turntable, the gallery wall, the projector
+export const LEGS = 7;  // one lap: the wide view, the six stops, and back out to the wide view
 export const DESIGN_ASPECT = 1.6; // the wide views are composed for 16:10
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -106,8 +112,8 @@ export const smooth = (t: number) => t * t * (3 - 2 * t);
 // ---- places along the route ----
 
 // A place on the route is a number `p` that runs on without end, in both directions. The whole
-// part is the lap and the rest is the place in it: stop i is at i / 6, and 1 is the wide view
-// again. Stop 0 is the wide view; stops 1 to 5 are the five stops.
+// part is the lap and the rest is the place in it: stop i is at i / 7, and 1 is the wide view
+// again. Stop 0 is the wide view; stops 1 to 6 are the six stops.
 
 // The place inside its lap: 0 up to, but not, 1.
 export function wrap01(p: number): number {
@@ -372,7 +378,7 @@ export function leanOffset(mouse: { x: number; y: number }, max: number = ROUTE.
 
 // ---- sections, stops and addresses ----
 
-// The place of a stop on the route: 1 for the computer up to 5 for the projector.
+// The place of a stop on the route: 1 for the computer up to 6 for the projector.
 export const stopIndex = (id: StopId) => stops.findIndex((s) => s.id === id) + 1;
 
 // A section's address inside the room: '/moving-images' gives 'moving-images'.
@@ -384,7 +390,7 @@ export function sectionForHash(hash: string) {
   return name ? hotspots.find((h) => hashForSection(h) === name) : undefined;
 }
 
-// Number keys 1 to 6 are the sections in dock order.
+// Number keys 1 to 7 are the sections in dock order.
 export function sectionForKey(key: string) {
   return /^[1-9]$/.test(key) ? hotspots[Number(key) - 1] : undefined;
 }

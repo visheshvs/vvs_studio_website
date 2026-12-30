@@ -28,6 +28,7 @@ import { shelfSlots } from '../../../lib/roomBooks.ts';
 import { LEAVES } from '../../../lib/leafLight.ts';
 import { LOGO } from '../../../lib/logo.ts';
 import { coverCrop } from '../../../lib/roomPictures.ts';
+import { BAR, boxOf, cornersOf, hexOf, MATS, matOf, WALL } from '../../../lib/galleryWall.ts';
 import { paintWallpaper } from '../../../lib/roomWallpaper.ts'; // shared with the page's own desktop
 
 // ---------------------------------------------------------------------------------------------
@@ -722,7 +723,7 @@ const GLOW_FADE = 0.4;     // seconds for a glow to come up or go down
 const GLOW_PULSE = 2.8;    // seconds for one slow pulse
 const GLOW_STEADY = 0.85;  // its strength when it does not pulse
 
-function createGlows(still, max = 24) {
+function createGlows(still, max = 48) {
   const geometry = new THREE.PlaneGeometry(1, 1);
   const half = new Float32Array(max * 2), shape = new Float32Array(max * 3), level = new Float32Array(max);
   const levels = new THREE.InstancedBufferAttribute(level, 1);
@@ -882,12 +883,6 @@ const PICTURES = {
   shelfPrint: { draw: 'dunes' },
   shelfSmall: { draw: 'bridge' },
   shelfPhoto: { draw: 'pool' },
-  gallery1: { draw: 'cutouts' },
-  gallery2: { draw: 'figure' },
-  gallery3: { draw: 'blocks' },
-  gallery4: { draw: 'sunset' },
-  gallery5: { draw: 'weave' },
-  gallery6: { draw: 'lino' },
 };
 
 const HAND = '"Bradley Hand", "Noteworthy", "Marker Felt", cursive';
@@ -1520,7 +1515,7 @@ function drawLanternPaper() {
   return { map: toTexture(color, { repeat: true }), glow: toTexture(glow, { repeat: true }) };
 }
 
-// Pictures for the gallery wall and the frames round the room. They are simple drawings in
+// Pictures for the frames round the room. They are simple drawings in
 // the room's colours, made here; none of them copies a real artwork.
 function paintArt(ctx, kind, seed = 1) {
   const W = 480, H = 600;
@@ -1531,47 +1526,7 @@ function paintArt(ctx, kind, seed = 1) {
       ctx.fillRect(rand() * W, rand() * H, 1.5, 1.5);
     }
   };
-  if (kind === 'cutouts') {
-    // Paper cut-outs: four loose shapes in rust, blue, mustard and ink, overlapping on cream.
-    ctx.fillStyle = '#f1e8d2'; ctx.fillRect(0, 0, W, H);
-    const shapes = [[PALETTE.rust, 170, 200, 130, 0.3], ['#2f5fa8', 310, 270, 140, 1.2], [PALETTE.mustard, 210, 420, 115, 2.1], [PALETTE.ink, 340, 455, 62, 0.7]];
-    ctx.globalAlpha = 0.93;
-    for (const [col, cx, cy, r, turn] of shapes) {
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      for (let k = 0; k < 7; k++) {
-        const a = turn + k * Math.PI * 2 / 7, rr = r * (0.7 + 0.3 * Math.sin(k * 2.4 + turn * 3));
-        if (k === 0) ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); else ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-      }
-      ctx.closePath(); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  } else if (kind === 'sunset') {
-    // One rust sun over bands of blue.
-    ctx.fillStyle = '#cfe0ea'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = PALETTE.rust;
-    ctx.beginPath(); ctx.arc(W / 2, H * 0.4, 112, 0, Math.PI * 2); ctx.fill();
-    ['#7fb4d6', '#4f9ccc', '#2b6fa3', '#1f4f7c'].forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(0, H * (0.5 + i * 0.125), W, H); });
-  } else if (kind === 'weave') {
-    // Crossing bands, like a detail of a painted ceiling.
-    ctx.fillStyle = '#2f5d4a'; ctx.fillRect(0, 0, W, H);
-    ctx.lineWidth = 46;
-    const bands = [[PALETTE.mustard, -0.6], [PALETTE.rust, 0.6], ['#e9dcc0', -0.2], [PALETTE.burgundy, 0.95]];
-    for (const [col, slope] of bands) { ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(-20, H / 2 - slope * W / 2); ctx.lineTo(W + 20, H / 2 + slope * W / 2); ctx.stroke(); }
-  } else if (kind === 'lino') {
-    // A one-colour block print: rings and rays inside a border.
-    ctx.fillStyle = '#f3ecdc'; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = PALETTE.burgundy; ctx.fillStyle = PALETTE.burgundy; ctx.lineWidth = 12;
-    ctx.strokeRect(50, 60, W - 100, H - 120);
-    for (let r = 40; r <= 130; r += 30) { ctx.beginPath(); ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2); ctx.stroke(); }
-    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * 150, H / 2 + Math.sin(a) * 150); ctx.lineTo(W / 2 + Math.cos(a) * 185, H / 2 + Math.sin(a) * 185); ctx.stroke(); }
-    ctx.beginPath(); ctx.arc(W / 2, H / 2, 16, 0, Math.PI * 2); ctx.fill();
-  } else if (kind === 'blocks') {
-    // Plain blocks of colour, a little off square.
-    ctx.fillStyle = '#e9dcc0'; ctx.fillRect(0, 0, W, H);
-    const blocks = [['#3d67b0', 0.08, 0.07, 0.5, 0.42], ['#6a4a8c', 0.5, 0.2, 0.42, 0.36], [PALETTE.rust, 0.14, 0.52, 0.42, 0.4], [PALETTE.mustard, 0.6, 0.6, 0.3, 0.3]];
-    for (const [col, x, y, w, h] of blocks) { ctx.fillStyle = col; ctx.fillRect(x * W, y * H, w * W, h * H); }
-  } else if (kind === 'dunes') {
+  if (kind === 'dunes') {
     // A black-and-white photograph: rolling dunes under a pale sun.
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#8d8a84'); g.addColorStop(0.55, '#d9d6ce'); g.addColorStop(1, '#bcb9b1');
@@ -2112,8 +2067,10 @@ function paintPhoto(ctx, kind, x, y, w, h, seed) {
 const DRAWINGS = {
   record: { w: 512, h: 512, paint: (ctx) => paintRecord(ctx) },
   folds: { w: 2048, h: 1152, paint: (ctx) => paintWallpaper(ctx, 2048, 1152) },
+  // A photo on the gallery wall that has not arrived yet: bare paper.
+  paper: { w: 8, h: 8, paint: (ctx) => { ctx.fillStyle = '#cfcabf'; ctx.fillRect(0, 0, 8, 8); } },
 };
-for (const kind of ['cutouts', 'sunset', 'weave', 'lino', 'blocks', 'dunes', 'bridge', 'pool', 'doorway']) {
+for (const kind of ['dunes', 'bridge', 'pool', 'doorway']) {
   DRAWINGS[kind] = { w: 480, h: 600, paint: (ctx, seed) => paintArt(ctx, kind, seed) };
 }
 for (const kind of ['tree', 'pier', 'figure']) {
@@ -2132,12 +2089,12 @@ function createPictures(words, changed, failed, long = 1024) {
   let loader = null, gone = false;
   picture.dispose = () => { gone = true; };
   return picture;
-  function picture(name, w, h, { seed = 1, over = null, fit = null, anisotropy = 8, size = 1024 } = {}) {
-    const entry = Object.assign({}, PICTURES[name], words.pictures[name]);
+  function picture(name, w, h, { seed = 1, over = null, fit = null, anisotropy = 8, size = 1024, given = null } = {}) {
+    const entry = given || Object.assign({}, PICTURES[name], words.pictures[name]);
     const drawing = DRAWINGS[entry.draw] || DRAWINGS[PICTURES[name].draw];
     const canvas = makeCanvas(drawing.w, drawing.h);
     const ctx = canvas.getContext('2d');
-    let image = null, asked = entry.src || null;
+    let image = null, asked = entry.src || null, longest = size;
     // The drawing, or the supplied image once it has arrived, and then whatever is laid over.
     const paint = () => {
       const W = canvas.width, H = canvas.height;
@@ -2159,7 +2116,7 @@ function createPictures(words, changed, failed, long = 1024) {
         if (gone || asked !== src) return; // the room was disposed of while the image was on its way
         // The canvas takes the surface's own shape, and the image is cropped to fill it.
         // `size` is its longer side: the big surfaces seen close up ask for more.
-        const L = Math.min(size, long);
+        const L = Math.min(longest, long);
         canvas.width = w >= h ? L : Math.round(L * w / h); canvas.height = w >= h ? Math.round(L * h / w) : L;
         image = loaded;
         paint();
@@ -2170,9 +2127,10 @@ function createPictures(words, changed, failed, long = 1024) {
     };
     if (asked) load();
     // Another image in its place, or none: the drawing again.
-    texture.userData.show = (src) => {
+    // (`sharp` is a new longest side for it, for a bigger copy of the same photo.)
+    texture.userData.show = (src, sharp = longest) => {
       if (asked === src) return;
-      asked = src;
+      asked = src; longest = sharp;
       if (src) return load();
       image = null;
       canvas.width = drawing.w; canvas.height = drawing.h;
@@ -2653,10 +2611,10 @@ const RUG = { cx: -0.2, cz: 2.94, w: 3.0, d: 2.64, h: 0.016 };              // l
 const SHELF = { x0: 0.58, x1: 1.75, depth: 0.32, t: 0.022, boards: [0.07, 0.45, 0.75, 1.35, 1.68, 2.0] };
 const LANTERN = { x: 2.02, y: 1.84, z: 0.37, r: 0.27 };
 const CONSOLE = { x0: 1.9, z0: 0.5, z1: 1.9, top: 0.74 };               // the record console, on the right wall (1.40 long: see lib/roomLayout.ts)
-// The picture is 16:9 and as wide as the wall allows: it ends where the fig's trunk crosses the
-// wall in the wide view, and the gallery wall was moved up to make room at its far end.
-const PROJECTOR = { x0: 1.9, z0: 2.15, z1: 3.45, top: 0.5, picture: { z0: 2.0, z1: 3.52, y0: 0.86, y1: 1.715 } };
-const FIG = { x: 1.87, z: 4.64 };                                          // the fiddle leaf fig, nearest thing on the right
+// The picture is 16:9 and ends just short of the fig, so that the wall from the lantern to the picture
+// is free for the gallery wall (WALL in lib/galleryWall.ts).
+const PROJECTOR = { x0: 1.9, z0: 3.3, z1: 4.6, top: 0.5, picture: { z0: 3.15, z1: 4.67, y0: 0.86, y1: 1.715 } };
+const FIG = { x: 1.87, z: 5.1 };                                           // the fiddle leaf fig, nearest thing on the right
 const FLOOR_LAMP = { x: -2.0, z: 4.5, shade: 1.4 };                     // by the sofa's near end; `shade` is its middle height
 const EYE = 1.6; // the height the view outside is drawn for
 
@@ -4236,16 +4194,24 @@ function addFaceOut(kit, M, ao, frame, x, y, z, w, h, cover, lean = 0.14, board 
 // (x, y, z) is the middle of the bottom edge at the back of the frame; `yaw` turns it to face
 // along another wall (0 faces +z, -90 degrees faces -x).
 // `art(w, h)` makes the picture for an opening of that size (see createPictures).
-function addFrame(kit, M, ao, x, y, z, w, h, { art, frame, tilt = 0, mat = 0.03, bar = 0.018, yaw = 0, matOffset = 0 }) {
+function addFrame(kit, M, ao, x, y, z, w, h, { art, frame, tilt = 0, mat = 0.03, bar = 0.018, yaw = 0, matOffset = 0, matte = M.trim, close = false }) {
   const base = at(x, y, z, -tilt, yaw, 0);
   const deep = 0.024;
-  for (const s of [-1, 1]) {
+  // One that is seen from close by has mitred corners, with the grain along each bar.
+  if (close) for (let i = 0; i < 4; i++) {
+    const long = (i % 2 ? h : w) / 2, out = (i % 2 ? w : h) / 2;
+    const side = new THREE.Shape([[-long, out], [long, out], [long - bar, out - bar], [bar - long, out - bar]].map(([px, py]) => new THREE.Vector2(px, py)));
+    kit.add(uvWorld(new THREE.ExtrudeGeometry(side, { depth: deep, bevelEnabled: false }), 1.2, 0.6, 0, i * 0.23, i * 0.31), frame, inside(base, 0, h / 2, 0).multiply(at(0, 0, 0, 0, 0, i * Math.PI / 2)));
+  }
+  else for (const s of [-1, 1]) {
     kit.add(uvWorld(rbox(bar, h, deep, 0.004), 1.2, 0.6, 1, s * 0.3, 0.4), frame, inside(base, s * (w - bar) / 2, h / 2, deep / 2));
     kit.add(uvWorld(rbox(w - bar * 2 + 0.002, bar, deep, 0.004), 1.2, 0.6, 0, 0.2, s * 0.3), frame, inside(base, 0, h / 2 + s * (h - bar) / 2, deep / 2));
   }
-  kit.add(new THREE.BoxGeometry(w - bar, h - bar, 0.006), M.trim, inside(base, 0, h / 2, deep * 0.5));
+  kit.add(new THREE.BoxGeometry(w - bar, h - bar, 0.006), matte, inside(base, 0, h / 2, deep * 0.5));
   const aw = w - bar * 2 - mat * 2, ah = h - bar * 2 - mat * 2 - Math.abs(matOffset) * 2;
-  const artMaterial = M.make('print', { map: art(aw, ah), roughness: 0.9 });
+  const map = art(aw, ah);
+  // (Seen from close by, a photo keeps more of its own colours in the evening's warm light.)
+  const artMaterial = M.make('print', close ? { map, roughness: 0.9, color: '#c4c4c4', emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.2 } : { map, roughness: 0.9 });
   kit.add(new THREE.PlaneGeometry(aw, ah), artMaterial, inside(base, 0, h / 2 + matOffset, deep * 0.5 + 0.0035));
 }
 
@@ -4692,8 +4658,7 @@ function buildShelfContents(kit, kits, M, ao, books, parent, picture, words, opt
 }
 
 // ---------------------------------------------------------------------------------------------
-// The right wall: the paper lantern, the record console, the gallery wall, the plants and
-// the projector
+// The right wall: the paper lantern, the record console, the plants and the projector
 // ---------------------------------------------------------------------------------------------
 
 // A point on the right wall's own frame: x runs along the wall towards the visitor, y is up,
@@ -4908,22 +4873,35 @@ function buildConsoleContents(kit, M, ao, picture, books, parent, slots) {
   return turntable;
 }
 
-// The gallery wall above the console: six framed pictures in two rows.
-// They hang a little towards the corner, which leaves the wall beside them to the projector.
-function buildGalleryWall(kit, M, ao, picture) {
-  const blue = M.make('frame-blue', { color: PALETTE.dustyBlue, roughness: 0.6 });
-  const shift = -0.16; // towards the far corner, to leave the wall beside it to the projector's picture
-  const hang = (z, y, w, h, name, seed, frame, mat = 0.035, bar = 0.016) => {
-    z += shift;
-    addFrame(kit, M, ao, ROOM.right - 0.003, y, z, w, h, { art: (aw, ah) => picture(name, aw, ah, { seed }), frame, mat, bar, yaw: -Math.PI / 2 });
-    ao.right(ROOM.right, y + h / 2 - 0.01, z, w, h, { r: 0.006, soft: 0.045, o: 0.3 });
+// The gallery wall (lib/galleryWall.ts): each frame at the place and size it has in the Designer. The small
+// copy of its photo hangs there; `show(id)` puts the big one in the frame that is looked at closely, and the
+// small one back in the one before the last, so that at most two big photos are held.
+function buildGalleryWall(kit, M, ao, picture, frames, low) {
+  const made = new Map();
+  const paint = (name, color) => { if (!made.has(name)) made.set(name, M.make(name, { color, roughness: 0.6 })); return made.get(name); };
+  const wood = { black: M.blackPlastic, white: M.trim, oak: M.oak, walnut: M.walnut };
+  const hung = frames.map((f) => {
+    const { w, h } = boxOf(f), corners = cornersOf(f), z = (corners[0][2] + corners[1][2]) / 2, foot = corners[2][1];
+    let texture = null;
+    addFrame(kit, M, ao, ROOM.right - 0.003, foot, z, w / 100, h / 100, {
+      art: (aw, ah) => (texture = picture('', aw, ah, { given: { draw: 'paper', src: f.photo.small, at: f.photo.at }, size: low ? 384 : 640, anisotropy: 16 })),
+      frame: wood[f.color] || paint('frame-' + f.color, f.color), matte: f.mat ? paint('mat-' + f.mat, hexOf(MATS, f.mat)) : M.trim,
+      mat: matOf(f) / 100, bar: BAR / 100, yaw: -Math.PI / 2, close: true,
+    });
+    ao.right(ROOM.right, foot + h / 200 - 0.01, z, w / 100, h / 100, { r: 0.006, soft: 0.045, o: 0.3 });
+    return { id: f.id, corners, photo: f.photo, texture, z, y: foot + h / 200, hw: w / 200, hh: h / 200 };
+  });
+  let big = [];
+  return {
+    hung,
+    show(id) {
+      const next = hung.find((f) => f.id === id) || null, before = big;
+      if (next ? before[0] === next : !before.length) return;
+      big = next ? [next, ...before.filter((f) => f !== next)].slice(0, 2) : [];
+      for (const f of before) if (!big.includes(f)) f.texture.userData.show(f.photo.small, low ? 384 : 640);
+      if (next) next.texture.userData.show(next.photo.src, low ? 1536 : 2048);
+    },
   };
-  hang(0.86, 1.14, 0.44, 0.58, 'gallery1', 1, M.blackPlastic, 0.04);
-  hang(1.35, 1.2, 0.42, 0.52, 'gallery2', 207, M.blackPlastic, 0.05);
-  hang(1.82, 1.24, 0.4, 0.5, 'gallery3', 2, M.oakPale, 0.055);
-  hang(0.92, 1.84, 0.28, 0.34, 'gallery4', 4, blue, 0.0, 0.012);
-  hang(1.31, 1.82, 0.38, 0.36, 'gallery5', 6, M.white, 0.055, 0.02);
-  hang(1.76, 1.83, 0.33, 0.42, 'gallery6', 8, blue, 0.04, 0.014);
 }
 
 // The monstera on a red stool. The stool and the pot stay put (they go in `room`); the stalks
@@ -4943,10 +4921,10 @@ function buildMonstera(parent, room, M, ao, x, z) {
   const rand = makeRandom(3131);
   // Each leaf: [which way it leans (angle round the pot), how far out, how high, size]
   // It stands in the far right corner under the lantern, so its leaves lean out into the room
-  // and towards the visitor, and stay below the lantern.
+  // and towards the visitor, and stay below the lantern and clear of the gallery wall.
   const leaves = [
-    [2.1, 0.24, 0.66, 0.36], [2.6, 0.3, 0.56, 0.38], [3.1, 0.2, 0.62, 0.32], [2.35, 0.08, 0.82, 0.32],
-    [2.3, 0.34, 0.34, 0.28], [2.95, 0.32, 0.35, 0.27], [3.4, 0.22, 0.42, 0.24],
+    [2.85, 0.24, 0.66, 0.34], [2.95, 0.3, 0.56, 0.36], [3.4, 0.2, 0.62, 0.32], [2.95, 0.12, 0.8, 0.3],
+    [2.75, 0.34, 0.34, 0.28], [2.95, 0.32, 0.35, 0.27], [3.4, 0.22, 0.42, 0.24],
   ];
   return mover(parent, 'monstera', [x, seat + potH - 0.02, z], (kit) => {
     for (const [a, out, rise, size] of leaves) {
@@ -5843,6 +5821,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     books: content.books || EMPTY_CONTENT.books,
     fonts: Object.assign({}, EMPTY_CONTENT.fonts, content.fonts),
     pictures: Object.assign({}, EMPTY_CONTENT.pictures, content.pictures),
+    gallery: content.gallery || [],
   };
   const picture = createPictures(words, onChange, onPictureError, quality === 'low' ? 1024 : 2048);
   const scene = new THREE.Scene();
@@ -5897,11 +5876,11 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   buildShelf(kit, M, ao);
   const shelf = buildShelfContents(kit, kits, M, ao, books, scene, picture, words, { long: quality === 'low' ? 512 : 1024, still, changed: onChange, failed: onPictureError });
 
-  // The right wall: lantern, record console (stop 4), plants, projector (stop 5).
+  // The right wall: lantern, record console (stop 4), the gallery wall over it (stop 5), plants, projector (stop 6).
   const lantern = buildLantern(kit, M, ao, scene);
   const consoleSlots = buildRecordConsole(kits.turntable, M, ao);
   const turntable = buildConsoleContents(kits.turntable, M, ao, picture, books, scene, consoleSlots);
-  buildGalleryWall(kit, M, ao, picture);
+  const gallery = buildGalleryWall(kit, M, ao, picture, words.gallery, quality === 'low');
   const monstera = buildMonstera(scene, kit, M, ao, 2.04, 0.25);
   const fig = buildFig(scene, kit, M, ao, FIG.x, FIG.z);
   buildProjectorConsole(kits.projector, M, ao);
@@ -5976,6 +5955,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
       notebook: [TABLE.cx - 0.02, TABLE.top + 0.03, TABLE.cz - 0.06],
       shelf: [(SHELF.x0 + SHELF.x1) / 2, SHELF.boards[1] + 0.03, SHELF.depth],
       turntable: [turntable.centre.x, turntable.centre.y + 0.1, turntable.centre.z],
+      gallery: [ROOM.right - 0.01, (WALL.y0 + WALL.y1) / 2, (WALL.z0 + WALL.z1) / 2],
       projector: [ROOM.right - 0.01, PROJECTOR.picture.y1 + 0.04, (PROJECTOR.picture.z0 + PROJECTOR.picture.z1) / 2],
     },
     // One entry per thing that answers the mouse: where its middle is, and how far it is
@@ -6017,6 +5997,12 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     turntable: target('turntable', 'turntable', [console4.turntable.box], console4.turntable.centre, console4.turntable.patches.map((patch) => Object.assign({ out: 0.07, into: 0.02 }, patch))),
     records: target('records', 'turntable', [console4.records.box], console4.records.centre, console4.records.patches),
     musicBooks: target('musicBooks', 'turntable', [console4.musicBooks.box], console4.musicBooks.centre, console4.musicBooks.patches),
+    // The gallery wall: every frame, with a rim of light behind it. Bare, it is the wall itself.
+    gallery: target('gallery', 'gallery',
+      gallery.hung.length ? gallery.hung.map((f) => new THREE.Box3().setFromPoints(f.corners.map((c) => new THREE.Vector3(...c))).expandByVector(new THREE.Vector3(0.03, 0.02, 0.02)))
+        : [new THREE.Box3(new THREE.Vector3(ROOM.right - 0.02, WALL.y0, WALL.z0), new THREE.Vector3(ROOM.right, WALL.y1, WALL.z1))],
+      gallery.hung.length ? [ROOM.right - 0.03, gallery.hung[0].y, gallery.hung[0].z] : [ROOM.right - 0.02, (WALL.y0 + WALL.y1) / 2, (WALL.z0 + WALL.z1) / 2],
+      gallery.hung.map((f) => ({ matrix: at(ROOM.right - 0.0016, f.y, f.z, 0, -Math.PI / 2, 0), hw: f.hw, hh: f.hh, r: 0.006, out: 0.045, into: 0.01 }))),
     // The projector itself, and the picture it throws: a click on either chooses it. The
     // glow is on the cabinet under the box, round the lens, and on the wall behind it: the
     // cabinet is black and shows little light by itself.
@@ -6030,6 +6016,8 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   };
   // Only the projector's own box gives the button its place: the picture is the wall.
   handles.targets.projector.box = { min: pbox.min.toArray(), max: pbox.max.toArray() };
+  // The gallery wall's frames in walking order, each with its four corners, for the close look.
+  handles.gallery = gallery.hung.map(({ id, corners }) => ({ id, corners }));
   // The photobook row, for the close look: the whole bay's four corners (top left, top right,
   // bottom right, bottom left as seen from the room), the way it faces, and each book.
   handles.photobooks = {
@@ -6123,6 +6111,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
       const hits = bookShapes.intersectObjects(photobooks.books.map((b) => b.group), true);
       found.book = hits.length ? hits[0].object.parent.name.slice('photobook:'.length) : photobooks.books[which].slug;
     }
+    if (best.id === 'gallery' && gallery.hung.length) found.frame = gallery.hung[which].id;
     return found;
   }
 
@@ -6235,6 +6224,8 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
       if (still) lights.invalidateShadows();
       if (onChange) onChange();
     },
+    // site: the frame that is looked at closely gets its big photo; null puts the small one back.
+    showPhoto: gallery.show,
     projector,
     invalidateShadows: lights.invalidateShadows,
     // Switches day and evening without rebuilding anything.
