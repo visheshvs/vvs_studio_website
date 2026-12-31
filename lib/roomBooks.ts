@@ -37,68 +37,13 @@ export function toRoomBook(book: Photobook, photoBase: string, fonts: Record<str
   };
 }
 
-// How the books stand on the shelf, in metres.
-export const BOOK_HEIGHT = 0.255;      // every book is drawn this tall (the shelf's bay is 0.278 clear)
-export const BOOK_WIDTHS = [0.16, 0.38]; // the narrowest and the widest a book may be drawn
-export const SIDE_BY_SIDE = 3;         // up to this many stand apart
-export const MOST = 7;                 // more than this and only the first (newest) ones are shown
-export const STEP = 0.13;              // overlapping books: the strip each one shows past the last, at most
-export const STEP_BACK = 0.015;        // and this much further back
-const GAP = 0.05;                      // between books that stand apart
-
-// `seen` is the middle of the part of the book that no other book covers.
-export type ShelfSlot = { index: number; slug: string; x: number; seen: number; back: number; w: number; h: number };
-
-// A book's width on the shelf, from its shape.
-export function bookWidth(book: { width: number; height: number }): number {
-  const wide = book.height > 0 ? (BOOK_HEIGHT * book.width) / book.height : BOOK_HEIGHT;
-  return Math.min(BOOK_WIDTHS[1], Math.max(BOOK_WIDTHS[0], wide));
-}
-
-// Where each book stands on a shelf `shelfWidth` wide. `x` is the middle of the book, measured
-// from the shelf's left end; `back` is how far behind the front book it stands. Up to three
-// stand side by side with a gap. Four to seven overlap like sleeves in a record shop: the
-// first one (the newest) is at the left and in front, each next one further along and further
-// back. Past seven, only the first seven are shown. The row is centred on the shelf.
-export function shelfSlots(books: { slug: string; width: number; height: number }[], shelfWidth: number): ShelfSlot[] {
-  const shown = books.slice(0, MOST);
-  if (!shown.length) return [];
-  const widths = shown.map(bookWidth);
-  if (shown.length <= SIDE_BY_SIDE) {
-    const total = widths.reduce((sum, w) => sum + w, 0);
-    const gap = shown.length > 1 ? Math.max(0.005, Math.min(GAP, (shelfWidth - total) / (shown.length - 1))) : 0;
-    let x = (shelfWidth - total - gap * (shown.length - 1)) / 2;
-    return shown.map((book, index) => {
-      const slot = { index, slug: book.slug, x: x + widths[index] / 2, seen: x + widths[index] / 2, back: 0, w: widths[index], h: BOOK_HEIGHT };
-      x += widths[index] + gap;
-      return slot;
-    });
-  }
-  // Overlapping: every book shows the same strip past the ones in front of it, whatever its
-  // width. The strip shrinks if the row would not fit. (No book reaches past the first one's
-  // left side: a wide book behind a narrow one shows a little more instead.)
-  const place = (strip: number) => {
-    let right = widths[0];
-    return widths.map((w, i) => {
-      if (i === 0) return { from: 0, right };
-      const from = right;
-      right = Math.max(right + strip, w);
-      return { from, right };
-    });
-  };
-  let strip = STEP, places = place(strip);
-  while (places[places.length - 1].right > shelfWidth && strip > 0.01) { strip -= 0.002; places = place(strip); }
-  const start = (shelfWidth - places[places.length - 1].right) / 2;
-  return shown.map((book, index) => ({
-    index, slug: book.slug, x: start + places[index].right - widths[index] / 2, seen: start + (places[index].from + places[index].right) / 2,
-    back: STEP_BACK * index, w: widths[index], h: BOOK_HEIGHT,
-  }));
-}
-
-// The other way to stand them (on trial: ?shelf=new): as on any bookshelf, spines out, with one book
-// drawn out of the row to face the room. The row opens round that book, so its place moves along
-// as the books are looked through.
-export const ROW = { most: 28, wide: 0.3, thick: 0.018, gap: 0.004, room: 0.034 }; // metres; `room` is the space either side of the one in front
+// How the books stand on the shelf: as on any bookshelf, spines out, with one book drawn out of the
+// row to face the room. The row opens round that book, so its place moves along as the books are
+// looked through. It ends at the shelf's right end, clear of the menu at the left of the window.
+// Metres. The spines are thicker than such books are, so that their titles can be read; `room` is the
+// space either side of the one in front, `end` what is left free at the shelf's end.
+export const BOOK_HEIGHT = 0.255; // the shelf's bay is 0.278 clear
+export const ROW = { most: 28, wide: 0.3, thick: 0.03, gap: 0.004, room: 0.034, end: 0.015 };
 
 // A book's size in the row: as large as the shelf's depth and height allow, in its own shape.
 export function rowSize(book: { width: number; height: number }): { w: number; h: number } {
@@ -106,9 +51,18 @@ export function rowSize(book: { width: number; height: number }): { w: number; h
   return { w: h * ratio, h };
 }
 
+const FRONT = ROW.wide + 2 * ROW.room; // what the widest one in front takes
+
+// How thick the spines are drawn: a long row takes the whole shelf first, and only then thinner books.
+export const rowThick = (count: number, shelfWidth: number) => (count < 2 ? ROW.thick : Math.min(ROW.thick, (shelfWidth - ROW.end - FRONT) / (count - 1) - ROW.gap));
+
+// How much of the shelf, from its right end, the row takes whichever book is in front.
+export const rowTakes = (widths: number[], shelfWidth: number) =>
+  (widths.length - 1) * (rowThick(widths.length, shelfWidth) + ROW.gap) + Math.max(...widths) + 2 * ROW.room + ROW.end;
+
 // The middle of each book in a row with the book `at` in front, measured from the shelf's left end.
 export function rowPlaces(widths: number[], at: number, shelfWidth: number): number[] {
-  const takes = widths.map((w, i) => (i === at ? w + 2 * ROW.room : ROW.thick + ROW.gap));
-  let x = (shelfWidth - takes.reduce((sum, t) => sum + t, 0)) / 2;
+  const thick = rowThick(widths.length, shelfWidth), takes = widths.map((w, i) => (i === at ? w + 2 * ROW.room : thick + ROW.gap));
+  let x = shelfWidth - ROW.end - takes.reduce((sum, t) => sum + t, 0);
   return takes.map((t) => { x += t; return x - t / 2; });
 }

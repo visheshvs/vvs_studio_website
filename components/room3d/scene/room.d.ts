@@ -35,7 +35,6 @@ export type RoomWords = {
   screen?: { menu: string; layout: DesktopLayout | null };
   // The photobooks on the shelf, newest first (see lib/roomBooks.ts).
   books?: RoomBook[];
-  booksInRow?: boolean; // spines out with one in front, in place of covers side by side
   // A book font id (lora, garamond, ...) -> a font family the canvas can use. Without an
   // entry the room draws a near stand-in.
   fonts?: Record<string, string>;
@@ -68,7 +67,7 @@ export type Handles = {
   gallery: { id: string; corners: Triple[] }[];
   // The photobook shelf, for the close look: the bay's four corners (top left, top right,
   // bottom right, bottom left as seen from the room), the way it faces, and each book.
-  photobooks: { corners: Triple[]; normal: Triple; inRow: boolean; books: { slug: string; title: string; box: Box; centre: Triple }[] };
+  photobooks: { corners: Triple[]; normal: Triple; books: { slug: string; title: string; box: Box; centre: Triple }[] };
 };
 
 export type Room = {

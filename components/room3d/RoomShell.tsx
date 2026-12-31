@@ -134,8 +134,6 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
   // The words drawn inside the room. They come from the site's content, in the room's own shape.
   const [madeUp] = useState(() => (DEV && typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('books')) || 0 : 0));
   const shownBooks = useMemo(() => (DEV && madeUp > 0 ? [...books, ...madeUpBooks(madeUp)].slice(0, madeUp) : books), [books, madeUp]);
-  // On trial (development only, ?shelf=new): the books in a row, spines out, one in front.
-  const [inRow] = useState(() => DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('shelf') === 'new');
   const words = useMemo(() => ({
     // The notebook's right page: the list of entries, and a boxed line at its foot.
     entries: entries.map(({ date, title, href, external }) => ({ date, title, href, external })),
@@ -145,10 +143,10 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
     screen: { menu: 'Studio', layout: DESKTOP },
     // The photobooks on the shelf. Development only: ?books=5 stands that many made-up books
     // there, to see how a fuller shelf is laid out.
-    books: shownBooks, booksInRow: inRow,
+    books: shownBooks,
     pictures: { ...pictures, ...photos, ...recordPicture(tracks[0]?.artSrc) },
     gallery,
-  }), [entries, shownBooks, inRow, photos, gallery, tracks]);
+  }), [entries, shownBooks, photos, gallery, tracks]);
 
   // ---- who gets 3D ----
   useEffect(() => {
@@ -342,7 +340,7 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
   const live3d = mode === 'on';
   // The page open over the room, if one is: a page of the site, or a photobook.
   const book = room.open?.startsWith('photobooks/') ? bookPages[room.open.slice('photobooks/'.length)] : undefined;
-  const front = shownBooks.findIndex((b) => b.slug === room.front); // the photobook in front, when they stand in a row
+  const front = shownBooks.findIndex((b) => b.slug === room.front); // the photobook in front
   const over = live3d ? book ?? (room.open ? overlays[room.open] : undefined) : undefined;
   // Something fills the window: what lies behind it takes no Tab. (Not once the 3D room has given
   // up: then nothing is open any more, whatever it said last.)
@@ -446,7 +444,7 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
         {live3d && shownBooks.map((b) => (
           <button key={b.slug} type="button" data-book={b.slug} className={styles.target} data-seen="true" aria-label={`Open the photobook ${b.title}`} onFocus={() => handle.current?.hoverBook(b.slug)} onBlur={() => handle.current?.hoverBook(null)} onClick={() => onTarget('photobooks', { book: b.slug })} />
         ))}
-        {inRow && front >= 0 ? (
+        {shownBooks.length > 1 && front >= 0 ? (
           <div className={styles.frameBar} data-books>
             <p aria-live="polite"><b>{shownBooks[front].title}</b> {front + 1} of {shownBooks.length}</p>
             <button type="button" className={styles.shelfBack} aria-label="The photobook before" title="The photobook before (left arrow)" disabled={front === 0} onClick={() => handle.current?.stepBook(-1)}><ArrowIcon way={-1} /></button>
