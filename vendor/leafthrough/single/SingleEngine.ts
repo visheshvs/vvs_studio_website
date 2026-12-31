@@ -121,6 +121,7 @@ export class SingleEngine implements Engine {
   private readonly input: EngineInput
   private readonly metrics: EngineMetrics
   private readonly requestFrame: () => void
+  private readonly onTurn: EngineContext['onTurn']
   private readonly geometry: THREE.BufferGeometry
   private readonly releaseGeometry: () => void
   private readonly sheets: Sheet[]
@@ -153,6 +154,7 @@ export class SingleEngine implements Engine {
     this.input = ctx.input
     this.metrics = ctx.metrics
     this.requestFrame = ctx.requestFrame
+    this.onTurn = ctx.onTurn
     this.shading = ctx.shading
     this.count = ctx.textures.length
     this.maxPosition = this.count
@@ -377,9 +379,16 @@ export class SingleEngine implements Engine {
     this.wake()
   }
 
+  // ADDED: tells of a turn, for its sound
+  private tell(phase: 'start' | 'end', sheet: Sheet, to: number, seconds: number) {
+    this.onTurn?.({ phase, board: sheet.board, closing: sheet.board && (sheet.index === 0) === (to === 0), seconds })
+  }
+
   private fly(sheet: Sheet, forward: boolean, toProgress: number, flipTime = CLICK.flipTime) {
     this.commit(forward, toProgress)
     const from = sheet.progress
+    if (sheet.board) flipTime = Math.max(flipTime, this.settings.motion.boardTime)
+    this.tell('start', sheet, toProgress, this.seconds(flipTime))
     this.flights = this.flights.filter((f) => f.sheet !== sheet)
     this.flights.push({
       sheet,
@@ -394,7 +403,11 @@ export class SingleEngine implements Engine {
     if (!this.canTurn(forward)) return false
     const sheet = this.sheets[forward ? this.current : this.current - 1]
     if (this.drag?.sheet === sheet) return false
-    if (!this.inFlight(sheet)) sheet.wobble = this.randomWobble()
+    if (!this.inFlight(sheet)) {
+      sheet.wobble = this.randomWobble()
+      // ADDED: held by its top corner
+      if (this.settings.motion.cornerTilt > 0) this.grab(sheet, { x: 0.95, y: 0.7 * this.halfHeight }, true)
+    }
     this.fly(sheet, forward, forward ? 1 : 0)
     return true
   }
@@ -577,6 +590,7 @@ export class SingleEngine implements Engine {
     const speed = to === 1 ? drag.speed : -drag.speed
     const remaining = Math.max(Math.abs(to - sheet.progress), 0.001)
     const duration = this.seconds(DRAG.fallTime) * sheet.wobble.flipTime * Math.pow(remaining, DRAG.fallTimeExponent)
+    this.tell('start', sheet, to, duration)
     this.flights = this.flights.filter((f) => f.sheet !== sheet)
     this.flights.push({
       sheet,
@@ -615,6 +629,7 @@ export class SingleEngine implements Engine {
       if (now >= f.start + f.duration) {
         this.flights.splice(i, 1)
         this.dirty = true
+        this.tell('end', f.sheet, f.to, 0)
       }
     }
 

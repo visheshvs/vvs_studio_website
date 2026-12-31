@@ -20,12 +20,14 @@
 .tools { display: flex; gap: 0.5rem; }
 /* PROTOTYPE: the paper pages lie over the present ones and take their place when they are ready. */
 .desk { flex: 1; min-height: 0; position: relative; display: grid; }
-.over { position: absolute; inset: 0; padding: 0.5rem 1.5rem; box-sizing: border-box; opacity: 0; transition: opacity 0.4s; }
+.over { position: absolute; inset: 0; padding: 0.5rem 1.5rem; box-sizing: border-box; opacity: 0; transition: opacity 0.18s; }
+.over canvas { transition: none !important; } /* it fades in with this box */
 .over[data-on] { opacity: 1; z-index: 1; }
 .paper { width: 100%; height: 100%; }
 /* One page at a time, LeafThrough keeps room at the sides for the pages rolled up behind. */
 .paper[data-single] { width: 150%; margin-left: -25%; }
-.stage[data-off] { visibility: hidden; }
+/* It stays until the paper pages lie over it, or the book would blink. */
+.stage[data-off] { visibility: hidden; transition: visibility 0s 0.2s; }
 /* The closed book lies a little nearer to the eye there; this one takes its size until it is ready. */
 .stage[data-waits] .spread { scale: 1.018; }
 .stage { min-height: 0; margin: 0.5rem 1.5rem; container-type: size; display: flex; align-items: center; justify-content: center; touch-action: pan-y; user-select: none; }

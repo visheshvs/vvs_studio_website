@@ -6,6 +6,7 @@
 import { useEffect, useRef } from 'react';
 import type { LeafThrough } from '@/vendor/leafthrough/LeafThrough';
 import type { PageDescriptor } from '@/vendor/leafthrough/options';
+import { playTurn } from '@/lib/playPage';
 import { visibleElements, type Element, type Page, type Photobook } from '@/lib/photobook/model';
 import styles from './photobook.module.css';
 
@@ -30,7 +31,7 @@ function groove(context: CanvasRenderingContext2D, atRight: boolean) {
   context.fillRect(atRight ? width - w : 0, 0, w, height);
 }
 
-export type Paper = { next: () => void; prev: () => void };
+export type Paper = { next: () => void; prev: () => void; show: (view: number) => void }; // show: at once, without turning
 type Props = {
   book: Photobook; photoBase: string; single: boolean;
   start: number;                       // the view that is open: 0 the front cover
@@ -52,9 +53,8 @@ export default function PaperBook({ book, photoBase, single, start, onReady, onV
       // The web copies in place of the originals.
       const job = { book: { ...book, photos: book.photos.map((p) => ({ ...p, original: `${p.id}.jpg` })) }, originals: process.env.NODE_ENV === 'development' ? `/api/photobooks/${book.slug}/photos` : photoBase, host: box.current! };
       const { w, h } = book.shape, scale = LONG / Math.max(w, h);
-      const pages: PageDescriptor[] = [];
-      for (const { page, elements, name } of leaves(book, single)) {
-        if (gone) return;
+      const all = leaves(book, single);
+      const draw = async ({ page, elements, name }: (typeof all)[number]): Promise<PageDescriptor> => {
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
         const context = canvas.getContext('2d')!;
@@ -67,22 +67,45 @@ export default function PaperBook({ book, photoBase, single, start, onReady, onV
         if (!blob) throw new Error('A page could not be drawn');
         const src = URL.createObjectURL(blob);
         urls.push(src);
-        pages.push({ src, alt: name, text: elements.flatMap((e) => (e.type === 'text' ? [e.text] : [])).join('\n\n') });
-      }
+        return { src, alt: name, text: elements.flatMap((e) => (e.type === 'text' ? [e.text] : [])).join('\n\n') };
+      };
+      // The pages round the open one first, so that a long book is ready as soon as a short one. The rest are
+      // plain sheets of their own colour until they are drawn.
+      const place = (view: number) => (single ? view : Math.max(0, view * 2 - 1));
+      const plain = ({ page, name }: (typeof all)[number]): PageDescriptor => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 32; canvas.height = Math.max(1, Math.round((32 * h) / w));
+        const context = canvas.getContext('2d')!;
+        context.fillStyle = page.background;
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        return { src: canvas, alt: name };
+      };
+      const pages = all.map(plain), begin = place(now.current.start);
+      const order = all.map((_, i) => i).sort((a, b) => Math.abs(a - begin - 0.6) - Math.abs(b - begin - 0.6));
+      const first = order.splice(0, 5);
+      for (const i of first) { if (gone) return; pages[i] = await draw(all[i]); }
       if (gone || !box.current) return;
       const at = now.current.start;
       magazine = new LeafThrough(box.current, {
         pages, layout: single ? 'single' : 'spread', pageAspect: h / w, loop: false,
         covers: { hard, centred: true, insideColor: book.insideColor ?? book.front.background }, label: book.title,
-        startPage: single ? at : Math.max(0, at * 2 - 1),
+        startPage: place(at),
         // Photos come first: hardly any grain or print showing through, and light that keeps white white.
         paper: { grainStrength: 0.04, showThrough: 0.02, inkGloss: 0.15, wrinkles: 0.5, metalness: 0, shine: 0 },
         lighting: { ambient: { sky: '#ffffff', ground: '#dcdcdc', intensity: 2.1 }, floorShadow: 0.5 },
         interaction: { keyboard: false }, // the Reader's arrow keys turn it
-        onReady: () => { if (!gone && magazine) now.current.onReady({ next: () => magazine?.next(), prev: () => magazine?.prev() }); },
+        motion: { speed: 0.88, cornerTilt: 24, boardTime: 1.2 },
+        onTurn: playTurn,
+        onReady: () => { if (!gone && magazine) now.current.onReady({ next: () => magazine?.next(), prev: () => magazine?.prev(), show: (view) => magazine?.goTo(place(view)) }); },
         onPageChange: ({ page }) => now.current.onView(single ? page : Math.ceil(page / 2)),
       });
       if (magazine.plain) throw new Error('This browser has no 3D'); // the Reader's own turn is better than flat pages
+      for (const i of order) {
+        const page = await draw(all[i]);
+        if (gone) return;
+        pages[i] = page;
+        magazine.update({ pages: [...pages] });
+      }
     };
     make().catch((error) => { if (!gone) { console.warn('photobook: the paper pages are off:', error); now.current.onFail(); } });
     return () => { gone = true; magazine?.dispose(); urls.forEach((url) => URL.revokeObjectURL(url)); };

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { ResolvedSettings } from './options'
+import type { ResolvedSettings, TurnDetail } from './options'
 import type { SheetShading } from './paper/paperMaterial'
 import type { SharedResources } from './shared'
 
@@ -21,6 +21,8 @@ export interface EngineContext {
   shading: SheetShading
   /** Asks for a frame: input and timers change the pages between frames. */
   requestFrame: () => void
+  /** ADDED: told when a sheet starts to turn and when it has landed. */
+  onTurn?: (detail: TurnDetail) => void
 }
 
 /** Where pointer input comes from, and how a point on screen reaches the magazine. */

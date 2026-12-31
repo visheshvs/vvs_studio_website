@@ -16,6 +16,7 @@ import {
   type Layout,
   type PageChangeDetail,
   type ResolvedSettings,
+  type TurnDetail,
 } from './options'
 import { colorKey, PaperTextures } from './paper/paperTextures'
 import { softensBasicShadows, withSoftBasicShadows } from './paper/paperMaterial'
@@ -437,6 +438,7 @@ export class LeafThrough extends EventTarget {
       shading,
       // the loop draws every frame the engine asks for while the magazine is on screen
       requestFrame: () => {},
+      onTurn: (detail: TurnDetail) => this.options.onTurn?.(detail),
     }
     const engine: Engine = layout === 'spread' ? new SpreadEngine(ctx) : new SingleEngine(ctx)
     scene.add(engine.group)

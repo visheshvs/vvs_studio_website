@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Photobook } from '@/lib/photobook/model';
 import { spreads } from '@/lib/photobook/model';
+import { playTurn } from '@/lib/playPage';
+import { useSoundSwitch } from '@/lib/useSoundSwitch';
+import { SoundIcon } from '@/components/room3d/Icons';
 import { PageView, type Side } from './PageView';
 import PaperBook, { type Paper } from './PaperBook';
 import TurningLeaf from './TurningLeaf';
@@ -25,6 +28,9 @@ export default function Reader({ book: given, photoBase }: { book: Photobook; ph
   const swipeFrom = useRef<number | null>(null);
   // PROTOTYPE: the pages as real paper take over once they are drawn. /photobooks/<book>?turn=old keeps the present turn.
   const [tries, setTries] = useState(false), [paper, setPaper] = useState<Paper | null>(null);
+  const [drawn, setDrawn] = useState<Paper | null>(null); // ready, and waiting for a page in the air to land
+  const wish = useRef(0); // a turn asked for while the paper pages were about to be ready: they make it
+  const [sound, toggleSound] = useSoundSwitch();
   useEffect(() => { setTries(new URLSearchParams(window.location.search).get('turn') !== 'old'); }, []);
 
   useEffect(() => {
@@ -34,6 +40,7 @@ export default function Reader({ book: given, photoBase }: { book: Photobook; ph
       setIndex(0);
       setTurn(null);
       setPaper(null);
+      setDrawn(null);
     };
     update();
     setCanFill(document.fullscreenEnabled);
@@ -47,18 +54,52 @@ export default function Reader({ book: given, photoBase }: { book: Photobook; ph
   const singles: Side[] = ['front', ...book.pages.map((_, i) => i), 'back'];
   const count = single ? singles.length : views.length;
 
-  const go = useCallback(
+  const flip = useCallback(
     (step: number) => {
-      if (paper) return step > 0 ? paper.next() : paper.prev();
       if (turn) return;
       const to = Math.min(count - 1, Math.max(0, index + step));
       if (to === index) return;
       const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (calm) setIndex(to);
-      else setTurn({ from: index, to });
+      else {
+        setTurn({ from: index, to });
+        const board = book.cover !== 'soft' && [index, to].some((i) => i === 0 || (!single && i === count - 1));
+        playTurn({ phase: 'start', board, closing: board && (to === 0 || to === count - 1), seconds: 0.9 });
+      }
     },
-    [turn, count, index, paper],
+    [turn, count, index, book.cover, single],
   );
+  const landed = ({ to }: { to: number }) => {
+    const shut = to === 0 || (!single && to === count - 1);
+    if (book.cover !== 'soft' && shut) playTurn({ phase: 'end', board: true, closing: true, seconds: 0 });
+    setIndex(to);
+  };
+  const flipNow = useRef(flip);
+  useEffect(() => { flipNow.current = flip; });
+  // The first turn is asked for early, often before the paper pages are ready. They get a moment to
+  // make it themselves; the plain turn makes it if they take longer.
+  const late = useRef(0);
+  const go = useCallback(
+    (step: number) => {
+      if (paper) return step > 0 ? paper.next() : paper.prev();
+      if (!tries || turn) return flip(step);
+      if (wish.current) return;
+      wish.current = step;
+      late.current = window.setTimeout(() => { const asked = wish.current; wish.current = 0; if (asked) flipNow.current(asked); }, 350);
+    },
+    [paper, tries, turn, flip],
+  );
+  useEffect(() => () => window.clearTimeout(late.current), []);
+  // The paper pages take over between two turns, at the same place in the book.
+  useEffect(() => {
+    if (!drawn || turn) return;
+    drawn.show(index);
+    setDrawn(null);
+    setPaper(drawn);
+    const asked = wish.current;
+    wish.current = 0;
+    if (asked) window.setTimeout(() => (asked > 0 ? drawn.next() : drawn.prev()), 220); // once they are in sight
+  }, [drawn, turn, index]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -146,6 +187,7 @@ export default function Reader({ book: given, photoBase }: { book: Photobook; ph
         <Link href="/photobooks">Back to the shelf</Link>
         <span>{book.title}</span>
         <span className={styles.tools}>
+          <button aria-label="Sound" aria-pressed={sound} title={sound ? 'Sound: on' : 'Sound: off'} onClick={toggleSound}><SoundIcon on={sound} /></button>
           <button onClick={() => navigator.clipboard.writeText(window.location.href).then(() => setCopied(true))}>{copied ? 'Link copied' : 'Copy link'}</button>
           {canFill && (
             <button onClick={() => (document.fullscreenElement ? document.exitFullscreen() : root.current?.requestFullscreen())}>Full screen</button>
@@ -156,7 +198,7 @@ export default function Reader({ book: given, photoBase }: { book: Photobook; ph
       <div className={styles.desk}>
       {tries && (
         <div className={styles.over} data-on={paper !== null || undefined} inert={!paper}>
-          <PaperBook key={String(single)} book={book} photoBase={photoBase} single={single} start={index} onReady={setPaper} onView={setIndex} onFail={() => { setTries(false); setPaper(null); }} />
+          <PaperBook key={String(single)} book={book} photoBase={photoBase} single={single} start={index} onReady={setDrawn} onView={(view) => { if (paper) setIndex(view); }} onFail={() => { setTries(false); setPaper(null); setDrawn(null); }} />
         </div>
       )}
       <div
@@ -188,7 +230,7 @@ export default function Reader({ book: given, photoBase }: { book: Photobook; ph
                 front={whole(moving)}
                 back={<div style={{ width: '100%', height: '100%', background: book.insideColor ?? book.front.background }} />}
                 onDone={() => {
-                  setIndex(turn.to);
+                  landed(turn);
                   setTurn(null);
                 }}
               />
@@ -211,7 +253,7 @@ export default function Reader({ book: given, photoBase }: { book: Photobook; ph
                   front={face(forward ? from[1] : from[0], !forward)}
                   back={face(forward ? to[0] : to[1], forward)}
                   onDone={() => {
-                    setIndex(turn.to);
+                    landed(turn);
                     setTurn(null);
                   }}
                 />

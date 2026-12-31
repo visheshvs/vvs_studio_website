@@ -109,6 +109,7 @@ export class SpreadEngine implements Engine {
   private readonly input: EngineInput
   private readonly metrics: EngineMetrics
   private readonly requestFrame: () => void
+  private readonly onTurn: EngineContext['onTurn']
   private readonly geometry: THREE.BufferGeometry
   private readonly releaseGeometry: () => void
   private readonly sheets: Sheet[]
@@ -136,6 +137,7 @@ export class SpreadEngine implements Engine {
     this.input = ctx.input
     this.metrics = ctx.metrics
     this.requestFrame = ctx.requestFrame
+    this.onTurn = ctx.onTurn
     this.shading = ctx.shading
 
     const count = Math.ceil(ctx.textures.length / 2)
@@ -330,9 +332,17 @@ export class SpreadEngine implements Engine {
     this.wake()
   }
 
+  // ADDED: tells of a turn, for its sound
+  private tell(phase: 'start' | 'end', index: number, to: number, seconds: number) {
+    const board = this.sheets[index].board
+    this.onTurn?.({ phase, board, closing: board && (index === 0 ? to === 0 : to === 1), seconds })
+  }
+
   private fly(index: number, forward: boolean, toProgress: number, flipTime = CLICK.flipTime) {
     this.commit(index, toProgress)
     const from = this.sheets[index].progress
+    if (this.sheets[index].board) flipTime = Math.max(flipTime, this.settings.motion.boardTime)
+    this.tell('start', index, toProgress, this.seconds(flipTime))
     this.flights = this.flights.filter((f) => f.index !== index)
     this.flights.push({
       index,
@@ -352,7 +362,12 @@ export class SpreadEngine implements Engine {
     if (!this.inFlight(index)) {
       sheet.wobble = this.randomWobble()
       const angleDeg = sheet.wobble.tilt * CURVE.tiltJitterDeg
-      this.setCurve(sheet, { arc: this.restingArc(sheet.wobble, angleDeg), angleDeg }, true)
+      const corner = this.settings.motion.cornerTilt * (1 - 0.3 * sheet.wobble.angle)
+      if (corner > 0) {
+        // ADDED: the top corner comes up first, and the fold straightens on the way over
+        this.setCurve(sheet, { arc: this.restingArc(sheet.wobble, corner), angleDeg: -corner }, true)
+        this.setCurve(sheet, { arc: this.restingArc(sheet.wobble, 0.3 * corner), angleDeg: -0.3 * corner }, false)
+      } else this.setCurve(sheet, { arc: this.restingArc(sheet.wobble, angleDeg), angleDeg }, true)
     }
     sheet.direction = forward ? 1 : -1
     this.fly(index, forward, forward ? 1 : 0)
@@ -516,6 +531,7 @@ export class SpreadEngine implements Engine {
     const speed = to === 1 ? drag.speed : -drag.speed
     const remaining = Math.max(Math.abs(to - sheet.progress), 0.001)
     const duration = this.seconds(DRAG.fallTime) * Math.pow(remaining, DRAG.fallTimeExponent)
+    this.tell('start', drag.index, to, duration)
     this.flights = this.flights.filter((f) => f.index !== drag.index)
     this.flights.push({
       index: drag.index,
@@ -538,6 +554,8 @@ export class SpreadEngine implements Engine {
       let k: number
       if (f.launch === undefined) {
         k = 0.5 * (1 - Math.cos(t * Math.PI))
+        // ADDED: a cover is heavy. It is slow to come up, and the one that shuts the book falls the last of the way.
+        if (sheet.board) k = (f.index === 0) === (f.to === 0) ? 0.4 * k + 0.6 * Math.pow(t, 2.6) : 0.5 * (1 - Math.cos(Math.pow(t, 1.2) * Math.PI))
       } else {
         // hermite: leaves with the hand's speed, lands softly
         const t2 = t * t
@@ -549,6 +567,7 @@ export class SpreadEngine implements Engine {
       if (now >= f.start + f.duration) {
         this.flights.splice(i, 1)
         this.dirty = true
+        this.tell('end', f.index, f.to, 0)
       }
     }
 
@@ -586,7 +605,7 @@ export class SpreadEngine implements Engine {
       const i = sheet.index
       if (!this.inFlight(i) && this.drag?.index !== i) {
         const rest = i >= this.current ? 0 : 1
-        const goal = i === this.hovered ? Math.abs(rest - hoverLift) : rest
+        const goal = i === this.hovered ? Math.abs(rest - hoverLift * (sheet.board ? 1.8 : 1)) : rest
         const diff = goal - sheet.progress
         if (Math.abs(diff) < CURVE.settleEpsilon) {
           if (sheet.progress !== goal) {

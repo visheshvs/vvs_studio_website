@@ -122,6 +122,10 @@ export interface MotionOptions {
   dragDistance?: number
   /** Share of a turn a released drag must have made to complete it. Default `0.2` (spread), `0.1` (single). */
   commitThreshold?: number
+  /** ADDED: seconds a hard cover takes to turn: it is heavier than a page. Default `1.35`. */
+  boardTime?: number
+  /** ADDED: a page turned by a button or a key peels off from its top corner, by this many degrees. Default `0`. */
+  cornerTilt?: number
   /** Scales how much a turning sheet bends. Default `1`. */
   curl?: number
   /** Largest tilt of the fold, in degrees, from where the page is held. Default `45` (spread), `35` (single). */
@@ -152,6 +156,17 @@ export interface InteractionOptions {
    * `'global'` listens on the whole window. Default `true`.
    */
   keyboard?: boolean | 'global'
+}
+
+/** ADDED: a sheet that starts to turn, or has come to rest. */
+export interface TurnDetail {
+  phase: 'start' | 'end'
+  /** A hard cover rather than a page. */
+  board: boolean
+  /** The cover is shutting the book. */
+  closing: boolean
+  /** How long the turn takes. */
+  seconds: number
 }
 
 export interface PageChangeDetail {
@@ -209,6 +224,8 @@ export interface LeafThroughOptions {
 
   onPageChange?: (detail: PageChangeDetail) => void
   onReady?: () => void
+  /** ADDED: for sounds, say. */
+  onTurn?: (detail: TurnDetail) => void
   /** A page's image has loaded. Fires again if the page is unloaded and loads later. */
   onPageLoad?: (page: number) => void
   onError?: (error: unknown, page?: number) => void
@@ -307,6 +324,8 @@ export function resolveSettings(options: LeafThroughOptions, layout: Layout, pre
       speed: Math.max(0.05, motion.speed ?? 1),
       dragDistance: motion.dragDistance ?? (spread ? 0.8 : 1.2),
       commitThreshold: motion.commitThreshold ?? (spread ? 0.2 : 0.1),
+      boardTime: Math.max(0.1, motion.boardTime ?? 1.35),
+      cornerTilt: reduced ? 0 : (motion.cornerTilt ?? 0),
       curl: motion.curl ?? 1,
       maxTilt: motion.maxTilt ?? (spread ? 45 : 35),
       jitter: reduced ? false : (motion.jitter ?? true),
@@ -328,6 +347,7 @@ export function resolveSettings(options: LeafThroughOptions, layout: Layout, pre
 export const LIVE_OPTIONS = new Set<keyof LeafThroughOptions>([
   'onPageChange',
   'onReady',
+  'onTurn',
   'onPageLoad',
   'onError',
   'formatPageLabel',

@@ -9,6 +9,9 @@ taken from the source maps of the npm package, with what a hardcover photobook n
 - `paper.shine`: how much the light shines on the paper, so that photos keep their blacks.
 - a book is seen from further away (`BOOK_DISTANCE` in `framing.ts`), so an upright cover stays in view.
 - `covers.insideColor`: one page at a time, the colour inside the front board.
+- `onTurn`: told when a sheet starts to turn and when it lands, for sounds.
+- `motion.boardTime`: a hard cover turns more slowly than a page, and falls shut.
+- `motion.cornerTilt`: a page turned by a key or a button peels off from its top corner.
 
 Everything else is unchanged. Only the browser class is kept: the React, Vue, Svelte and custom element
 wrappers and `LeafThroughObject` are left out.
