@@ -7,6 +7,7 @@ import type { Photobook } from './photobook/model.ts';
 // and sizes on the cover are fractions of the cover, as in the book's own pages.
 export type RoomBook = {
   slug: string; title: string; width: number; height: number;
+  soft: boolean; // a soft cover has no hinge beside its spine
   spine: { text: string; color: string; background: string };
   cover: {
     background: string;
@@ -31,7 +32,7 @@ export function toRoomBook(book: Photobook, photoBase: string, fonts: Record<str
     }
   }
   return {
-    slug: book.slug, title: book.title, width: book.shape.w, height: book.shape.h,
+    slug: book.slug, title: book.title, width: book.shape.w, height: book.shape.h, soft: book.cover === 'soft',
     spine: { text: book.spine.text, color: book.spine.color, background: book.spine.background },
     cover: { background: book.front.background, texts, photos },
   };

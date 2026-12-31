@@ -84,7 +84,7 @@ function madeUpBooks(count: number): RoomBook[] {
   return Array.from({ length: Math.min(28, count) }, (_, i) => {
     const [width, height] = shapes[i % shapes.length], [background, color] = colours[i % colours.length], title = titles[i % titles.length];
     return {
-      slug: 'made-up-' + (i + 1), title, width, height,
+      slug: 'made-up-' + (i + 1), title, width, height, soft: i % 5 === 4,
       spine: { text: title, color, background },
       cover: { background, photos: [], texts: [{ x: 0.1, y: 0.38, w: 0.8, h: 0.3, text: title, font: i % 2 ? 'playfair' : 'lora', size: 0.1, color, align: 'center' as const, lineHeight: 1.2 }] },
     };
