@@ -112,8 +112,21 @@ export default function Journal({ open, items, pages, calm, onEntry, onReturn, o
   }, [turn, pairs]);
   useEffect(() => { if (!turn) begun.current = null; }, [turn]);
 
-  // The arrow keys, the wheel and a finger's swipe turn an entry's pages.
+  // The arrow keys, the wheel, a finger's swipe and a click turn an entry's pages.
   const page = (by: number) => { const now = shown.current; if (now.slug && !turn && now.n + by >= 0 && now.n + by < pairs) go({ slug: now.slug, n: now.n + by }, by > 0); };
+  // A click on a page turns it: the right one on, the left one back, from an entry's first page to the
+  // list. (On a phone these are the halves of the one page.) `onto` is what a point on the page would do.
+  const onto = (e: MouseEvent): (() => void) | null => {
+    const now = shown.current;
+    if (!now.slug || turn || (e.target as Element).closest('a, button, input, video, audio, iframe, summary')) return null;
+    const box = e.currentTarget.getBoundingClientRect();
+    if (e.clientX > box.left + box.width / 2) return now.n + 1 < pairs ? () => page(1) : null;
+    return now.n > 0 ? () => page(-1) : onReturn;
+  };
+  const onPage = (e: MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.detail > 1 || window.getSelection()?.toString()) return; // words being marked stay
+    onto(e)?.();
+  };
   const pageRef = useRef(page);
   pageRef.current = page;
   useEffect(() => {
@@ -231,7 +244,7 @@ export default function Journal({ open, items, pages, calm, onEntry, onReturn, o
             {half(turn.forward ? turn.to : turn.from, 'left', `${styles.face} ${styles.back}`)}
           </div>
         </div>
-      ) : <div key={view.slug ?? 'list'} className={styles.still} data-live data-landed={landed || undefined} inert={!!turn}>{spread(view)}</div>}
+      ) : <div key={view.slug ?? 'list'} className={styles.still} data-live data-landed={landed || undefined} inert={!!turn} onClick={onPage} onMouseMove={(e) => { e.currentTarget.style.cursor = onto(e) ? 'pointer' : ''; }}>{spread(view)}</div>}
       {turn?.paper && <div className={styles.next} data-next aria-hidden="true" inert>{spread(turn.to)}</div>}
       <div ref={paperHost} className={styles.paper} aria-hidden="true" inert />
     </div>

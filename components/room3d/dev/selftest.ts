@@ -307,6 +307,11 @@ export async function run(api: DevApi) {
   say(api.state().open === 'journal/' + slug && (turning || innerWidth < innerHeight) && location.hash === '#journal/' + slug && depth() === 2 && !!journal.querySelector('[data-live] [data-heading]')?.contains(document.activeElement), 'an entry of this site: the page turns, the entry is on it, the keyboard is on its heading, ' + location.hash);
   history.back(); await until(() => api.state().open === 'journal' && !!journal.querySelector('[data-live] [data-entry]'), 2500);
   say(api.state().open === 'journal' && api.state().zoom === 1 && (document.activeElement as HTMLElement).dataset.entry === slug, 'Back: the page turns back to the list, the keyboard is on the entry it came from');
+  journal.querySelector<HTMLElement>(`[data-live] [data-entry="${slug}"]`)!.click(); await until(() => !!journal.querySelector('[data-live] [data-heading]') && !journal.querySelector('[data-next]'), 3000);
+  const flow = journal.querySelector<HTMLElement>('[data-live] [data-flow]')!, box = flow.closest('[data-live]')!.getBoundingClientRect();
+  const tapPage = (share: number) => flow.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: box.left + box.width * share, clientY: box.top + box.height * 0.6, detail: 1 }));
+  tapPage(0.2); await until(() => api.state().open === 'journal' && !!journal.querySelector('[data-live] [data-entry]') && !journal.querySelector('[data-next]'), 3000);
+  say(api.state().open === 'journal' && !!journal.querySelector('[data-live] [data-entry]'), 'a click on the left page of an entry turns back to the list');
   wheel(50); await wait(200);
   const stayed = api.state().open === 'journal';
   await flick(110); await until(() => api.state().zoom === 0); await wait(500);
