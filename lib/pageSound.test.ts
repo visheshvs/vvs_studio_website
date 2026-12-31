@@ -17,19 +17,17 @@ test('every sound is short, stays under its loudest and begins and ends in silen
   }
 });
 
-test('no two pages sound the same; a page is mostly over by the time it lands, a thud at once', () => {
+test('no two pages sound the same; a page swells and dies away, a thud is over at once', () => {
   assert.notDeepEqual(pageSound('page', dice(5), RATE), pageSound('page', dice(6), RATE));
   const page = pageSound('page', dice(5), RATE), thud = pageSound('thud', dice(5), RATE);
-  assert.ok(energy(page, 0.05, 0.5) > 3 * energy(page, 0.5, 1));
-  assert.ok(energy(thud, 0, 0.1) > 5 * energy(thud, 0.1, 1));
+  assert.ok(energy(page, 0.05, 0.3) > 4 * energy(page, 0.3, 1) && energy(page, 0.05, 0.3) > 4 * energy(page, 0, 0.05));
+  assert.ok(energy(thud, 0, 0.08) > 5 * energy(thud, 0.08, 1));
 });
 
-test('a page rustles as it starts, a cover creaks open and thuds shut where it lands', () => {
+test('a page is heard as it starts, a cover only as it comes to rest, louder when the book shuts', () => {
   const at = (phase: 'start' | 'end', board: boolean, closing = false) => turnSounds({ phase, board, closing, seconds: 1.3 });
   assert.deepEqual(at('start', false).map((s) => s.kind), ['page']);
-  assert.deepEqual(at('end', false), []);
-  assert.equal(at('start', true)[0].kind, 'creak');
-  assert.ok(!at('start', true, true).some((s) => s.kind === 'thud'));
+  assert.deepEqual([...at('end', false), ...at('start', true), ...at('start', true, true)], []);
   assert.equal(at('end', true, true)[0].kind, 'thud');
   assert.ok(at('end', true, true)[0].level > at('end', true)[0].level);
 });

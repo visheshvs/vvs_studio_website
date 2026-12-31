@@ -25,13 +25,13 @@ export function playTurn(turning: Turning) {
   try {
     context ??= new AudioContext();
     if (context.state === 'suspended') void context.resume().catch(() => {});
-    for (const { kind, level, after } of turnSounds(turning)) {
+    for (const { kind, level } of turnSounds(turning)) {
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = pick(context, kind);
       source.playbackRate.value = 0.94 + Math.random() * 0.12;
       gain.gain.value = level * VOLUME;
       source.connect(gain).connect(context.destination);
-      source.start(context.currentTime + after);
+      source.start(context.currentTime);
     }
   } catch { broken = true; } // no sound on this device: the pages turn without
 }
