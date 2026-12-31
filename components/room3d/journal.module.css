@@ -14,6 +14,12 @@
 /* Its paper is always the day's: the room has its own light. */
 .book { --sheet: var(--paper); --gap: 3.6em; position: absolute; inset: 0; font: 400 1em/1.55 var(--font-lora), Georgia, serif; }
 .srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A page about to be reached: laid out, so that it can be drawn on the paper, and not seen. */
+.next { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.paper { position: absolute; z-index: 2; pointer-events: none; transition: opacity 0.16s, visibility 0s 0.16s; }
+.paper[style*='visible'] { transition: none; }
+.paper canvas { transition: none !important; }
+.short { display: none; }
 .still, .turning, .spread { position: absolute; inset: 0; }
 .left, .right { position: absolute; top: 0; bottom: 0; width: 50%; }
 .left { left: 0; border-radius: 0.3em 0 0 0.3em; box-shadow: inset -1.6em 0 1.8em -1.4em rgba(29, 36, 64, 0.34); }
@@ -74,15 +80,19 @@
 @keyframes back { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
 @keyframes shade { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 
-/* A phone or a narrow window: one page that scrolls, and views change with a fade. */
+/* A phone or a narrow window: one page at a time. */
 @media (max-aspect-ratio: 4/5), (max-width: 759px) {
-  .still { animation: appear 0.3s ease; }
+  .still:not([data-landed]) { animation: appear 0.3s ease; }
   .left { display: none; }
   .right { width: 100%; border-radius: 0.3em; box-shadow: none; }
   .list { left: 0; width: 100%; padding: 1.4em 1.3em 1.2em; }
-  .window { top: 3.4em; bottom: 3.2em; overflow-y: auto; overscroll-behavior: contain; }
-  .flow { position: static; columns: auto; padding: 0 1.4em; transform: none; }
-  .pager { display: none; }
+  .window { touch-action: pinch-zoom; }
+  .flow { top: 3.9em; bottom: 4em; columns: 1; }
+  .pager { right: 0.7em; bottom: 0.45em; gap: 0.6em; }
+  .pager button { min-width: 3.4em; min-height: 2.9em; }
+  .long { display: none; }
+  .short { display: inline; }
+  .asPage { left: 1.2em; bottom: 1em; }
   :is(.return, .close) { min-height: 2.9em; padding: 0 1.2em; }
   .return { left: 0.6em; top: 0.4em; }
   .close { right: 0.6em; top: 0.4em; }

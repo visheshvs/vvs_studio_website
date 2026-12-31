@@ -12,6 +12,8 @@ taken from the source maps of the npm package, with what a hardcover photobook n
 - `onTurn`: told when a sheet starts to turn and when it lands, for sounds.
 - `motion.boardTime`: a hard cover turns more slowly than a page, and falls shut.
 - `motion.cornerTilt`: a page turned by a key or a button peels off from its top corner.
+- `motion.drift`: `false` keeps a book of single pages in its place as it is read.
+- `motion.returnFrom`: a single page coming back can start from just out of sight, without a wait.
 
 Everything else is unchanged. Only the browser class is kept: the React, Vue, Svelte and custom element
 wrappers and `LeafThroughObject` are left out.

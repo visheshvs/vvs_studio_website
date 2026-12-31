@@ -302,8 +302,8 @@ export async function run(api: DevApi) {
   say(rows.length > 0 && rows.filter((a) => a.target === '_blank').every((a) => /^https:/.test(a.href)) && !!journal.querySelector('a[href="https://visheshvsingh.substack.com"][target="_blank"]'), 'the list has ' + rows.length + ' entries, the outside ones open a new tab, and there is a button to Substack');
   const slug = here.dataset.entry!;
   here.click(); await wait(200);
-  const turning = !!journal.querySelector('[data-forward="true"]');
-  await until(() => !!journal.querySelector('[data-live] [data-heading]'), 2000);
+  const turning = !!journal.querySelector('[data-forward="true"], [data-next]'); // the flat leaf, or the paper's page being reached
+  await until(() => !!journal.querySelector('[data-live] [data-heading]') && !journal.querySelector('[data-next]'), 3000);
   say(api.state().open === 'journal/' + slug && (turning || innerWidth < innerHeight) && location.hash === '#journal/' + slug && depth() === 2 && !!journal.querySelector('[data-live] [data-heading]')?.contains(document.activeElement), 'an entry of this site: the page turns, the entry is on it, the keyboard is on its heading, ' + location.hash);
   history.back(); await until(() => api.state().open === 'journal' && !!journal.querySelector('[data-live] [data-entry]'), 2500);
   say(api.state().open === 'journal' && api.state().zoom === 1 && (document.activeElement as HTMLElement).dataset.entry === slug, 'Back: the page turns back to the list, the keyboard is on the entry it came from');

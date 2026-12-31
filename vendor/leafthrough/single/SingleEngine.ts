@@ -405,6 +405,7 @@ export class SingleEngine implements Engine {
     if (this.drag?.sheet === sheet) return false
     if (!this.inFlight(sheet)) {
       sheet.wobble = this.randomWobble()
+      if (!forward) sheet.progress = Math.min(sheet.progress, this.settings.motion.returnFrom)
       // ADDED: held by its top corner
       if (this.settings.motion.cornerTilt > 0) this.grab(sheet, { x: 0.95, y: 0.7 * this.halfHeight }, true)
     }
@@ -702,7 +703,7 @@ export class SingleEngine implements Engine {
     }
 
     // the book eases back and to the right as the read pages pile up behind it
-    const read = smooth(this.count > 1 ? this.paced(turned) / (this.count - 1) : 0) * (1 - this.shutting(turned))
+    const read = !this.settings.motion.drift ? 0 : smooth(this.count > 1 ? this.paced(turned) / (this.count - 1) : 0) * (1 - this.shutting(turned))
     this.group.position.x = BOOK.pushRight * read
     this.group.position.z = -BOOK.pushBack * read
     this.shading.origin.value.copy(this.group.position)

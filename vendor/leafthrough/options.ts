@@ -126,6 +126,10 @@ export interface MotionOptions {
   boardTime?: number
   /** ADDED: a page turned by a button or a key peels off from its top corner, by this many degrees. Default `0`. */
   cornerTilt?: number
+  /** ADDED: with one page at a time, the book moves back and to the right a little as it is read. Default `true`. */
+  drift?: boolean
+  /** ADDED: with one page at a time, how far turned (0 to 1) a page is when it starts to come back. Default `1`, all the way. */
+  returnFrom?: number
   /** Scales how much a turning sheet bends. Default `1`. */
   curl?: number
   /** Largest tilt of the fold, in degrees, from where the page is held. Default `45` (spread), `35` (single). */
@@ -326,6 +330,8 @@ export function resolveSettings(options: LeafThroughOptions, layout: Layout, pre
       commitThreshold: motion.commitThreshold ?? (spread ? 0.2 : 0.1),
       boardTime: Math.max(0.1, motion.boardTime ?? 1.35),
       cornerTilt: reduced ? 0 : (motion.cornerTilt ?? 0),
+      drift: motion.drift ?? true,
+      returnFrom: motion.returnFrom ?? 1,
       curl: motion.curl ?? 1,
       maxTilt: motion.maxTilt ?? (spread ? 45 : 35),
       jitter: reduced ? false : (motion.jitter ?? true),
