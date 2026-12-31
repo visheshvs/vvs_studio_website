@@ -36,9 +36,10 @@
 .library li button { display: block; width: 100%; padding: 0; cursor: pointer; }
 .library img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
 .library li button:hover img { opacity: 0.88; }
-.large { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; background: #15171c; color: #f4f4f1; }
+.large { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; background: #15171c; color: #f4f4f1; }
 .large img { width: 100%; height: 100%; min-height: 0; box-sizing: border-box; padding: 16px 16px 6px; object-fit: contain; }
-.large div { display: flex; align-items: center; gap: 4px 18px; padding: 4px 16px 8px; }
+.app .large p { margin: 0; padding: 2px 16px 0; color: #b9bcc4; font-size: 14px; }
+.large div { grid-row: 3;  display: flex; align-items: center; gap: 4px 18px; padding: 4px 16px 8px; }
 .large button { min-height: 36px; padding: 0; cursor: pointer; }
 .large button:first-child { margin-right: auto; }
 .large button:hover { text-decoration: underline; text-underline-offset: 0.25em; }

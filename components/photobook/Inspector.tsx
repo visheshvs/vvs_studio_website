@@ -97,6 +97,14 @@ export default function Inspector({ book, cover, page, selected, change, editEle
           ))}
           {cover && (
             <>
+              <h2>Kind of cover</h2>
+              <label>
+                Cover
+                <select value={book.cover ?? 'hard'} onChange={(e) => change((b) => ({ ...b, cover: e.target.value === 'soft' ? 'soft' : 'hard' }), 'cover')}>
+                  <option value="hard">Hard</option>
+                  <option value="soft">Soft (bends)</option>
+                </select>
+              </label>
               <h2>Inside covers</h2>
               <label>
                 Colour

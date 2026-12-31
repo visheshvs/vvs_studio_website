@@ -13,7 +13,7 @@ import Reader from '@/components/photobook/Reader';
 import { getAllJournalEntries } from '@/lib/journal';
 import { getMusicPost, getMusicPostMetadata } from '@/lib/music';
 import { bookFonts } from '@/lib/photobook/fonts';
-import { getRoomBooks, getRoomContent, toAlbum } from '@/lib/roomContent';
+import { galleryAlbum, getRoomBooks, getRoomContent, toAlbum } from '@/lib/roomContent';
 
 // Everything the room can open is rendered here, on the server, from the same components as the
 // site's own pages, and handed to the room ready made. The room puts a page in the document only
@@ -37,7 +37,7 @@ export default async function Room3D() {
   return (
     <RoomShell
       {...content} about={<AboutContent />} projects={<ProjectsContent />} movingImages={<MovingImagesContent />}
-      albums={books.map(toAlbum)} overlays={overlays} bookPages={bookPages} entryPages={entryPages}
+      albums={[...galleryAlbum(content.gallery), ...books.map(toAlbum)]} overlays={overlays} bookPages={bookPages} entryPages={entryPages}
     />
   );
 }

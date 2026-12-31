@@ -1,8 +1,10 @@
 'use client';
 // Now Playing, as a catalogue: the sleeve of the record that is on, which can be turned round by
 // hand, its name and the player, and under them every record, numbered. The 3D is CSS only, so it
-// also runs in the computer's window and over the room.
-import { useRef, useState } from 'react';
+// also runs in the computer's window and over the room. The sleeve leans to the pointer with a light
+// moving over it, and a flick turns it on, after the idea of Discography by Dmytro Barylo
+// (github.com/dmtrbrl/discography), with none of its code.
+import { useRef, useState, type PointerEvent } from 'react';
 import { FIRST_RECORD, linkWords, type Playable } from '@/lib/musicTracks';
 import { pause, play, seek, useNowPlaying } from '@/lib/nowPlaying';
 import styles from './now-playing.module.css';
@@ -25,21 +27,45 @@ function Time() {
 
 const REST = -24; // degrees: how the sleeve stands when nobody holds it
 function Sleeve({ record, number, out }: { record: Partial<Playable> & { title: string }; number: string; out: boolean }) {
-  const [turn, setTurn] = useState(REST), [held, setHeld] = useState(false), grip = useRef({ x: 0, turn: 0, moved: false });
+  const [turn, setTurn] = useState(REST), [held, setHeld] = useState(false), grip = useRef({ x: 0, y: 0, turn: 0, moved: false, last: 0, when: 0, speed: 0 }), sleeve = useRef<HTMLDivElement>(null);
   const { title, artist, album, note, number: place, artSrc: art } = record;
   const over = () => setTurn((t) => (Math.round((t - REST) / 180) + 1) * 180 + REST);
+  // It leans to the pointer, up to these degrees, and the light on the cover follows it.
+  const lean = (e: PointerEvent<HTMLElement>) => {
+    const box = e.currentTarget.getBoundingClientRect(), x = (e.clientX - box.left) / box.width - 0.5, y = (e.clientY - box.top) / box.height - 0.5;
+    const set = (name: string, value: string) => sleeve.current?.style.setProperty(name, value);
+    set('--ry', `${(x * 26).toFixed(1)}deg`); set('--rx', `${(-y * 20).toFixed(1)}deg`); set('--gx', `${((x + 0.5) * 100).toFixed(0)}%`); set('--gy', `${((y + 0.5) * 100).toFixed(0)}%`); set('--glare', '1');
+  };
+  const straighten = () => ['--ry', '--rx', '--glare'].forEach((name) => sleeve.current?.style.removeProperty(name));
+  // Let go, it turns on as fast as it was moved and comes to rest on its front or its back.
+  const letGo = () => {
+    const g = grip.current;
+    setHeld(false);
+    sleeve.current?.style.removeProperty('--tip');
+    if (!g.moved) over(); else setTurn(Math.round((turn + g.speed * 130 - REST) / 180) * 180 + REST);
+  };
   // The disc comes out on one side, so sleeve and disc move over to stay in the middle together.
   const aside = out ? -20 * Math.cos((turn * Math.PI) / 180) : 0;
   return (
     <div className={styles.show}>
       <div className={styles.stage} role="img" aria-label={art ? `Artwork: ${album || title}` : `The sleeve of ${title}`}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); grip.current = { x: e.clientX, turn, moved: false }; setHeld(true); }}
-        onPointerMove={(e) => { if (!held) return; const by = e.clientX - grip.current.x; if (Math.abs(by) > 4) grip.current.moved = true; if (grip.current.moved) setTurn(grip.current.turn + by * 0.6); }}
-        onPointerUp={() => { setHeld(false); if (!grip.current.moved) over(); }} onPointerCancel={() => setHeld(false)}>
-        <div className={styles.sleeve} data-held={held || undefined} data-out={out || undefined} style={{ transform: `translateX(${aside.toFixed(2)}%) rotateX(4deg) rotateY(${turn.toFixed(1)}deg)` }}>
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); grip.current = { x: e.clientX, y: e.clientY, turn, moved: false, last: e.clientX, when: e.timeStamp, speed: 0 }; straighten(); setHeld(true); }}
+        onPointerMove={(e) => {
+          if (!held) { if (e.pointerType === 'mouse') lean(e); return; }
+          const g = grip.current, by = e.clientX - g.x;
+          if (Math.abs(by) > 4) g.moved = true;
+          if (!g.moved) return;
+          g.speed = g.speed * 0.5 + ((e.clientX - g.last) / Math.max(1, e.timeStamp - g.when)) * 0.3;
+          g.last = e.clientX; g.when = e.timeStamp;
+          sleeve.current?.style.setProperty('--tip', `${Math.max(-24, Math.min(24, (g.y - e.clientY) * 0.15)).toFixed(1)}deg`);
+          setTurn(g.turn + by * 0.6);
+        }}
+        onPointerUp={letGo} onPointerCancel={() => { grip.current.moved = true; letGo(); }} onPointerLeave={straighten}>
+        <div ref={sleeve} className={styles.sleeve} data-held={held || undefined} data-out={out || undefined} style={{ transform: `translateX(${aside.toFixed(2)}%) rotateX(calc(4deg + var(--rx, 0deg) + var(--tip, 0deg))) rotateY(calc(${turn.toFixed(1)}deg + var(--ry, 0deg)))` }}>
           <span className={styles.front}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {art ? <img src={art} alt="" draggable={false} /> : <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" /><circle cx="50" cy="50" r="29" /><circle cx="50" cy="50" r="13" /><circle cx="50" cy="50" r="1.2" /></svg>}
+            <i className={styles.glare} />
           </span>
           <span className={styles.edge} /><span className={styles.edge} data-right />
           <span className={styles.back}>

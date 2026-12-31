@@ -18,7 +18,19 @@
 .bar button:disabled { opacity: 0.35; cursor: default; background: none; }
 @media (max-width: 640px) { header.bar { grid-template-columns: 1fr auto; } header.bar > span:not(.tools) { display: none; } .bar :is(a, button) { padding: 0 0.75rem; } }
 .tools { display: flex; gap: 0.5rem; }
-.stage { flex: 1; min-height: 0; margin: 0.5rem 1.5rem; container-type: size; display: flex; align-items: center; justify-content: center; touch-action: pan-y; user-select: none; }
+/* PROTOTYPE: the paper pages lie over the present ones and take their place when they are ready. */
+.desk { flex: 1; min-height: 0; position: relative; display: grid; }
+.over { position: absolute; inset: 0; padding: 0.5rem 1.5rem; box-sizing: border-box; opacity: 0; transition: opacity 0.18s; }
+.over canvas { transition: none !important; } /* it fades in with this box */
+.over[data-on] { opacity: 1; z-index: 1; }
+.paper { width: 100%; height: 100%; }
+/* One page at a time, LeafThrough keeps room at the sides for the pages rolled up behind. */
+.paper[data-single] { width: 150%; margin-left: -25%; }
+/* It stays until the paper pages lie over it, or the book would blink. */
+.stage[data-off] { visibility: hidden; transition: visibility 0s 0.2s; }
+/* The closed book lies a little nearer to the eye there; this one takes its size until it is ready. */
+.stage[data-waits] .spread { scale: 1.018; }
+.stage { min-height: 0; margin: 0.5rem 1.5rem; container-type: size; display: flex; align-items: center; justify-content: center; touch-action: pan-y; user-select: none; }
 .single { position: relative; perspective: 1800px; line-height: 1.3; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); color: #1c1917; line-height: 1.3; }
 .spread { position: relative; perspective: 2500px; color: #1c1917; line-height: 1.3; transition: transform 1.1s ease-in-out; }
 .under { position: absolute; top: 0; bottom: 0; border-radius: 6px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), 0 3px 8px rgba(0, 0, 0, 0.5); }
@@ -27,8 +39,10 @@
 .hard, .board { position: absolute; inset: 0; overflow: hidden; }
 .hard::after, .board::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 2px rgba(0, 0, 0, 0.28); }
 .board::after { box-shadow: inset 0 0 0 100vmax rgba(0, 0, 0, 0.14), inset 0 -2px 2px rgba(0, 0, 0, 0.3); z-index: 0; }
-.hardLeft { border-radius: 6px 0 0 6px; }
-.hardRight { border-radius: 0 6px 6px 0; }
+.hardLeft { border-radius: 2px 0 0 2px; }
+.hardRight { border-radius: 0 2px 2px 0; }
+/* A soft cover has no groove. */
+.hard[data-soft] .hinge { display: none; }
 .sheet { position: absolute; z-index: 1; overflow: hidden; box-shadow: 0 0 2px rgba(0, 0, 0, 0.45); }
 /* The groove where a cover bends away from its spine. */
 .hinge { position: absolute; top: 0; bottom: 0; width: 7%; pointer-events: none; }

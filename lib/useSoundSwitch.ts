@@ -11,6 +11,8 @@ const listeners = new Set<() => void>();
 const subscribe = (tell: () => void) => { listeners.add(tell); return () => { listeners.delete(tell); }; };
 const read = () => { if (unkept !== null) return unkept; try { return soundChoice(localStorage.getItem(SOUND_KEY)); } catch { return true; } };
 
+export const soundIsOn = read; // for sounds made outside a component
+
 export function useSoundSwitch(here = true): [boolean, () => void] {
   const sound = useSyncExternalStore(subscribe, read, () => true);
   useEffect(() => { if (!here) return; mute(!sound); return () => mute(false); }, [sound, here]);

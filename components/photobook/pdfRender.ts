@@ -74,7 +74,7 @@ async function drawText(context: CanvasRenderingContext2D, e: TextElement, box: 
 
 type Job = { book: Photobook; originals: string; host: HTMLElement };
 
-async function drawElements(context: CanvasRenderingContext2D, job: Job, elements: Element[], page: Rect) {
+export async function drawElements(context: CanvasRenderingContext2D, job: Job, elements: Element[], page: Rect) {
   for (const e of elements) {
     const box = { x: e.x * page.w, y: e.y * page.h, w: e.w * page.w, h: e.h * page.h };
     if (e.type === 'text') await drawText(context, e, box, page.h, fontFamily(e.font, job.host));

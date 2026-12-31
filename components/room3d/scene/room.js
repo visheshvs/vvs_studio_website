@@ -24,7 +24,7 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 // things on the record console stand, where the desktop's icons are, where the photobooks stand.
 import { consoleTop, DECK as DECK_SIZE } from '../../../lib/roomLayout.ts';
 import { dockPlaces, iconBox, ICON_LABEL } from '../../../lib/roomDesktop.ts';
-import { shelfSlots } from '../../../lib/roomBooks.ts';
+import { ROW, rowPlaces, rowSize, rowTakes, rowThick } from '../../../lib/roomBooks.ts';
 import { LEAVES } from '../../../lib/leafLight.ts';
 import { LOGO } from '../../../lib/logo.ts';
 import { coverCrop } from '../../../lib/roomPictures.ts';
@@ -4292,6 +4292,25 @@ function buildReflex(kit, M, ao, x, y, z, yaw) {
   ao.flat(x, y, z + 0.02, 0.14, 0.1, { turn: yaw, r: 0.012, soft: 0.024, o: 0.55 });
 }
 
+// Binoculars, stood on their large lenses: two barrels, the prism housings with a hinge and a
+// focusing wheel between them, and the eyepieces on top.
+function buildBinoculars(kit, M, ao, x, y, z, yaw) {
+  const P = (...a) => inside(at(x, y, z, 0, yaw, 0), ...a);
+  for (const s of [-1, 1]) {
+    kit.add(lathe([[0, 0], [0.027, 0], [0.0285, 0.003], [0.0285, 0.014], [0.0265, 0.017], [0.0255, 0.03], [0.02, 0.058], [0.0195, 0.072], [0, 0.072]], 40), M.blackPlastic, P(s * 0.041, 0, 0));
+    kit.add(new THREE.CylinderGeometry(0.0289, 0.0289, 0.0022, 40), M.brass, P(s * 0.041, 0.0085, 0));
+    kit.add(slab(0.054, 0.04, 0.046, 0.017, 0.004), M.strap, P(s * 0.036, 0.09, 0));
+    kit.add(slab(0.055, 0.041, 0.004, 0.0172, 0.0012), M.blackMetal, P(s * 0.036, 0.1145, 0));
+    kit.add(new THREE.CylinderGeometry(0.0125, 0.0145, 0.018, 32), M.blackMetal, P(s * 0.031, 0.125, 0));
+    kit.add(new THREE.CylinderGeometry(0.0129, 0.0129, 0.0018, 32), M.brass, P(s * 0.031, 0.1345, 0));
+    kit.add(lathe([[0, 0], [0.0155, 0], [0.0165, 0.003], [0.0165, 0.014], [0.0145, 0.016], [0.0115, 0.013], [0, 0.012]], 32), M.blackPlastic, P(s * 0.031, 0.1352, 0));
+  }
+  kit.add(new THREE.CylinderGeometry(0.0062, 0.0062, 0.075, 24), M.blackMetal, P(0, 0.093, 0.008));
+  kit.add(knurled(0.0105, 0.014, 32), M.blackMetal, P(0, 0.126, 0.008));
+  kit.add(rbox(0.05, 0.005, 0.014, 0.002, 2), M.blackMetal, P(0, 0.066, 0.004));
+  ao.flat(x, y, z, 0.135, 0.055, { turn: yaw, r: 0.026, soft: 0.02, o: 0.55 });
+}
+
 // A Super 8 film camera: a narrow body, a lens out in front, an eyepiece behind and a grip
 // underneath. Its lens points along local +z.
 function buildSuper8(kit, M, ao, x, y, z, yaw) {
@@ -4487,22 +4506,15 @@ function paintBookCover(ctx, W, H, book, fonts, images) {
   ctx.fillRect(0, 0, W * 0.05, H);
 }
 
-// The photobooks: the real ones, from the site's content, standing face out on the second
-// shelf and leaning back on the wall. Each is its own small group, because it moves: the book
-// under the mouse slides forward and stands a little straighter, and stepping in at the shelf
-// brings them all out one after another. Returns where they are and what moves them.
+// The photobooks: the real ones, from the site's content, in a row on the second shelf, spines out,
+// with one drawn out to face the room (see ROW). Each is its own small group, because it moves.
+// Returns where they are and what moves them.
 function buildPhotobooks(parent, M, words, { x, y, width, long = 1024, still = false, changed = null, failed = null }) {
-  const LEAN = 0.2, STRAIGHTER = 0.105, T = 0.014; // lean back (radians), 6 degrees straighter, thickness
-  const list = words.books || [];
-  const COVER_LIGHT = 0.22;
-  const OUT = list.length <= 3 ? 0.1 : 0.04; // how far they come forward: a few on their own have room for more
-  const slots = shelfSlots(list, width);
-  const deepest = slots.reduce((most, slot) => Math.max(most, slot.back), 0);
-  const front = 0.085 + deepest; // the front book's foot; the back one still leans clear of the wall
+  const list = (words.books || []).slice(0, ROW.most);
+  const T = rowThick(list.length, width);
   const blockMaterial = M.make('photobook-block', { vertexColors: true, roughness: 0.82 });
   const tint = new THREE.Color();
-  const part = (w, h, d, px, py, pz, hex) => {
-    const g = new THREE.BoxGeometry(w, h, d).translate(px, py, pz);
+  const coloured = (g, hex) => {
     tint.set(hex);
     const colours = new Float32Array(g.attributes.position.count * 3);
     for (let i = 0; i < colours.length; i += 3) { colours[i] = tint.r; colours[i + 1] = tint.g; colours[i + 2] = tint.b; }
@@ -4510,20 +4522,16 @@ function buildPhotobooks(parent, M, words, { x, y, width, long = 1024, still = f
     return g;
   };
   let loader = null, gone = false;
-  const books = slots.map((slot) => {
-    const book = list[slot.index], w = slot.w, h = slot.h, cover = book.cover || {};
+  const books = list.map((book) => {
+    const { w, h } = rowSize(book), cover = book.cover || {};
     const group = new THREE.Group();
     group.name = 'photobook:' + book.slug;
-    const z0 = front - slot.back;
-    group.position.set(x + slot.x, y, z0);
-    group.rotation.x = -LEAN;
-    // Two boards, the pages between them (seen at the top and the open edge) and the spine.
-    const board = cover.background || '#f4f1ea';
+    group.position.set(x, y, 0);
+    // The case, bent round the pages (seen at the top and the open edge).
+    const board = cover.background || '#f4f1ea', bend = bookBend(w, T, !book.soft);
     const pieces = [
-      part(w, h, 0.0022, 0, h / 2, -T + 0.0011, board),
-      part(w - 0.007, h - 0.008, T - 0.0044, 0.0015, h / 2, -T / 2, '#efe6d0'),
-      part(w, h, 0.0022, 0, h / 2, -0.0011, board),
-      part(0.0022, h, T, -w / 2 + 0.0011, h / 2, -T / 2, (book.spine && book.spine.background) || board),
+      coloured(bend.case(h), board),
+      coloured(new THREE.BoxGeometry(w - 0.013, h - 0.008, T - 0.0044).toNonIndexed().translate(0.003, h / 2, -T / 2), '#efe6d0'),
     ];
     const block = new THREE.Mesh(mergeGeometries(pieces, false), blockMaterial);
     for (const g of pieces) g.dispose();
@@ -4532,12 +4540,12 @@ function buildPhotobooks(parent, M, words, { x, y, width, long = 1024, still = f
     // The cover: its own picture, 16:9 or whatever the book's shape is.
     const W = w >= h ? long : Math.round(long * w / h), H = w >= h ? Math.round(long * h / w) : long;
     const canvas = makeCanvas(W, H), ctx = canvas.getContext('2d'), images = new Map();
-    paintBookCover(ctx, W, H, book, words.fonts || {}, images);
+    paintBookCover(ctx, W, H, book, words.fonts || {}, images); bend.shade(ctx, W, H);
     const texture = toTexture(canvas, { anisotropy: 8 });
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.0006, h - 0.0006).translate(0, h / 2, 0.0004), M.make('photobook-cover', { map: texture, roughness: 0.78, emissive: '#ffffff', emissiveMap: texture, emissiveIntensity: 0 }));
+    const face = new THREE.Mesh(bend.front(h), M.make('photobook-cover', { map: texture, roughness: 0.78, emissive: '#ffffff', emissiveMap: texture, emissiveIntensity: 0 }));
     face.name = 'photobook-cover';
     face.receiveShadow = true;
-    group.add(block, face);
+    group.add(block, face, paintSpine(book, h, T, bend, M, words.fonts || {}));
     parent.add(group);
     // Photos on the cover arrive later; one that cannot be loaded is left out and reported.
     for (const photo of cover.photos || []) {
@@ -4545,62 +4553,143 @@ function buildPhotobooks(parent, M, words, { x, y, width, long = 1024, still = f
       loader.load(photo.src, (image) => {
         if (gone) return;
         images.set(photo.src, image);
-        paintBookCover(ctx, W, H, book, words.fonts || {}, images);
+        paintBookCover(ctx, W, H, book, words.fonts || {}, images); bend.shade(ctx, W, H);
         texture.needsUpdate = true;
         if (changed) changed();
       }, undefined, () => { if (failed && !gone) failed('photobook ' + book.slug, photo.src); });
     }
-    group.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(group);
-    box.max.z += OUT; // where it comes to when it is out
-    return { slug: book.slug, title: book.title, group, z0, box, centre: new THREE.Vector3(x + slot.seen, y + h * 0.5, z0 - Math.sin(LEAN) * h * 0.5 + 0.002), at: 0, speed: 0, goal: 0, wait: 0, w, h, pull: 1 + (slot.back + 0.035) / OUT };
+    return { slug: book.slug, title: book.title, group, box: new THREE.Box3(), centre: new THREE.Vector3(), w, h };
   });
+  return bookRow(books, { x, y, width, thick: T, still, stop: () => { gone = true; } });
+}
 
-  // Out from under the shelf above, a cover catches a little more light.
-  const pose = (b) => {
-    const e = b.at;
-    b.group.children[1].material.emissiveIntensity = COVER_LIGHT * Math.min(1, Math.max(0, e));
-    b.group.position.z = b.z0 + OUT * e;
-    b.group.rotation.x = -(LEAN - STRAIGHTER * Math.min(e, 1));
+// The shape of a bound book, seen from above: a rounded back, and in a hard cover the groove beside it
+// where the board hinges. The front lies at z = 0, the back at -T, the spine at the left.
+function bookBend(w, T, hard) {
+  const ROUND = hard ? 0.17 * T : 0.05 * T, SHOULDER = 0.0035, GROOVE = 0.0135, WIDE = 0.0036, DEEP = hard ? 0.0021 : 0, BOARD = 0.0022;
+  const left = -w / 2 + ROUND, long = w / 2 - left;
+  // How far the cover lies back at a distance from its left edge.
+  const dip = (s) => DEEP * Math.exp(-(((s - GROOVE) / WIDE) ** 2)) + 0.0022 * Math.max(0, 1 - s / SHOULDER) ** 2;
+  const across = [];
+  for (let s = 0; s < 0.028; s += 0.001) across.push(s);
+  across.push(0.028, long);
+  const back = (v) => -w / 2 + ROUND * v * v; // v from -1 to 1 across the spine
+  // A sheet through points given as [x, z], h tall, its picture running along them.
+  const sheet = (points, along, h) => {
+    const g = new THREE.PlaneGeometry(1, h, points.length - 1, 1), p = g.attributes.position, uv = g.attributes.uv, n = points.length;
+    for (let i = 0; i < p.count; i++) { const k = i % n; p.setXYZ(i, points[k][0], p.getY(i) + h / 2, points[k][1]); uv.setX(i, along[k]); }
+    g.computeVertexNormals();
+    return g;
   };
-  let out = false, hover = null, jumped = false;
-  const aim = (b, i, stagger, instant) => {
-    // With the whole row out, the one under the mouse is pulled clear of its neighbours, so its cover shows.
-    const goal = out ? (hover === b.slug ? b.pull : 1) : hover === b.slug ? 1 : 0;
-    if (goal !== b.goal) { b.goal = goal; b.wait = stagger ? i * 0.09 : 0; }
-    if ((still || instant) && b.at !== b.goal) { b.at = b.goal; b.speed = 0; b.wait = 0; pose(b); jumped = true; }
-  };
-  // The row as a whole: its ends, for the glow behind and under it.
-  const row = books.reduce((all, b) => all.union(b.box), new THREE.Box3());
   return {
-    books, row, front, lean: LEAN,
-    setOut(on, instant = false) { out = !!on; books.forEach((b, i) => aim(b, i, true, instant)); },
-    setHover(slug, instant = false) { hover = slug || null; books.forEach((b, i) => aim(b, i, false, instant)); },
-    // Moves time on. Returns 'moving' while a book is on its way, 'settled' on the step it
-    // comes to rest (its shadow has to be drawn again), and '' otherwise.
+    front: (h) => sheet(across.map((s) => [left + s, 0.0004 - dip(s)]), across.map((s) => (s + ROUND) / w), h),
+    spine(h) {
+      const v = Array.from({ length: 17 }, (_, i) => i / 8 - 1), half = T / 2 - 0.002;
+      return sheet(v.map((k) => [back(k) - 0.0004, -T / 2 + k * half]), v.map((k) => (k + 1) / 2), h);
+    },
+    // The boards and the back in one piece, as thick as board.
+    case(h) {
+      const outer = [], inner = [], half = T / 2 - 0.0022;
+      for (const s of [...across].reverse()) outer.push([left + s, dip(s)]);
+      for (let k = -1; k <= 1.001; k += 0.125) outer.push([back(k), T / 2 + k * half]);
+      for (const s of across) outer.push([left + s, T - dip(s)]);
+      inner.push([w / 2, T - BOARD], [left + 0.02, T - BOARD], [left + 0.004, T - BOARD - DEEP], [left + 0.004, BOARD + DEEP], [left + 0.02, BOARD], [w / 2, BOARD]);
+      const shape = new THREE.Shape([...outer, ...inner].map(([px, py]) => new THREE.Vector2(px, py)));
+      return crease(new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), 0.5);
+    },
+    // The soft light and shade of the hinge, painted over the cover's own picture.
+    shade(ctx, W, H) {
+      const at = (metres) => (metres + ROUND) / w, g = ctx.createLinearGradient(0, 0, W * at(0.03), 0), k = at(0.03);
+      const stops = hard
+        ? [[0, 'rgba(0,0,0,0.26)'], [at(0.004), 'rgba(255,255,255,0.1)'], [at(0.008), 'rgba(0,0,0,0.03)'], [at(0.0125), 'rgba(0,0,0,0.24)'], [at(0.017), 'rgba(255,255,255,0.12)'], [k, 'rgba(0,0,0,0)']]
+        : [[0, 'rgba(0,0,0,0.18)'], [at(0.007), 'rgba(0,0,0,0)'], [k, 'rgba(0,0,0,0)']];
+      for (const [where, colour] of stops) g.addColorStop(where / k, colour);
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = g; ctx.fillRect(0, 0, W * k, H); ctx.restore();
+    },
+  };
+}
+
+// A photobook's spine, with its title running down it.
+function paintSpine(book, h, thick, bend, M, fonts) {
+  const H = 768, W = Math.round(H * thick / h), canvas = makeCanvas(W, H), ctx = canvas.getContext('2d'), spine = book.spine || {};
+  ctx.fillStyle = spine.background || '#f4f1ea';
+  ctx.fillRect(0, 0, W, H);
+  ctx.translate(W / 2, H / 2); ctx.rotate(Math.PI / 2);
+  ctx.fillStyle = spine.color || '#1c1917';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const font = (book.cover && book.cover.texts && book.cover.texts[0] || {}).font, size = W * 0.62;
+  ctx.font = `${size.toFixed(1)}px ${fonts[font] || BOOK_FONTS[font] || font || BOOK_FONTS.lora}`;
+  ctx.fillText(spine.text || book.title || '', 0, W * 0.04, H * 0.88);
+  // It is round, so it darkens towards both sides.
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const round = ctx.createLinearGradient(0, 0, W, 0);
+  for (const [at, dark] of [[0, 0.34], [0.12, 0.16], [0.32, 0.03], [0.6, 0], [0.86, 0.12], [1, 0.3]]) round.addColorStop(at, `rgba(0,0,0,${dark})`);
+  ctx.fillStyle = round; ctx.fillRect(0, 0, W, H);
+  const face = new THREE.Mesh(bend.spine(h), M.make('photobook-spine', { map: toTexture(canvas, { anisotropy: 8 }), roughness: 0.78 }));
+  face.name = 'photobook-spine';
+  face.receiveShadow = true;
+  return face;
+}
+
+// Moves the photobooks: a row of spines with one drawn out to face the room. A book that is
+// chosen comes out over the shelf's edge, turns, and stands in front while the row closes behind it.
+function bookRow(books, { x, y, width, thick, still, stop }) {
+  const EDGE = 0.305, FRONT = 0.255, TURN = 0.3, SPINE = Math.PI / 2, COVER_LIGHT = 0.22; // where spines and the one in front stand; radians
+  const widths = books.map((b) => b.w), KEYS = ['x', 'z', 'yaw', 'lean', 'e'];
+  let at = 0, out = false, hover = null, moved = true;
+  const goalOf = (b, i, places) => (i === at
+    ? { x: x + places[i], z: FRONT + (out ? 0.025 : 0), yaw: TURN, lean: -0.07, e: out ? 1 : 0.3 }
+    : { x: x + places[i] + thick / 2, z: EDGE - b.w / 2 + (hover === b.slug ? 0.022 : 0), yaw: SPINE, lean: 0, e: 0 });
+  const place = (b) => {
+    const turned = Math.min(1, Math.max(0, (b.now.yaw - TURN) / (SPINE - TURN)));
+    // Half way round, a book needs the most room: it turns in front of the shelf.
+    b.group.position.set(b.now.x, b.group.position.y, b.now.z + 0.5 * b.w * turned * (1 - turned) * 4 * 0.75);
+    b.group.rotation.set(b.now.lean, b.now.yaw, 0, 'YXZ');
+    b.group.children[1].material.emissiveIntensity = COVER_LIGHT * Math.min(1, Math.max(0, b.now.e));
+    b.group.updateMatrixWorld(true);
+    b.box.setFromObject(b.group);
+    b.box.getCenter(b.centre); b.centre.z = b.box.max.z;
+  };
+  const aim = (instant) => {
+    const places = rowPlaces(widths, at, width);
+    books.forEach((b, i) => {
+      b.aim = goalOf(b, i, places);
+      if (!b.now || still || instant) { b.now = { ...b.aim }; b.pace = { x: 0, z: 0, yaw: 0, lean: 0, e: 0 }; place(b); moved = true; }
+    });
+  };
+  aim(true);
+  const x1 = x + width, x0 = books.length ? x1 - rowTakes(widths, width) : x1;
+  return {
+    books, front: EDGE,
+    row: new THREE.Box3(new THREE.Vector3(x0, y, 0.02), new THREE.Vector3(x1, y + 0.255, 0.32)),
+    setOut(on, instant = false) { out = !!on; aim(instant); },
+    setHover(slug, instant = false) { hover = slug || null; aim(instant); },
+    // Which one stands in front; given a book, that one from now on.
+    inFront(slug, instant = false) {
+      const i = books.findIndex((b) => b.slug === slug);
+      if (i >= 0 && i !== at) { at = i; aim(instant); }
+      return books[at]?.slug ?? null;
+    },
     step(dt) {
-      let moving = false, settled = jumped;
-      jumped = false;
+      let moving = false, settled = moved;
+      moved = false;
       for (const b of books) {
-        if (b.at === b.goal && b.speed === 0) continue;
-        if (b.wait > 0) { b.wait -= dt; moving = true; continue; }
+        if (KEYS.every((k) => b.now[k] === b.aim[k])) continue;
         for (let left = dt; left > 1e-6; left -= 1 / 120) {
-          const h = Math.min(left, 1 / 120), w = 15;
-          b.speed += (-w * w * (b.at - b.goal) - 2 * 0.78 * w * b.speed) * h;
-          b.at += b.speed * h;
+          const h = Math.min(left, 1 / 120), w = 11;
+          for (const k of KEYS) { b.pace[k] += (-w * w * (b.now[k] - b.aim[k]) - 2 * 0.92 * w * b.pace[k]) * h; b.now[k] += b.pace[k] * h; }
         }
-        if (Math.abs(b.at - b.goal) < 0.002 && Math.abs(b.speed) < 0.02) { b.at = b.goal; b.speed = 0; settled = true; }
-        else moving = true;
-        pose(b);
+        if (KEYS.every((k) => Math.abs(b.now[k] - b.aim[k]) < 0.0006 && Math.abs(b.pace[k]) < 0.006)) { b.now = { ...b.aim }; for (const k of KEYS) b.pace[k] = 0; settled = true; } else moving = true;
+        place(b);
       }
       return moving ? 'moving' : (settled ? 'settled' : '');
     },
-    dispose() { gone = true; },
+    dispose: stop,
   };
 }
 
 // What stands on the white shelf: cameras on the top two shelves, a big black-and-white
-// print in the tall middle bay, the photobooks facing out on the second shelf, and plain
+// print in the tall middle bay, the photobooks on the second shelf, and plain
 // books, bowls and small things along the bottom.
 // Returns the clock's hands, the pothos and the photobooks, which move.
 function buildShelfContents(kit, kits, M, ao, books, parent, picture, words, options) {
@@ -4619,16 +4708,27 @@ function buildShelfContents(kit, kits, M, ao, books, parent, picture, words, opt
   addBowl(kit, M, ao, pileX, top, zMid + 0.04, 0.05, 0.035, M.stoneware);
   for (let i = 0; i < 4; i++) kit.add(new THREE.SphereGeometry(1, 12, 8), M.concrete, at(end + 0.07 + i * 0.045, b0 + 0.008, zMid + 0.125 - (i % 2) * 0.03, 0, i, 0, 0.02, 0.008, 0.016));
 
-  // Second shelf: the photobooks. Where the row leaves room at its right end, a small bowl.
+  // Second shelf: the photobooks. Their row ends at the shelf's right end.
   const photobooks = buildPhotobooks(parent, M, words, Object.assign({ x: xL, y: b1, width: xR - xL }, options));
-  for (const b of photobooks.books) ao.flat(b.group.position.x, b1, b.z0 - 0.012, b.w, 0.04, { r: 0.004, soft: 0.022, o: 0.42 });
-  const rowEnd = photobooks.books.length ? photobooks.row.max.x : xL;
-  // Ordinary books on either side, spines out, set back so that nothing stands before a photobook.
-  // They are only company: just the photobooks glow and open. A full row leaves no room for them.
   if (photobooks.books.length) {
-    const gap = 0.07, from = photobooks.row.min.x - gap, spines = { hMin: 0.17, hMax: 0.245, tMin: 0.014, tMax: 0.034, dMin: 0.13, dVar: 0.03, front: 0.2 };
-    if (from - xL > 0.08) books.run(frame, xL + 0.004, from, b1, { palette: 'warm', ...spines });
-    if (xR - rowEnd - gap > 0.08) books.run(frame, rowEnd + gap, xR - 0.004, b1, { palette: 'cool', ...spines });
+    const { min, max } = photobooks.row;
+    ao.flat((min.x + max.x) / 2, b1, 0.16, max.x - min.x - 0.06, 0.24, { r: 0.004, soft: 0.03, o: 0.4 });
+    // What the row leaves free at the left holds, from the row outwards, binoculars, a vase and a
+    // camera, as many as there is room for. They are only company: just the photobooks glow and open.
+    const things = [
+      { wide: 0.15, put: (px) => buildBinoculars(kit, M, ao, px, b1, zMid + 0.05, 0.32) },
+      { wide: 0.1, put(px) {
+        kit.add(lathe([[0, 0], [0.036, 0], [0.047, 0.03], [0.044, 0.07], [0.022, 0.115], [0.016, 0.15], [0.022, 0.168], [0.016, 0.166], [0, 0.15]], 36), M.terracotta, at(px, b1, zMid));
+        ao.flat(px, b1, zMid, 0.09, 0.09, { r: 0.045, soft: 0.02, o: 0.5 });
+      } },
+      { wide: 0.17, put: (px) => buildCamera(kit, M, ao, px, b1, zMid + 0.03, 0.2) },
+    ];
+    const free = min.x - xL;
+    let used = 0, fit = 0;
+    while (fit < things.length && used + things[fit].wide + 0.03 * (fit + 2) <= free) used += things[fit++].wide;
+    const gap = Math.min(0.075, (free - used) / (fit + 1));
+    let edge = min.x;
+    for (const { wide, put } of things.slice(0, fit)) { edge -= gap + wide; put(edge + wide / 2); }
   }
   if (!photobooks.books.length) books.pile(frame, xL + 0.2, b1, 2, { palette: 'cool', len: 0.24 });
 
@@ -5987,11 +6087,12 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     notebook: target('notebook', 'notebook', [new THREE.Box3().setFromObject(groups.notebook)], [TABLE.cx - 0.02, TABLE.top + 0.016, TABLE.cz + 0.1], [
       flatPatch(TABLE.cx - 0.02, TABLE.top, TABLE.cz + 0.1, PAGE.w + 0.006, PAGE.h / 2 + 0.005, -0.08, { r: 0.008, out: 0.075, into: 0.02 }),
     ]),
-    photobooks: target('photobooks', 'shelf', photobooks.books.length ? photobooks.books.map((b) => b.box.clone().expandByScalar(0.008)) : [rowBox],
+    photobooks: target('photobooks', 'shelf', [rowBox],
       photobooks.books.length ? photobooks.books[0].centre.toArray() : [rowMid, bay.y0 + 0.12, 0.2], [
-        // on the wall behind the row, and on the board under it
-        { matrix: at(rowMid, bay.y0 + rowTall / 2, 0.0016), hw: rowWide / 2, hh: rowTall / 2, r: 0.01, out: 0.085, into: 0.03 },
-        flatPatch(rowMid, bay.y0, (rowBox.min.z + rowBox.max.z) / 2 - 0.02, rowWide / 2, Math.max(0.02, (rowBox.max.z - rowBox.min.z) / 2 - 0.02), 0, { r: 0.01, out: 0.07, into: 0.02 }),
+        // A pool of light behind the books and on the board they stand on, even in the
+        // middle and dying away slowly, with no edge to it.
+        { matrix: at(rowMid + 0.03, bay.y0 + rowTall / 2 + 0.02, 0.0016), hw: rowWide / 2 - 0.08, hh: rowTall / 2 - 0.07, r: 0.05, out: 0.2, into: 9 },
+        flatPatch(rowMid + 0.02, bay.y0, 0.15, rowWide / 2 - 0.08, 0.03, 0, { r: 0.03, out: 0.15, into: 9 }),
       ]),
     deck: target('deck', 'turntable', [console4.deck.box], console4.deck.centre, console4.deck.patches.map((patch) => Object.assign({ out: 0.07, into: 0.02 }, patch))),
     turntable: target('turntable', 'turntable', [console4.turntable.box], console4.turntable.centre, console4.turntable.patches.map((patch) => Object.assign({ out: 0.07, into: 0.02 }, patch))),
@@ -6023,7 +6124,8 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
   handles.photobooks = {
     corners: [[bay.x0, bay.y1], [bay.x1, bay.y1], [bay.x1, bay.y0], [bay.x0, bay.y0]].map(([bx, by]) => [bx, by, photobooks.front]),
     normal: [0, 0, 1],
-    books: photobooks.books.map((b) => ({ slug: b.slug, title: b.title, box: { min: b.box.min.toArray(), max: b.box.max.toArray() }, centre: b.centre.toArray() })),
+    // the books move along the shelf, so their boxes are read afresh
+    books: photobooks.books.map((b) => ({ slug: b.slug, title: b.title, get box() { return { min: b.box.min.toArray(), max: b.box.max.toArray() }; }, get centre() { return b.centre.toArray(); } })),
   };
 
   // The mouse. A ray from the camera through it finds the nearest thing that answers.
@@ -6109,7 +6211,7 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
     if (best.id === 'photobooks' && photobooks.books.length) {
       bookShapes.ray.copy(ray); bookShapes.near = 0; bookShapes.far = distance + 0.6;
       const hits = bookShapes.intersectObjects(photobooks.books.map((b) => b.group), true);
-      found.book = hits.length ? hits[0].object.parent.name.slice('photobook:'.length) : photobooks.books[which].slug;
+      found.book = hits.length ? hits[0].object.parent.name.slice('photobook:'.length) : undefined;
     }
     if (best.id === 'gallery' && gallery.hung.length) found.frame = gallery.hung[which].id;
     return found;
@@ -6217,12 +6319,18 @@ export function buildCorner({ light = 'day', still = false, quality = 'high', co
       if (still) lights.invalidateShadows();
       if (onChange) onChange();
     },
-    // site: the shelf's step-in. true slides the photobooks forward one after another and
-    // stands them up straighter; false puts them back.
+    // site: the shelf's step-in. true brings the book in front a little nearer, into the light.
     setBooksOut(out, { instant = false } = {}) {
       photobooks.setOut(out, instant);
       if (still) lights.invalidateShadows();
       if (onChange) onChange();
+    },
+    // site: which photobook stands in front; given one, it comes to the front.
+    bookInFront(slug = null, { instant = false } = {}) {
+      const front = photobooks.inFront(slug, instant);
+      if (still) lights.invalidateShadows();
+      if (onChange && slug) onChange();
+      return front;
     },
     // site: the frame that is looked at closely gets its big photo; null puts the small one back.
     showPhoto: gallery.show,

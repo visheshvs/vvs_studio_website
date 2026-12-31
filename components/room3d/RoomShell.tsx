@@ -69,7 +69,7 @@ type Props = RoomContent & {
   about: ReactNode;
   projects: ReactNode;
   movingImages: ReactNode;
-  albums: Album[];                       // the photobooks' photos, for the computer
+  albums: Album[];                       // the photos in the computer's Photos app
   overlays: Record<OpenId, Page>;       // 'music/dj-sets', 'music/all', 'photobooks/none' ...
   bookPages: Record<string, Page>;      // each photobook in its reader, by slug
   entryPages: Record<string, ReactNode>; // the journal entries that live on this site, by slug
@@ -81,10 +81,10 @@ function madeUpBooks(count: number): RoomBook[] {
   const shapes = [[12, 9], [8, 10], [10, 10], [11.69, 8.27], [9, 12], [14, 11], [8, 8]];
   const colours = [['#f4f1ea', '#1c1917'], ['#26335a', '#f4ecd8'], ['#b5573a', '#fdf6e6'], ['#3f5d4a', '#f4ecd8'], ['#1c1917', '#e2b25a'], ['#d8caa9', '#26335a'], ['#7c2f33', '#f4ecd8']];
   const titles = ['Proof of Concept', 'Night Buses', 'Salt Flats', 'Monsoon Diary', 'Ongaku Kissa', 'Blue Hour', 'Slow Trains', 'Field Notes'];
-  return Array.from({ length: Math.min(12, count) }, (_, i) => {
+  return Array.from({ length: Math.min(28, count) }, (_, i) => {
     const [width, height] = shapes[i % shapes.length], [background, color] = colours[i % colours.length], title = titles[i % titles.length];
     return {
-      slug: 'made-up-' + (i + 1), title, width, height,
+      slug: 'made-up-' + (i + 1), title, width, height, soft: i % 5 === 4,
       spine: { text: title, color, background },
       cover: { background, photos: [], texts: [{ x: 0.1, y: 0.38, w: 0.8, h: 0.3, text: title, font: i % 2 ? 'playfair' : 'lora', size: 0.1, color, align: 'center' as const, lineHeight: 1.2 }] },
     };
@@ -98,7 +98,7 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
   const router = useRouter();
   const home = useContext(HomeRoom); // null on the test page
   const [mode, setMode] = useState<Mode>(home ? 'on' : 'deciding'); // the home page has already decided
-  const [room, setRoom] = useState<RoomState>({ stop: 0, lap: 0, open: null, depth: 0, window: null, near: null, onScreen: false, light: 'day', away: false, top: true, hover: null, ready: false });
+  const [room, setRoom] = useState<RoomState>({ stop: 0, lap: 0, open: null, depth: 0, window: null, near: null, onScreen: false, light: 'day', away: false, top: true, hover: null, front: null, ready: false });
   const [askedLight, setAskedLight] = useState<'day' | 'evening' | null>(null);
   const [live, setLive] = useState('');
   const [sound, toggleSound] = useSoundSwitch(); // (leaving the room gives the music its sound back)
@@ -133,7 +133,7 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
 
   // The words drawn inside the room. They come from the site's content, in the room's own shape.
   const [madeUp] = useState(() => (DEV && typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('books')) || 0 : 0));
-  const shownBooks = useMemo(() => (DEV && madeUp > 0 ? madeUpBooks(madeUp) : books), [books, madeUp]);
+  const shownBooks = useMemo(() => (DEV && madeUp > 0 ? [...books, ...madeUpBooks(madeUp)].slice(0, madeUp) : books), [books, madeUp]);
   const words = useMemo(() => ({
     // The notebook's right page: the list of entries, and a boxed line at its foot.
     entries: entries.map(({ date, title, href, external }) => ({ date, title, href, external })),
@@ -340,6 +340,7 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
   const live3d = mode === 'on';
   // The page open over the room, if one is: a page of the site, or a photobook.
   const book = room.open?.startsWith('photobooks/') ? bookPages[room.open.slice('photobooks/'.length)] : undefined;
+  const front = shownBooks.findIndex((b) => b.slug === room.front); // the photobook in front
   const over = live3d ? book ?? (room.open ? overlays[room.open] : undefined) : undefined;
   // Something fills the window: what lies behind it takes no Tab. (Not once the 3D room has given
   // up: then nothing is open any more, whatever it said last.)
@@ -443,7 +444,14 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
         {live3d && shownBooks.map((b) => (
           <button key={b.slug} type="button" data-book={b.slug} className={styles.target} data-seen="true" aria-label={`Open the photobook ${b.title}`} onFocus={() => handle.current?.hoverBook(b.slug)} onBlur={() => handle.current?.hoverBook(null)} onClick={() => onTarget('photobooks', { book: b.slug })} />
         ))}
-        <button id="room-shelf-back" type="button" className={styles.shelfBack} title="Back to the room (Esc)" onClick={back}><HouseIcon /><span>Back to the room</span></button>
+        {shownBooks.length > 1 && front >= 0 ? (
+          <div className={styles.frameBar} data-books>
+            <p aria-live="polite"><b>{shownBooks[front].title}</b> {front + 1} of {shownBooks.length}</p>
+            <button type="button" className={styles.shelfBack} aria-label="The photobook before" title="The photobook before (left arrow)" disabled={front === 0} onClick={() => handle.current?.stepBook(-1)}><ArrowIcon way={-1} /></button>
+            <button id="room-shelf-back" type="button" className={styles.shelfBack} title="Back to the room (Esc)" onClick={back}><HouseIcon /><span>Back to the room</span></button>
+            <button type="button" className={styles.shelfBack} aria-label="The next photobook" title="The next photobook (right arrow)" disabled={front === shownBooks.length - 1} onClick={() => handle.current?.stepBook(1)}><ArrowIcon way={1} /></button>
+          </div>
+        ) : <button id="room-shelf-back" type="button" className={styles.shelfBack} title="Back to the room (Esc)" onClick={back}><HouseIcon /><span>Back to the room</span></button>}
       </section>
 
       {/* One frame on the gallery wall, close up: its label, the arrows and the way back. The page code

@@ -54,6 +54,7 @@ export type RoomState = {
   away: boolean;              // the camera has left the wide view
   top: boolean;               // the camera rests at the wide view
   hover: TargetId | null;     // the thing the mouse is on
+  front: string | null;       // with the photobooks in a row, the one in front
   ready: boolean;             // the first 3D picture has been drawn
 };
 
@@ -100,6 +101,7 @@ export type RoomHandle = {
   open: (id: OpenId, window?: DeskWindow) => void;
   close: (levels?: number) => void;   // one step back, as Esc and the browser's Back do
   stepFrame: (way: 1 | -1) => void;   // to the next frame on the gallery wall, or the one before
+  stepBook: (way: 1 | -1) => void;    // with the photobooks in a row: the next one to the front, or the one before
   noteWindow: (window: DeskWindow | null) => void; // another window is in front on the computer
   hoverBook: (slug: string | null) => void; // the keyboard is on a photobook's button
   setLight: (mode: Light) => void;
@@ -420,6 +422,14 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (now && frameIds.length > 1) open('photos/' + nextId(frameIds, now, way));
   }
 
+  // The shelf: brings a book to the front, by name or the next one along.
+  const atBooks = () => opened === 'shelf';
+  function bringBook(slug: string) { room.bookInFront(slug, { instant: calm() }); wanted = Math.max(wanted, 2); say(); }
+  function stepBook(way: number) {
+    const slugs = room.handles.photobooks.books.map((b) => b.slug), next = slugs[slugs.indexOf(room.bookInFront() ?? '') + way];
+    if (next) bringBook(next);
+  }
+
   function buildClose() {
     const height = canvas.clientHeight || window.innerHeight, shape = tall ? 'tall' : 'wide', { aspect } = camera;
     const cover = (w: number, h: number) => coverHeight(w, h, aspect);
@@ -497,7 +507,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   const said: Partial<RoomState> = {};
   function say() {
     const next: RoomState = {
-      stop: stopNow(), lap: lapOf(pShown + 0.5 / LEGS) + lapsMoved, open: opened, depth: stack.length, window: opened === 'desk' ? deskWindow : null, near: lookNow(), onScreen, light, hover,
+      stop: stopNow(), lap: lapOf(pShown + 0.5 / LEGS) + lapsMoved, open: opened, depth: stack.length, window: opened === 'desk' ? deskWindow : null, near: lookNow(), onScreen, light, hover, front: room.bookInFront(),
       away: legsFrom(pShown, 0) > 0.15, top: legsFrom(pShown, 0) < 0.06 && legsFrom(pGoal, 0) < 0.06 && !opened, ready: pictures > 0,
     };
     let changed = false;
@@ -1045,7 +1055,7 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
       el.style.transform = 'translate(' + a[0].toFixed(1) + 'px,' + a[1].toFixed(1) + 'px)';
       el.style.width = (b[0] - a[0]).toFixed(1) + 'px';
       el.style.height = (b[1] - a[1]).toFixed(1) + 'px';
-      if (asked && !still && (focusBook === slug || focusAsked)) { focusBook = null; focusAsked = false; el.focus({ preventScroll: true }); }
+      if (asked && !still && (focusBook === slug || (focusAsked && slug === room.bookInFront()))) { focusBook = null; focusAsked = false; el.focus({ preventScroll: true }); }
     }
   }
 
@@ -1189,6 +1199,15 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     const target = event.target instanceof Element ? event.target : null;
     if (target && target.closest('input, textarea, select, [contenteditable="true"]')) return;
     const key = event.key.toLowerCase();
+    if (atBooks()) {
+      const way = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : event.key === 'Home' ? -99 : event.key === 'End' ? 99 : 0, books = room.handles.photobooks.books;
+      if (way) {
+        event.preventDefault();
+        if (Math.abs(way) === 1) stepBook(way); else bringBook(books[way < 0 ? 0 : books.length - 1].slug);
+        if (document.activeElement instanceof HTMLElement && document.activeElement.dataset.book) shelf.querySelector<HTMLElement>('[data-book="' + room.bookInFront() + '"]')?.focus({ preventScroll: true });
+        return;
+      }
+    }
     // On the gallery wall the arrows walk from frame to frame.
     if (frameOf(opened)) {
       const way = ['ArrowRight', 'ArrowDown', 'PageDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(event.key) ? -1 : 0;
@@ -1256,13 +1275,13 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
   let closePush = 0; // with something open: how far the wheel has been pushed to close it
   window.addEventListener('wheel', (event) => {
     if (event.ctrlKey || event.metaKey || still) return;
-    if (frameOf(opened) && Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+    if ((frameOf(opened) || atBooks()) && Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
       event.preventDefault();
       const now = performance.now();
       if (now - sideAt > 140) { side = 0; sideHeld = false; }
       sideAt = now;
       side += event.deltaX;
-      if (!sideHeld && Math.abs(side) > 40) { sideHeld = true; stepFrame(Math.sign(side)); }
+      if (!sideHeld && Math.abs(side) > 40) { sideHeld = true; if (atBooks()) stepBook(Math.sign(side)); else stepFrame(Math.sign(side)); }
       return;
     }
     if (!event.deltaY) return;
@@ -1311,8 +1330,8 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (!pushCloses() || event.touches.length !== 1 || touchY === null || scrollsItself(pageOf(event))) return;
     const down = Math.abs(event.touches[0].clientY - touchY), across = event.touches[0].clientX - touchX;
     // On the gallery wall a swipe sideways goes to the next frame, and only a clear drag up or down closes.
-    if (frameOf(opened)) {
-      if (Math.abs(across) > 36 && Math.abs(across) > down * 1.3) { touchY = null; stepFrame(across < 0 ? 1 : -1); }
+    if (frameOf(opened) || atBooks()) {
+      if (Math.abs(across) > 36 && Math.abs(across) > down * 1.3) { touchY = null; if (atBooks()) stepBook(across < 0 ? 1 : -1); else stepFrame(across < 0 ? 1 : -1); }
       else if (down > 70 && down > Math.abs(across) * 2) { touchY = null; closeLevels(); }
       return;
     }
@@ -1350,7 +1369,9 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     if (opened === 'shelf' && zoom === 1) {
       // Close to the shelf: a click on a book opens it.
       const hit = room.pick(toNdc(event), camera);
-      if (hit?.target === 'photobooks' && hit.book) options.onTarget('photobooks', { book: hit.book });
+      if (hit?.target !== 'photobooks' || !hit.book) return;
+      // In a row, a click brings a book to the front, and the one in front opens.
+      if (atBooks() && hit.book !== room.bookInFront()) bringBook(hit.book); else options.onTarget('photobooks', { book: hit.book });
       return;
     }
     if (frameOf(opened) && zoom === 1 && !walk) {
@@ -1763,8 +1784,9 @@ function begin(options: RoomOptions, made: Made): RoomHandle {
     open: (id, window) => { woke(); open(id, window ?? null); },
     close: (levels) => closeLevels(levels),
     stepFrame: (way) => { woke(); stepFrame(way); },
+    stepBook: (way) => { woke(); stepBook(way); },
     noteWindow: (window) => { if (deskWindow !== window) { deskWindow = window; say(); } },
-    hoverBook: (slug) => { if (opened === 'shelf' && !mouse.over) { room.setHover(slug ? 'photobooks' : null, slug, { instant: calm() }); woke(); } },
+    hoverBook: (slug) => { if (atBooks()) { if (slug && !byMouse) { woke(); bringBook(slug); } } },
     setLight,
     setRecord: (art) => { room.setRecord(art); wanted = Math.max(wanted, 2); },
     setPlaying: (on) => { room.setPlaying(on); woke(); },

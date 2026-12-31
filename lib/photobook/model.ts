@@ -56,6 +56,7 @@ export type Photobook = {
   back: Page;
   spine: Spine;
   insideColor?: string; // endpapers; the front cover's colour until chosen
+  cover?: 'hard' | 'soft'; // stiff boards or a cover that bends like the pages; hard until chosen
   pages: Page[];
   photos: Photo[];
   checkPages: string[]; // page ids to look over after a shape change

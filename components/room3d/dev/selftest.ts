@@ -231,7 +231,7 @@ export async function run(api: DevApi) {
   await dockApp('photobooks');
   const shots = win('photobooks')?.querySelectorAll('li img').length ?? 0;
   win('photobooks')?.querySelector<HTMLElement>('li button[aria-label]')?.click(); await wait(200);
-  say(shots > 0 ? !!win('photobooks')?.querySelector('img[alt^="Photo 1 of"]') : !!win('photobooks'), 'Photobooks opens as a photo library: ' + shots + ' photos, and one opens large');
+  say(shots > 0 ? !!win('photobooks')?.querySelector('img[alt^="Photo 1 of"]') : !!win('photobooks'), 'Photos opens as a photo library: ' + shots + ' photos, and one opens large');
   await dockApp('moving-images');
   say((win('moving-images')?.querySelectorAll('iframe').length ?? 0) > 2, 'Moving Images opens as a browser window with the films');
   desk.querySelector<HTMLElement>('[data-icon="music"]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(350);
@@ -247,7 +247,7 @@ export async function run(api: DevApi) {
   const listed = [...desk.querySelectorAll('[role="menu"] button')].map((b) => b.firstChild?.textContent);
   [...desk.querySelectorAll<HTMLElement>('[role="menu"] button')].find((b) => b.textContent === 'Close all')!.click(); await wait(300);
   desk.querySelector<HTMLElement>('[data-icon="about"]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(300);
-  say(['About', 'Projects', 'Journal', 'Photobooks', 'Music', 'Now Playing', 'Moving Images'].every((n) => listed.includes(n)) && !win('music') && api.state().window === 'about', 'the Window menu lists them all, and Close all closes them');
+  say(['About', 'Projects', 'Journal', 'Photos', 'Music', 'Now Playing', 'Moving Images'].every((n) => listed.includes(n)) && !win('music') && api.state().window === 'about', 'the Window menu lists them all, and Close all closes them');
   say(/\d/.test(find('#desk-clock').textContent || ''), 'the clock says ' + find('#desk-clock').textContent);
   desk.querySelector<HTMLElement>('[aria-haspopup]')!.click(); await wait(100);
   const menu = desk.querySelector('[role="menu"]');
@@ -302,11 +302,16 @@ export async function run(api: DevApi) {
   say(rows.length > 0 && rows.filter((a) => a.target === '_blank').every((a) => /^https:/.test(a.href)) && !!journal.querySelector('a[href="https://visheshvsingh.substack.com"][target="_blank"]'), 'the list has ' + rows.length + ' entries, the outside ones open a new tab, and there is a button to Substack');
   const slug = here.dataset.entry!;
   here.click(); await wait(200);
-  const turning = !!journal.querySelector('[data-forward="true"]');
-  await until(() => !!journal.querySelector('[data-live] [data-heading]'), 2000);
+  const turning = !!journal.querySelector('[data-forward="true"], [data-next]'); // the flat leaf, or the paper's page being reached
+  await until(() => !!journal.querySelector('[data-live] [data-heading]') && !journal.querySelector('[data-next]'), 3000);
   say(api.state().open === 'journal/' + slug && (turning || innerWidth < innerHeight) && location.hash === '#journal/' + slug && depth() === 2 && !!journal.querySelector('[data-live] [data-heading]')?.contains(document.activeElement), 'an entry of this site: the page turns, the entry is on it, the keyboard is on its heading, ' + location.hash);
   history.back(); await until(() => api.state().open === 'journal' && !!journal.querySelector('[data-live] [data-entry]'), 2500);
   say(api.state().open === 'journal' && api.state().zoom === 1 && (document.activeElement as HTMLElement).dataset.entry === slug, 'Back: the page turns back to the list, the keyboard is on the entry it came from');
+  journal.querySelector<HTMLElement>(`[data-live] [data-entry="${slug}"]`)!.click(); await until(() => !!journal.querySelector('[data-live] [data-heading]') && !journal.querySelector('[data-next]'), 3000);
+  const flow = journal.querySelector<HTMLElement>('[data-live] [data-flow]')!, box = flow.closest('[data-live]')!.getBoundingClientRect();
+  const tapPage = (share: number) => flow.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: box.left + box.width * share, clientY: box.top + box.height * 0.6, detail: 1 }));
+  tapPage(0.2); await until(() => api.state().open === 'journal' && !!journal.querySelector('[data-live] [data-entry]') && !journal.querySelector('[data-next]'), 3000);
+  say(api.state().open === 'journal' && !!journal.querySelector('[data-live] [data-entry]'), 'a click on the left page of an entry turns back to the list');
   wheel(50); await wait(200);
   const stayed = api.state().open === 'journal';
   await flick(110); await until(() => api.state().zoom === 0); await wait(500);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toRoomBook, shelfSlots, bookWidth, BOOK_HEIGHT, MOST, STEP_BACK } from './roomBooks.ts';
+import { toRoomBook, ROW, rowPlaces, rowSize, rowTakes, rowThick } from './roomBooks.ts';
 import { newBook, newPhoto } from './photobook/model.ts';
 
 const SHELF = 1.09; // the white shelf's clear width in scene/room.js
@@ -39,57 +39,28 @@ test('a font family can be named for a book font', () => {
   assert.equal(room.cover.texts[0].font, 'Lora, serif');
 });
 
-test('a book is drawn 25.5 cm tall and as wide as its shape, within limits', () => {
-  assert.equal(BOOK_HEIGHT, 0.255);
-  assert.ok(Math.abs(bookWidth({ width: 12, height: 9 }) - 0.34) < 1e-12);
-  assert.ok(Math.abs(bookWidth({ width: 8, height: 8 }) - 0.255) < 1e-12);
-  assert.ok(Math.abs(bookWidth({ width: 9, height: 12 }) - 0.19125) < 1e-12);
-  assert.equal(bookWidth({ width: 30, height: 5 }), 0.38);
-  assert.equal(bookWidth({ width: 2, height: 12 }), 0.16);
-});
-
-test('no books, no places', () => {
-  assert.deepEqual(shelfSlots([], SHELF), []);
-});
-
-test('up to three books stand side by side, centred, without touching', () => {
-  for (const n of [1, 2, 3]) {
-    const slots = shelfSlots(made(n), SHELF);
-    assert.equal(slots.length, n);
-    for (const slot of slots) {
-      assert.equal(slot.back, 0);
-      assert.equal(slot.h, BOOK_HEIGHT);
-      assert.ok(slot.x - slot.w / 2 >= -1e-9 && slot.x + slot.w / 2 <= SHELF + 1e-9);
+test('the row fits the shelf, whichever book is in front, and no two overlap', () => {
+  for (const n of [1, 2, 12, ROW.most]) {
+    const widths = made(n).map((book) => rowSize(book).w), thick = rowThick(n, SHELF);
+    for (const at of new Set([0, Math.floor(n / 2), n - 1])) {
+      const x = rowPlaces(widths, at, SHELF), half = (i: number) => (i === at ? widths[i] : thick) / 2;
+      assert.equal(x.length, n);
+      assert.ok(x[0] - half(0) >= SHELF - rowTakes(widths, SHELF) - 1e-9 && x[0] - half(0) >= 0 && x[n - 1] + half(n - 1) <= SHELF);
+      for (let i = 1; i < n; i++) assert.ok(x[i] - half(i) >= x[i - 1] + half(i - 1));
     }
-    for (let i = 1; i < n; i++) assert.ok(slots[i].x - slots[i].w / 2 > slots[i - 1].x + slots[i - 1].w / 2);
-    const left = slots[0].x - slots[0].w / 2, right = SHELF - (slots[n - 1].x + slots[n - 1].w / 2);
-    assert.ok(Math.abs(left - right) < 1e-9, 'centred');
   }
 });
 
-test('four to seven overlap: the first in front, each next one along and back', () => {
-  for (const n of [4, 5, 6, 7]) {
-    const slots = shelfSlots(made(n), SHELF);
-    assert.equal(slots.length, n);
-    for (let i = 1; i < n; i++) {
-      const strip = slots[i].x + slots[i].w / 2 - (slots[i - 1].x + slots[i - 1].w / 2);
-      assert.ok(strip > 0.08, 'each shows a strip of itself');
-      assert.ok(slots[i].seen > slots[i - 1].x + slots[i - 1].w / 2 && slots[i].seen < slots[i].x + slots[i].w / 2, 'its middle is in that strip');
-      assert.ok(Math.abs(slots[i].back - slots[i - 1].back - STEP_BACK) < 1e-12);
-    }
-    assert.equal(slots[0].back, 0);
-    assert.ok(slots[0].x - slots[0].w / 2 >= -1e-9 && slots[n - 1].x + slots[n - 1].w / 2 <= SHELF + 1e-9, 'the row fits the shelf');
+test('the row ends at the right end of the shelf, and only a very long one gets thinner spines', () => {
+  const widths = made(12).map((book) => rowSize(book).w), x = rowPlaces(widths, 3, SHELF);
+  assert.ok(SHELF - (x[11] + ROW.thick / 2) < 0.03);
+  assert.equal(rowThick(12, SHELF), ROW.thick);
+  assert.ok(rowThick(ROW.most, SHELF) < ROW.thick && rowThick(ROW.most, SHELF) > 0.018);
+});
+
+test('every shape stays inside the shelf and keeps its shape', () => {
+  for (const [width, height] of [[14, 11], [8, 10], [6, 9], [20, 8]]) {
+    const { w, h } = rowSize({ width, height });
+    assert.ok(w <= ROW.wide + 1e-9 && h <= 0.255 + 1e-9 && Math.abs(w / h - width / height) < 1e-9);
   }
-});
-
-test('past seven, only the first seven are shown', () => {
-  const slots = shelfSlots(made(12), SHELF);
-  assert.equal(slots.length, MOST);
-  assert.deepEqual(slots.map((slot) => slot.slug), made(7).map((book) => book.slug));
-});
-
-test('books of different shapes still fit', () => {
-  const mixed = [{ slug: 'a', width: 12, height: 9 }, { slug: 'b', width: 9, height: 12 }, { slug: 'c', width: 14, height: 11 }, { slug: 'd', width: 8, height: 8 }, { slug: 'e', width: 11.69, height: 8.27 }];
-  const slots = shelfSlots(mixed, SHELF);
-  assert.ok(slots[0].x - slots[0].w / 2 >= -1e-9 && slots[4].x + slots[4].w / 2 <= SHELF + 1e-9);
 });

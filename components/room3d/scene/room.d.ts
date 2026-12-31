@@ -100,6 +100,9 @@ export type Room = {
   // them up straighter; false puts them back.
   setBooksOut: (out: boolean, options?: { instant?: boolean }) => void;
 
+  // With the books in a row: the one in front, or the one that is to come there. null without a row.
+  bookInFront: (slug?: string | null, options?: { instant?: boolean }) => string | null;
+
   // The gallery frame that is looked at closely gets its big photo; null puts the small one back.
   showPhoto: (id: string | null) => void;
 

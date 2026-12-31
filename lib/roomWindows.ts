@@ -4,7 +4,7 @@
 
 export type WinId = 'about' | 'resume' | 'projects' | 'music' | 'now-playing' | 'journal' | 'photobooks' | 'moving-images' | 'bin' | 'terminal' | 'camera';
 // Their names, in the order of the desktop's Window menu.
-export const WIN_NAMES: Record<WinId, string> = { about: 'About', resume: 'Resume', projects: 'Projects', journal: 'Journal', photobooks: 'Photobooks', music: 'Music', 'now-playing': 'Now Playing', 'moving-images': 'Moving Images', terminal: 'Terminal', camera: 'Camera', bin: 'Bin' };
+export const WIN_NAMES: Record<WinId, string> = { about: 'About', resume: 'Resume', projects: 'Projects', journal: 'Journal', photobooks: 'Photos', music: 'Music', 'now-playing': 'Now Playing', 'moving-images': 'Moving Images', terminal: 'Terminal', camera: 'Camera', bin: 'Bin' };
 export const isWin = (id: string): id is WinId => Object.hasOwn(WIN_NAMES, id);
 export type Win = { id: WinId; x: number; y: number; w: number; h: number; state: 'open' | 'minimized' | 'maximized'; want: Box };
 // `want` is the place and size it was given; the rest is what fits in the browser window now.
