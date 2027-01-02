@@ -108,7 +108,8 @@ Run `npm run dev`, then open `http://localhost:3000/designer` to design and mana
 
 - Drafts, original photos and web copies are kept in `photobook-drafts/`, which git ignores.
 - To back drafts and originals up to the private R2 bucket, fill in the `R2_` values from `.env.example` in `.env.local` and restart `npm run dev`.
-- `/designer` lists every photobook with its published state, publish and unpublish buttons, and links to its files.
+- `/designer` is the Designer's first page, in departments: **Photobooks** (every book with its published state, publish and unpublish buttons, and links to its files), **The room** (gallery wall, pictures for the room), **Music** (music for the studio, Heard) and **Storage** (the Cloudflare buckets and keys). Each editor's tile says what it holds now.
+- Every Designer page sits under one dark bar with the same departments, and links to the site on this Mac and the live site (`components/designer/`, `app/designer/layout.dev.tsx`).
 - Files named `*.dev.ts(x)` are left out of the live build.
 - `content/photobooks/` holds published designs and is public, like the rest of this repo.
 - `npm test` checks the photobook layout rules.

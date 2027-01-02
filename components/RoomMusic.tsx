@@ -67,7 +67,6 @@ export default function RoomMusic({ start, online }: { start: Track[]; online: b
         <p>Records for the turntable, and your own DJ sets. MP3, M4A or WAV (a WAV is turned into an M4A here, because it is ten times the size). The first on the list is on the turntable when the room opens, and they play in this order, round and round. They stay on this Mac, in the folder studio-music, until you upload them.</p>
         <p>Upload only what you made or have permission to share. A mix of other people&apos;s songs needs their permission too; SoundCloud and Spotify players have that settled already.</p>
         <div className={styles.row}>
-          <a href="/designer">Designer</a>
           <a href="/music/now-playing" target="_blank">Look at Now Playing</a>
           <a href="/music/dj-sets" target="_blank">Look at DJ Sets</a>
           <button type="button" disabled={busy || !online} onClick={publish}>Upload to Cloudflare</button>

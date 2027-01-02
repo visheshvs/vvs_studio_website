@@ -391,7 +391,6 @@ export default function Designer({ initial, published }: { initial: Photobook; p
   return (
     <div className={styles.designer} onDragOver={(e) => e.preventDefault()} onDrop={(e) => drop(e)}>
       <header className={styles.top}>
-        <Link href="/designer">← All books</Link>
         <input
           aria-label="Title"
           value={book.title}

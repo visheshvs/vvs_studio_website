@@ -1,0 +1,10 @@
+/* The Designer's bar (DesignerBar.tsx). Always the same, whatever the page under it looks like. */
+.wrap { --designer-bar: 2.5rem; }
+.bar { display: flex; align-items: stretch; gap: 1.5rem; height: var(--designer-bar); box-sizing: border-box; padding: 0 1rem; overflow-x: auto; white-space: nowrap; background: #1c1917; color: #d6d3d1; font: 400 0.8125rem/1 var(--font-inter), sans-serif; color-scheme: dark; }
+.bar a { display: inline-flex; align-items: center; padding: 0 0.625rem; color: inherit; text-decoration: none; border-block: 2px solid transparent; }
+.bar a:hover { color: #fff; }
+.bar a[aria-current] { color: #fff; border-bottom-color: #fff; }
+.bar a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.bar .home { padding-left: 0; font-weight: 600; color: #fff; }
+.group, .out { display: flex; }
+.out { margin-left: auto; color: #a8a29e; }

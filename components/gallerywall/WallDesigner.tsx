@@ -2,7 +2,6 @@
 // The Designer's wall (app/designer/wall): the free part of the room's right wall at its real shape, as a
 // canvas. Frames are dragged and sized on it, get a photo and a label, and are put in the order the wall is
 // walked. Every change is kept by itself a moment later. The rules are in lib/galleryWall.ts.
-import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { webCopy } from '@/components/photobook/webCopy';
 import {
@@ -235,7 +234,6 @@ export default function WallDesigner({ start, online }: { start: Wall; online: b
         <h1>Gallery wall</h1>
         <p>The wall over the record player at its real shape, {WALL_W / 100} m wide and {WALL_H / 100} m high. Drop photos on it, or add an empty frame. Drag a frame to move it and a corner to size it.</p>
         <nav className={styles.bar}>
-          <Link href="/designer">Designer</Link>
           <a href="/#photos" target="_blank">Look at the room</a>
           <button type="button" disabled={!past.length} onClick={undo}>Undo</button>
           <button type="button" disabled={busy || !online || (!waiting && !wall.remove?.length)} onClick={upload}>Upload to Cloudflare</button>

@@ -64,7 +64,6 @@ export default function RoomPictures({ start, online }: { start: Kept; online: b
         <h1>Pictures for the room</h1>
         <p>Only on this Mac. The originals are kept in the folder room-pictures, as they are. The room uses smaller copies, without the camera&apos;s data or the place.</p>
         <div className={styles.row}>
-          <a href="/designer">Designer</a>
           <a href="/" target="_blank">Look at the room</a>
           <button type="button" disabled={busy || !online} onClick={publish}>Upload to Cloudflare</button>
           <span role="status">{note || (online ? '' : 'Uploading is off: this copy of the site has no Cloudflare keys.')}</span>

@@ -210,7 +210,6 @@ export default function LogDesigner({ start, change }: { start: Log; change?: st
     <main className={`${home.home} ${styles.page}`} onClickCapture={leaving}>
       <h1>Heard</h1>
       <nav className={home.links}>
-        <Link href="/designer">Designer</Link>
         <Link href="/heard">See Heard on this Mac</Link>
         <Link href="/designer/log/playlist">Bring in a playlist</Link>
         {waiting > 0 && <Link href="/designer/log/rate">Rate the {waiting} waiting</Link>}

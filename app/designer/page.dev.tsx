@@ -2,7 +2,14 @@ import Link from 'next/link';
 import { Backup, EditPublished, ShowInFinder } from '@/components/photobook/BookActions';
 import NewBook from '@/components/photobook/NewBook';
 import PublishButtons from '@/components/photobook/PublishButtons';
+import home from '@/components/designer/home.module.css';
 import styles from '@/components/photobook/designer.module.css';
+import { readWall } from '@/lib/galleryWallStore';
+import { readLog } from '@/lib/listeningLogStore';
+import { readTracks } from '@/lib/musicStore';
+import { r2Ready } from '@/lib/photobook/r2';
+import { SLOTS } from '@/lib/roomPictures';
+import { readKept, readPublished as readShown } from '@/lib/roomPictureStore';
 import { publicPhotoBase, shapeName } from '@/lib/photobook/model';
 import { listStatuses, type Status } from '@/lib/photobook/store';
 
@@ -33,55 +40,120 @@ const Out = ({ href, children }: { href: string; children: React.ReactNode }) =>
   <a href={href} target="_blank" rel="noreferrer">{children} ↗</a>
 );
 
+const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
 export default async function DesignerHome() {
-  const books = await listStatuses();
-  const all = cloudflare();
+  const [books, wall, kept, shown, tracks, log] = await Promise.all([listStatuses(), readWall(), readKept(), readShown(), readTracks(), readLog()]);
+  const all = cloudflare(), online = r2Ready();
+  // What each editor holds now, in a line.
+  const hung = wall.frames.filter((f) => f.photo).length, toUpload = wall.frames.filter((f) => f.photo && !f.photo.up).length;
+  const places = SLOTS.filter((slot) => kept[slot.id]), changed = places.filter((slot) => kept[slot.id].file !== shown[slot.id]?.file).length;
+  const sets = tracks.filter((t) => t.set).length, waiting = log.releases.filter((r) => r.rating === null).length;
   return (
-    <main className={styles.home}>
+    <main className={`${styles.home} ${home.page}`}>
       <h1>Designer</h1>
-      <nav className={styles.links}>
-        <Out href={all.privateFiles}>Private bucket</Out>
-        <Out href={all.publicFiles}>Public bucket</Out>
-        <Out href={all.keys}>Access keys</Out>
-        <Out href={LIVE}>Live Shelf</Out>
-        <Link href="/photobooks">Shelf on this Mac</Link>
-      </nav>
+      <p className={home.lead}>Everything here runs only on this Mac. Publish and Upload send files to Cloudflare, and the site itself changes at the next push.</p>
 
-      <nav className={styles.links} aria-label="The room">
-        <Link href="/designer/wall">Gallery wall</Link>
-        <Link href="/designer/pictures">Pictures for the room</Link>
-        <Link href="/designer/music">Music for the studio</Link>
-        <Link href="/designer/log">Heard (listening log)</Link>
-      </nav>
+      <div className={home.cols}>
+        <section className={home.dept} id="photobooks" aria-labelledby="dept-books">
+          <header>
+            <h2 id="dept-books">Photobooks</h2>
+            <p>{plural(books.length, 'book')}, {books.filter((b) => b.site === 'live').length} live</p>
+            <nav aria-label="The shelf">
+              <Link href="/photobooks">Shelf on this Mac</Link>
+              <Out href={LIVE}>Live shelf</Out>
+            </nav>
+          </header>
+          <ul className={home.cards}>
+            {books.map(({ slug, title, draft, published, unpublishedChanges, site, backedUp }) => {
+              const links = cloudflare(slug);
+              const book = (draft ?? published)!;
+              return (
+                <li key={slug} className={home.card}>
+                  <header>
+                    <h3>{title}</h3>
+                    <span className={home.state} data-site={site}>{SITE_TEXT[site]}</span>
+                  </header>
+                  <p className={home.meta}>
+                    {shapeName(book.shape)} · {plural(book.pages.length, 'page')} · last saved {new Date(book.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}
+                    {draft && <> · <Backup slug={slug} backedUp={backedUp} /></>}
+                    {unpublishedChanges && <em> · has draft changes you have not published</em>}
+                  </p>
+                  <div className={home.acts}>
+                    {draft ? <Link href={`/designer/${slug}`}>Edit</Link> : <EditPublished slug={slug} />}
+                    <Link href={`/photobooks/${slug}`}>Preview</Link>
+                    {draft && <PublishButtons book={draft} initial={published?.updatedAt ?? null} />}
+                  </div>
+                  <div className={home.files}>
+                    <span>Files</span>
+                    {site === 'live' && <Out href={`${LIVE}/${slug}`}>Live page</Out>}
+                    <Out href={links.privateFiles}>Private files</Out>
+                    {published && <Out href={links.publicFiles}>Public files</Out>}
+                    {published?.photos[0] && <Out href={`${publicPhotoBase(slug)}/${published.photos[0].id}.jpg`}>A public photo</Out>}
+                    {draft && <ShowInFinder slug={slug} />}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className={home.new}>
+            <h3>A new photobook</h3>
+            <NewBook />
+          </div>
+        </section>
 
-      <ul className={styles.books}>
-        {books.map(({ slug, title, draft, published, unpublishedChanges, site, backedUp }) => {
-          const links = cloudflare(slug);
-          const book = (draft ?? published)!;
-          return (
-            <li key={slug}>
-              <h2>{title}</h2>
-              <p>{shapeName(book.shape)} · {book.pages.length} pages · last saved {new Date(book.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</p>
-              <p>
-                <strong>{SITE_TEXT[site]}</strong>
-                {unpublishedChanges && <em> · has draft changes you have not published</em>}
-                {draft && <> · <Backup slug={slug} backedUp={backedUp} /></>}
-              </p>
-              <div>
-                {draft ? <Link href={`/designer/${slug}`}>Edit</Link> : <EditPublished slug={slug} />}
-                <Link href={`/photobooks/${slug}`}>Preview</Link>
-                {site === 'live' && <Out href={`${LIVE}/${slug}`}>Live page</Out>}
-                <Out href={links.privateFiles}>Private files</Out>
-                {published && <Out href={links.publicFiles}>Public files</Out>}
-                {published?.photos[0] && <Out href={`${publicPhotoBase(slug)}/${published.photos[0].id}.jpg`}>A public photo</Out>}
-                {draft && <ShowInFinder slug={slug} />}
-                {draft && <PublishButtons book={draft} initial={published?.updatedAt ?? null} />}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <NewBook />
+        <div className={home.side}>
+          <section className={home.dept} aria-labelledby="dept-room">
+            <header><h2 id="dept-room">The room</h2><p>What hangs and stands in the 3D room</p></header>
+            <ul className={home.tiles}>
+              <li>
+                <h3><Link href="/designer/wall">Gallery wall</Link></h3>
+                <p>The framed photos over the record player, and the Photo Gallery.</p>
+                <p className={home.now}>{plural(wall.frames.length, 'frame')}, {hung} with a photo{toUpload > 0 && `, ${toUpload} not uploaded yet`}</p>
+                <p className={home.more}><a href="/#photos" target="_blank">See it in the room</a></p>
+              </li>
+              <li>
+                <h3><Link href="/designer/pictures">Pictures for the room</Link></h3>
+                <p>The desktop background and the frames on the wall and the shelf.</p>
+                <p className={home.now}>{places.length} of {plural(SLOTS.length, 'place')} have a photo{changed > 0 && `, ${changed} not uploaded yet`}</p>
+                <p className={home.more}><a href="/" target="_blank">See it in the room</a></p>
+              </li>
+            </ul>
+          </section>
+
+          <section className={home.dept} aria-labelledby="dept-music">
+            <header><h2 id="dept-music">Music</h2><p>What plays, and what you heard</p></header>
+            <ul className={home.tiles}>
+              <li>
+                <h3><Link href="/designer/music">Music for the studio</Link></h3>
+                <p>The records on the turntable, and your DJ sets.</p>
+                <p className={home.now}>{plural(tracks.length, 'recording')}, {plural(sets, 'DJ set')}</p>
+                <p className={home.more}><a href="/music/now-playing" target="_blank">Now Playing</a><a href="/music/dj-sets" target="_blank">DJ Sets</a></p>
+              </li>
+              <li>
+                <h3><Link href="/designer/log">Heard</Link></h3>
+                <p>The listening log: releases, ratings and top lists.</p>
+                <p className={home.now}>{plural(log.releases.length, 'release')}, {waiting} waiting for a rating</p>
+                <p className={home.more}>
+                  {waiting > 0 && <Link href="/designer/log/rate">Rate the waiting</Link>}
+                  <Link href="/designer/log/playlist">Bring in a playlist</Link>
+                  <a href="/heard" target="_blank">See Heard</a>
+                </p>
+              </li>
+            </ul>
+          </section>
+
+          <section className={home.dept} aria-labelledby="dept-storage">
+            <header><h2 id="dept-storage">Storage</h2><p>Cloudflare, where the files live</p></header>
+            <p className={home.ready} data-on={online || undefined}>{online ? 'Uploading is set up on this Mac.' : 'Uploading is off: this copy of the site has no Cloudflare keys.'}</p>
+            <dl className={home.places}>
+              <div><dt><Out href={all.privateFiles}>Private bucket</Out></dt><dd>Backups of your drafts and original photos. Only you can open it.</dd></div>
+              <div><dt><Out href={all.publicFiles}>Public bucket</Out></dt><dd>What the live site shows: published books, the room&apos;s photos and the music.</dd></div>
+              <div><dt><Out href={all.keys}>Access keys</Out></dt><dd>Where the keys this Mac uploads with are made and replaced.</dd></div>
+            </dl>
+          </section>
+        </div>
+      </div>
     </main>
   );
 }
