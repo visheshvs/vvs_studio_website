@@ -1,0 +1,8 @@
+/* The small live room in the Designer's editors (RoomPreview.tsx): the still picture, and the room over it. */
+.box { position: relative; width: 100%; overflow: hidden; background: #d6d3d1; border-radius: 6px; }
+.box > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.layer { position: absolute; inset: 0; opacity: 0; transition: opacity 0.3s ease; }
+.layer[data-on='true'] { opacity: 1; }
+.layer canvas { display: block; width: 100%; height: 100%; outline: none; }
+.box > p { position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: fit-content; max-width: calc(100% - 1rem); margin: 0; padding: 0.25rem 0.5rem; border-radius: 4px; background: rgba(28, 25, 23, 0.82); color: #fff; font: 400 0.75rem/1.4 var(--font-inter), sans-serif; }
+@media (prefers-reduced-motion: reduce) { .layer { transition: none; } }
