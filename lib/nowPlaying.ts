@@ -4,7 +4,7 @@
 // when a visitor arrives (`arrive`); no sound file is fetched until something is played.
 import { useSyncExternalStore } from 'react';
 import { track as count } from './analytics.ts';
-import { isOtherPlayer, type Playable } from './musicTracks';
+import { isOtherPlayer, volumeFor, type Playable } from './musicTracks';
 import { soundChoice, SOUND_KEY } from './roomSound';
 
 type State = { track: Playable | null; playing: boolean; at: number; length: number; failed: boolean };
@@ -63,6 +63,9 @@ function start(track: Playable, all: Playable[], arriving: boolean): Promise<voi
     it.src = track.src;
     change({ track, at: 0, length: 0, failed: false });
   }
+  // A record that was measured as louder than the rest is turned down to them (the room's sound
+  // switch is `muted`, which this leaves alone).
+  it.volume = volumeFor(track.down);
   document.querySelectorAll('audio').forEach((other) => other.pause());
   return it.play();
 }
@@ -111,3 +114,9 @@ export const pauseEverywhere = () => {
   tabs.close();
 };
 export const seek = (to: number) => { if (audio && state.length) audio.currentTime = to; };
+// A line of a set's tracklist was chosen: the recording plays from that second, as soon as it can be found in it.
+export function playFrom(track: Playable, all: Playable[], to: number) {
+  play(track, all);
+  const it = player(), jump = () => { if (state.track?.file === track.file) it.currentTime = to; };
+  if (it.readyState > 0) jump(); else it.addEventListener('loadedmetadata', jump, { once: true });
+}

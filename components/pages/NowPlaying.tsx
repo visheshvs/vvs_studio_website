@@ -5,14 +5,11 @@
 // moving over it, and a flick turns it on, after the idea of Discography by Dmytro Barylo
 // (github.com/dmtrbrl/discography), with none of its code.
 import { useRef, useState, type PointerEvent } from 'react';
-import { FIRST_RECORD, linkWords, type Playable } from '@/lib/musicTracks';
-import { pause, play, seek, useNowPlaying } from '@/lib/nowPlaying';
+import { clock, FIRST_RECORD, lineAt, linkWords, type Playable } from '@/lib/musicTracks';
+import { pause, play, playFrom, seek, useNowPlaying } from '@/lib/nowPlaying';
+import Tracklist from './Tracklist';
 import styles from './now-playing.module.css';
 
-const clock = (s: number) => {
-  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, rest = String(Math.floor(s % 60)).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${rest}` : `${m}:${rest}`;
-};
 const catalogue = (i: number) => 'SM ' + String(i + 1).padStart(3, '0');
 
 function Time() {
@@ -83,6 +80,13 @@ function Sleeve({ record, number, out }: { record: Partial<Playable> & { title: 
   );
 }
 
+// A set's tracklist under the player: a line jumps to its place, and the one that plays is marked.
+// (Only the number of the line is followed, so the list is not drawn again every second.)
+function Lines({ track, tracks }: { track: Playable; tracks: Playable[] }) {
+  const line = useNowPlaying((s) => (s.track?.file === track.file && (s.playing || s.at > 0) ? lineAt(track.tracklist, s.at) : -1));
+  return <Tracklist lines={track.tracklist!} playing={line} onChoose={(at) => playFrom(track, tracks, at)} />;
+}
+
 // The music goes on when this is put away or left: every page has the way to pause it.
 export default function NowPlaying({ tracks }: { tracks: Playable[] }) {
   const loaded = useNowPlaying((s) => s.track), playing = useNowPlaying((s) => s.playing), failed = useNowPlaying((s) => s.failed);
@@ -101,6 +105,7 @@ export default function NowPlaying({ tracks }: { tracks: Playable[] }) {
           <Time />
         </div>}
         <p role="status">{failed ? 'This recording could not be loaded. Press Play to try again.' : ''}</p>
+        {track?.tracklist?.length ? <Lines track={track} tracks={tracks} /> : null}
         {link && <p><a href={link} target="_blank" rel="noopener noreferrer">{linkWords(link)}</a></p>}
         {tracks.length > 1 && (
           <ol className={styles.list} aria-label="Every record: choose one to play it" data-player>

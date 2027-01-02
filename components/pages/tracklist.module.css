@@ -1,0 +1,21 @@
+/* A DJ set's tracklist (Tracklist.tsx), on Now Playing and the DJ Sets page, in the pages' own colours. */
+.tracklist { margin-top: 0.75rem; border-block: 1px solid var(--line); }
+.tracklist summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 2.75rem; cursor: pointer; color: var(--text); }
+.tracklist summary::before { content: '+'; width: 0.75rem; color: var(--text-soft); }
+.tracklist[open] summary::before { content: '\2212'; }
+.tracklist summary::-webkit-details-marker { display: none; }
+.tracklist summary span { flex: 1 1 12rem; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.875rem; color: var(--text-soft); }
+.tracklist summary:focus-visible, .tracklist button:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+.tracklist ol { margin: 0; padding: 0; list-style: none; }
+.tracklist button { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); align-items: baseline; gap: 0 1rem; width: 100%; min-height: 2.75rem; padding: 0.5rem 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tracklist small { font-size: 0.875rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.tracklist button span { overflow-wrap: anywhere; }
+.tracklist i { display: block; font-style: normal; font-size: 0.875rem; color: var(--text-soft); }
+.tracklist button:hover span { color: var(--mark); }
+.tracklist button:hover i { color: var(--text-soft); }
+/* The line that is playing: heavier, with a bar before its time. */
+.tracklist button[aria-current] { box-shadow: inset 3px 0 0 var(--mark); padding-left: 0.625rem; }
+.tracklist button[aria-current] span { font-weight: 600; }
+.tracklist button[aria-current] i { font-weight: 400; }
+/* (On the DJ Sets page the list sits inside a list of sets, whose own lines and room it does not take.) */
+.tracklist ol li { margin: 0; padding: 0; border: 0; }
