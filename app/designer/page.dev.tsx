@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Backup, EditPublished, ShowInFinder } from '@/components/photobook/BookActions';
 import NewBook from '@/components/photobook/NewBook';
 import PublishButtons from '@/components/photobook/PublishButtons';
+import RoomStills from '@/components/designer/RoomStills';
 import Waiting from '@/components/designer/Waiting';
 import home from '@/components/designer/home.module.css';
 import styles from '@/components/photobook/designer.module.css';
@@ -114,6 +115,11 @@ export default async function DesignerHome() {
           <section className={home.dept} aria-labelledby="dept-room">
             <header><h2 id="dept-room">The room</h2><p>What hangs and stands in the 3D room</p></header>
             <ul className={home.tiles}>
+              <li>
+                <h3>Pictures of the room</h3>
+                <p>What visitors see for the first moment, before the 3D room runs, and beside each section in the Pages view.</p>
+                <RoomStills />
+              </li>
               <li>
                 <h3><Link href="/designer/wall">Gallery wall</Link></h3>
                 <p>The framed photos over the record player, and the Photo Gallery.</p>

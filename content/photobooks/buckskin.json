@@ -59,7 +59,7 @@
     ]
   },
   "spine": {
-    "text": "Buckskin",
+    "text": "Buckskin Gulch",
     "font": "lora",
     "color": "#f4dbbe",
     "background": "#8c5c32"
@@ -400,7 +400,7 @@
     }
   ],
   "checkPages": [],
-  "updatedAt": "2027-01-02T06:13:59.729Z",
+  "updatedAt": "2027-01-02T07:58:13.257Z",
   "insideColor": "#000000",
   "track": {
     "service": "bandcamp",

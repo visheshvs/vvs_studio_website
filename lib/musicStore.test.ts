@@ -7,7 +7,7 @@ import type { Track } from './musicTracks.ts';
 
 // The store works in a folder of its own here, with a copy of the site's real list: the real
 // files are only ever read.
-let root = '', store: typeof import('./musicStore.ts');
+let root = '', siteText = '', store: typeof import('./musicStore.ts');
 const real = new URL('../content/music-tracks.json', import.meta.url);
 const list = () => path.join(root, 'studio-music', 'tracks.json'), site = () => path.join(root, 'content', 'music-tracks.json');
 const kept = async (file: string) => fs.readFile(file, 'utf8').catch(() => null);
@@ -30,6 +30,9 @@ test('the list as it is today loads unchanged, and reading writes nothing', asyn
 });
 
 test('a loudness, a tracklist and hiding are added to a record and take nothing away', async () => {
+  // The copy starts without any measurement, whatever the real list holds by now.
+  siteText = JSON.stringify((JSON.parse(await fs.readFile(real, 'utf8')) as Track[]).map(({ loudness: _l, down: _d, ...rest }) => rest), null, 2);
+  await fs.writeFile(site(), siteText);
   const start = await store.readTracks(), [first, second] = start;
   await store.setLoudness(first.file, -9.04);
   let now = await store.setLoudness(second.file, -12.5);
@@ -50,12 +53,12 @@ test('a loudness, a tracklist and hiding are added to a record and take nothing 
   assert.ok(!('hidden' in JSON.parse((await kept(list()))!)[1]));
   // Everything a record said before is still there, word for word.
   for (const [i, t] of start.entries()) for (const [key, value] of Object.entries(t)) assert.deepEqual((now[i] as Record<string, unknown>)[key], value, `${t.file}: ${key}`);
-  assert.equal(await kept(site()), await fs.readFile(real, 'utf8')); // and the site's list was not touched
+  assert.equal(await kept(site()), siteText); // and the site's list was not touched
 });
 
 test('an upload is refused where Cloudflare is not set up, and changes nothing', async (t) => {
   const { r2Ready } = await import('./photobook/r2.ts');
   if (r2Ready()) return t.skip('this Mac has Cloudflare keys: nothing is uploaded from a test');
   await assert.rejects(store.publishTracks(), /Cloudflare is not set up/);
-  assert.equal(await kept(site()), await fs.readFile(real, 'utf8'));
+  assert.equal(await kept(site()), siteText);
 });
