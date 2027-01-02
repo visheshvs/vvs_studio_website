@@ -2,42 +2,102 @@
 // release. Nothing is uploaded: the file is part of the project, and goes live at the next push.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { appleId, clean, cleanTops, EMPTY, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, placeOf, sameName, spotifyId, withoutRelease, withRelease, type Found, type Log, type Release } from './listeningLog.ts';
+import { appleId, clean, cleanTops, COPY_NAME, copiesToRemove, copyName, difference, EMPTY, fromApple, fromBandcamp, fromBandcampAddress, fromSpotify, holds, matchWords, placeOf, repeatOf, sameName, spotifyId, tooMuchLost, withoutRelease, withRelease, type Difference, type Found, type Log, type Match, type Release } from './listeningLog.ts';
 import { fillIn } from './findLinks.ts';
 import { findLinks } from './findLinksStore.ts';
-import { alreadyThere } from './sameRelease.ts';
 
-const FILE = path.join(process.cwd(), 'content', 'listening-log.json');
+// Where the log is, and where its safety copies go. Both can be set to another place (HEARD_LOG_FILE,
+// HEARD_COPIES), which the tests do, so that they never touch the real ones.
+const fileOf = () => process.env.HEARD_LOG_FILE || path.join(process.cwd(), 'content', 'listening-log.json');
+const copiesOf = () => process.env.HEARD_COPIES || path.join(process.cwd(), 'listening-log-backups');
+const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT';
 
 export async function readLog(): Promise<Log> {
-  try { return { ...EMPTY, ...JSON.parse(await fs.readFile(FILE, 'utf8')) }; } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return EMPTY;
+  try { return { ...EMPTY, ...JSON.parse(await fs.readFile(fileOf(), 'utf8')) }; } catch (error) {
+    if (missing(error)) return EMPTY;
     throw error;
   }
 }
 // One change at a time: two saves pressed together each start from what the other has written.
 let last: Promise<unknown> = Promise.resolve();
 const inTurn = <T>(work: () => Promise<T>): Promise<T> => { const mine = last.then(work, work); last = mine.catch(() => {}); return mine; };
-const write = async (log: Log) => { await fs.writeFile(FILE, JSON.stringify(log, null, 2) + '\n'); return log; };
 
-// Said when a release is in the log already, so that nothing is ever kept twice.
-export class AlreadyThere extends Error {
-  constructor(there: Release) { super(`${there.title} by ${there.artist} is in Heard already`); }
+// ---- Writing, with a safety copy first ----
+
+// Said when a save would make the log much smaller at once (tooMuchLost), so that a fault cannot empty it.
+export class TooSmall extends Error {}
+// Said when the safety copy could not be made. Nothing is written then.
+export class NoCopy extends Error {
+  constructor(why: unknown) { super(`A safety copy of the log could not be made first, so nothing was changed (${why instanceof Error ? why.message : 'the reason is not known'})`); }
 }
-export const saveRelease = (input: Partial<Release>) => inTurn(async () => {
-  const log = await readLog(), there = alreadyThere(input, log.releases);
-  if (there) throw new AlreadyThere(there);
-  return write(withRelease(log, clean(input, log.releases.map((r) => r.id))));
-});
-// Several changes at once, in one write: either all of them are kept or none.
-export const saveAll = (releases: Partial<Release>[], tops?: unknown) => inTurn(async () => {
-  let log = await readLog();
-  for (const input of releases) {
-    const there = alreadyThere(input, log.releases);
-    if (there) throw new AlreadyThere(there);
-    log = withRelease(log, clean(input, log.releases.map((r) => r.id)));
+// The file as it stands, copied to the folder of safety copies under the moment's name. The copy is
+// read back, to be sure that it is whole.
+async function copyFirst(text: string): Promise<void> {
+  try {
+    const folder = copiesOf();
+    await fs.mkdir(folder, { recursive: true });
+    for (let tries = 0; ; tries++) {
+      const to = path.join(folder, copyName(new Date()));
+      try { await fs.writeFile(to, text, { flag: 'wx' }); } catch (error) {
+        // (A copy with this very name: one was made in the same thousandth of a second. The next one is free.)
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST' && tries < 20) { await new Promise((done) => setTimeout(done, 2)); continue; }
+        throw error;
+      }
+      if (await fs.readFile(to, 'utf8') !== text) throw new Error('the copy did not come out the same as the log');
+      return;
+    }
+  } catch (error) { throw new NoCopy(error); }
+}
+// Old copies are thinned out (copiesToRemove). A copy that cannot be removed is left: tidying never stops a save.
+async function thin(): Promise<void> {
+  try {
+    const folder = copiesOf();
+    for (const name of copiesToRemove(await fs.readdir(folder), new Date())) if (COPY_NAME.test(name)) await fs.rm(path.join(folder, name), { force: true });
+  } catch { /* the folder stays as it is */ }
+}
+// The only place the log is written. In order: nothing is done when the file says this already; a
+// save that would lose much is refused unless `smaller` says that it is meant; the file as it stands
+// is copied, and the save is given up if that fails; then the new file is written beside the old one
+// and put in its place in one step, so that a fault halfway never leaves half a file.
+async function keep(text: string, log: Log, smaller = false): Promise<Log> {
+  const file = fileOf();
+  let before: string | null = null;
+  try { before = await fs.readFile(file, 'utf8'); } catch (error) { if (!missing(error)) throw error; }
+  if (before === text) return log;
+  if (before !== null) {
+    let was: Log | null = null;
+    try { was = { ...EMPTY, ...JSON.parse(before) }; } catch { /* a file that cannot be read has nothing to compare with: it is copied and replaced */ }
+    const why = was && !smaller ? tooMuchLost(was, log) : null;
+    if (why) throw new TooSmall(`${why}, so it was stopped. The log is as it was`);
+    await copyFirst(before);
   }
-  return write(tops ? { ...log, tops: cleanTops(tops, log.releases) } : log);
+  const beside = `${file}.saving`;
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(beside, text);
+  await fs.rename(beside, file);
+  await thin();
+  return log;
+}
+const write = (log: Log, smaller = false) => keep(JSON.stringify(log, null, 2) + '\n', log, smaller);
+
+// Said when a release is in the log already, so that nothing is kept twice by accident.
+export class AlreadyThere extends Error {
+  constructor(match: Match) { super(matchWords(match)); }
+}
+// What a save may be told: `twice` that a release which is in the log already is added again on
+// purpose, `smaller` that a save which takes much out of the log is meant.
+export type Meant = { twice?: boolean; smaller?: boolean };
+const added = (log: Log, input: Partial<Release>, meant: Meant) => {
+  const repeat = meant.twice ? null : repeatOf(input, log.releases);
+  if (repeat) throw new AlreadyThere(repeat);
+  return withRelease(log, clean(input, log.releases.map((r) => r.id)));
+};
+export const saveRelease = (input: Partial<Release>, meant: Meant = {}) => inTurn(async () => write(added(await readLog(), input, meant), meant.smaller));
+// Several changes at once, in one write: either all of them are kept or none.
+export const saveAll = (releases: Partial<Release>[], tops?: unknown, meant: Meant = {}) => inTurn(async () => {
+  let log = await readLog();
+  for (const input of releases) log = added(log, input, meant);
+  return write(tops ? { ...log, tops: cleanTops(tops, log.releases) } : log, meant.smaller);
 });
 // Looks for the other places a release can be heard, and keeps what is found. The release is read again
 // before it is written, since the looking takes a few seconds.
@@ -54,6 +114,39 @@ export async function addLinks(id: string, today: string): Promise<Release> {
   });
 }
 export const dropRelease = (id: string) => inTurn(async () => write(withoutRelease(await readLog(), id)));
+
+// ---- The safety copies, for the Designer ----
+
+export type Copy = { name: string; releases: number | null; rated: number | null; same: boolean };
+// Every copy, the newest first, with how much each holds. `same` marks one that says what the log says now.
+export async function listCopies(): Promise<Copy[]> {
+  const folder = copiesOf();
+  let names: string[] = [];
+  try { names = await fs.readdir(folder); } catch (error) { if (!missing(error)) throw error; }
+  const now = await fs.readFile(fileOf(), 'utf8').catch(() => null);
+  return Promise.all(names.filter((n) => COPY_NAME.test(n)).sort().reverse().map(async (name) => {
+    try {
+      const text = await fs.readFile(path.join(folder, name), 'utf8');
+      return { name, ...holds({ ...EMPTY, ...JSON.parse(text) }), same: text === now };
+    } catch { return { name, releases: null, rated: null, same: false }; }
+  }));
+}
+// Puts a copy back as the log, exactly as it was written. The log as it stands is copied first, like
+// before any other save, so putting a copy back can itself be undone.
+export const restoreCopy = (name: string, meant: Meant = {}) => inTurn(async (): Promise<{ log: Log; changed: Difference }> => {
+  // (Only a copy's own name is taken: nothing outside the folder can be asked for.)
+  if (!COPY_NAME.test(name)) throw new Error('That is not a safety copy');
+  let text: string, log: Log;
+  try {
+    text = await fs.readFile(path.join(copiesOf(), name), 'utf8');
+    const read = JSON.parse(text);
+    if (!Array.isArray(read?.releases)) throw new Error('no releases');
+    log = { ...EMPTY, ...read };
+  } catch { throw new Error('That safety copy cannot be read, so nothing was changed'); }
+  const before = await readLog().catch(() => EMPTY);
+  await keep(text, log, meant.smaller);
+  return { log, changed: difference(before, log) };
+});
 
 // ---- A pasted link ----
 

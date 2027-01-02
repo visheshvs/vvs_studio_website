@@ -48,3 +48,4 @@ next-env.d.ts
 
 # MediaPipe's runtime for the Camera, copied from node_modules by scripts/copy-mediapipe.mjs
 /public/mediapipe/vision_wasm_internal.*
+/listening-log-backups/

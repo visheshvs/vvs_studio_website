@@ -5,7 +5,7 @@
 // (Stage.tsx). The view, the order and what is shown are chosen under "View and filters".
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ANY, byline, EVERYTHING, FIRST_ORDER, genresOf, inOrder, narrowing, ratingOf, UNRATED, KIND_NAME, KINDS, ORDER_NAME, pick, PLACE_NAME, PLACES, topName, topOf, topsOf, yearsOf, type Choice, type Kind, type Log, type Order, type Release, type Which } from '@/lib/listeningLog';
+import { ANY, byline, EVERYTHING, FIRST_ORDER, genresOf, heardAgain, inOrder, narrowing, ratingOf, UNRATED, KIND_NAME, KINDS, ORDER_NAME, pick, PLACE_NAME, PLACES, topName, topOf, topsOf, yearsOf, type Choice, type Kind, type Log, type Order, type Release, type Which } from '@/lib/listeningLog';
 import { linkOf, RATINGS, readLink } from '@/lib/heardLink';
 import Logo from '@/components/Logo';
 import Cover from './Cover';
@@ -157,6 +157,8 @@ function Sheet({ release: r, onClose }: { release: Release; onClose: () => void 
 }
 
 export function Specs({ release: r, tags }: { release: Release; tags?: boolean }) {
+  // Only in the opened release, and only when it was listened to more than once.
+  const heard = tags ? heardAgain(r) : null;
   return (
     <dl className={styles.specs}>
       <div><dt>Kind</dt><dd>{KIND_NAME[r.kind]}</dd></div>
@@ -164,6 +166,7 @@ export function Specs({ release: r, tags }: { release: Release; tags?: boolean }
       <div><dt>Year</dt><dd>{r.year}</dd></div>
       <div><dt>{r.rating === null ? 'Added' : 'Rated'}</dt><dd>{dayWords(r.rated)}</dd></div>
       {tags && r.tags && r.tags.length > 0 && <div><dt>Tags</dt><dd>{r.tags.join(', ')}</dd></div>}
+      {heard && <div><dt>Heard</dt><dd>{heard}</dd></div>}
     </dl>
   );
 }
