@@ -5,6 +5,7 @@
 // laid over the panel's still picture and fades in when its first picture is drawn. Only a device
 // that gets the 3D room on the home page, whose visitor has not chosen the Pages view, loads any of
 // this; every other device keeps the picture. A click goes to the room itself, at that stop.
+import { bookFamilies } from '@/lib/photobook/families';
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { DESKTOP } from '@/lib/roomDesktop';
@@ -64,7 +65,7 @@ export default function PanelRoom({ stop, content, href }: { stop?: StopId; cont
             entries: content.entries.map(({ date, title, href: to, external }) => ({ date, title, href: to, external })),
             listHeading: 'journal', substack: 'Read on Substack',
             screen: { menu: 'Studio', layout: DESKTOP },
-            books: content.books, gallery: content.gallery, pictures: { ...pictures, ...content.photos, ...recordPicture(content.tracks[0]?.artSrc) },
+            books: content.books, fonts: bookFamilies(content.books), gallery: content.gallery, pictures: { ...pictures, ...content.photos, ...recordPicture(content.tracks[0]?.artSrc) },
           },
           wideView, stops, route: ROUTE, targets: [],
           onTarget: () => {}, known: () => false, onWindow: () => {}, onEnter: () => {},
