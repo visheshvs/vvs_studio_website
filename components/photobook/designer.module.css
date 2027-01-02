@@ -58,3 +58,38 @@
 .books h2 { font-size: 1.1rem; margin: 0; }
 .books p { font-size: 0.8125rem; margin: 0.25rem 0 0.5rem; }
 .books em { color: #b45309; }
+
+.arrange { grid-area: 2 / 1 / 3 / 4; overflow-y: auto; padding: 1rem 1.25rem 2rem; }
+.arrange h2 { margin: 0; }
+.grid { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1.25rem; align-items: flex-start; }
+.pair { display: flex; }
+.designer .pair button { position: relative; padding: 0; border: 0; border-radius: 0; background: none; cursor: grab; }
+.pair button > span:last-child, .fixed { display: block; text-align: center; line-height: 2; }
+.pair b { color: #b45309; }
+.sheet { display: block; width: 9rem; line-height: 1.3; pointer-events: none; }
+.pair button .sheet, .fixed .sheet { box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18); }
+.fixed { opacity: 0.55; }
+.pair button[aria-pressed='true'] .sheet { outline: 2px solid #2563eb; outline-offset: 1px; }
+.pair button[data-lifted='true'] { opacity: 0.35; }
+.pair button[data-gap]::before { content: ''; position: absolute; z-index: 1; top: -4px; bottom: 1.6rem; width: 4px; border-radius: 2px; background: #2563eb; left: -2px; }
+.pair button[data-gap='after']::before { left: auto; right: -2px; }
+.designer .top button[aria-pressed='true'] { background: #2563eb; color: #fff; }
+.stripEnd { position: sticky; right: -0.75rem; display: flex; flex-direction: column; gap: 0.4rem; margin-left: auto; padding: 0.25rem 0.75rem; background: #fafaf9; box-shadow: -8px 0 10px -6px rgba(0, 0, 0, 0.12); }
+.stripEnd button { white-space: nowrap; }
+.tray .wide { padding: 0.25rem 0.5rem; }
+.auto { display: flex; flex-direction: column; gap: 0.5rem; }
+.auto select { width: 100%; }
+.photo { position: relative; }
+.photo > span { position: absolute; left: 4px; bottom: 8px; padding: 0 0.35rem; border-radius: 4px; background: rgba(28, 25, 23, 0.78); color: #fff; font-size: 0.6875rem; }
+.tray .photo[aria-pressed='true'] { outline: 3px solid #2563eb; }
+.tray .photo[aria-pressed='false'] img { opacity: 0.45; }
+.tray .wide[aria-pressed='true'], .inspector button[aria-pressed='true'] { background: #2563eb; color: #fff; }
+.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; }
+.ways button { padding-inline: 0; }
+.box[data-crop] { cursor: grab; outline: 2px dashed #f59e0b; }
+.box[data-crop]:active { cursor: grabbing; }
+.dialog .problems { padding: 0; list-style: none; max-height: 50vh; color: inherit; }
+.problems li { display: flex; align-items: baseline; gap: 0.6rem; margin-bottom: 0.4rem; }
+.problems :is(button, b) { flex: none; min-width: 6rem; text-align: left; }
+.home dialog button { background: #fff; }
+.inspector > input { width: 100%; box-sizing: border-box; }

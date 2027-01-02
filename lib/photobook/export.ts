@@ -20,7 +20,7 @@ export function exportWarnings(book: Photobook): string[] {
         out.push(`${side.name}: an empty photo frame will be blank.`);
         continue;
       }
-      const dpi = Math.round(Math.min(photo.width / (e.w * w), photo.height / (e.h * h)));
+      const dpi = Math.round(Math.min(photo.width / (e.w * w), photo.height / (e.h * h)) / (e.zoom ?? 1));
       if (dpi < SOFT_DPI) out.push(`${side.name}: ${photo.name || 'a photo'} is only ${dpi} dpi at this size and may look soft.`);
     }
   }

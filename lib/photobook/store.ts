@@ -3,8 +3,8 @@
 import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { isSlug, publishedDesign, type Photobook } from './model.ts';
-import { deletePublic, putPrivate, putPublic, r2Ready } from './r2.ts';
+import { isSlug, publicPhotoBase, publishedDesign, sameDesign, type Photobook } from './model.ts';
+import { deletePublic, getPrivate, putPrivate, putPublic, r2Ready } from './r2.ts';
 
 const DRAFTS = path.join(process.cwd(), 'photobook-drafts');
 const PUBLISHED = path.join(process.cwd(), 'content', 'photobooks');
@@ -41,13 +41,17 @@ export type Backup = 'saved' | 'not-set-up' | 'failed';
 
 // Writes to the Mac first, so a failed or missing backup never loses work.
 export async function saveDraft(book: Photobook): Promise<Backup> {
+  await writeDraft(book);
+  return backUp(book);
+}
+
+async function writeDraft(book: Photobook): Promise<void> {
   const dir = bookDir(book.slug);
   await fs.mkdir(dir, { recursive: true });
   const json = JSON.stringify(book, null, 2);
   const temp = path.join(dir, `book.json.${process.pid}.tmp`);
   await fs.writeFile(temp, json);
   await fs.rename(temp, path.join(dir, 'book.json'));
-  return backUp(book);
 }
 
 // Copies the design and any new originals to the private bucket, and notes which version got there.
@@ -102,6 +106,45 @@ export async function publish(book: Photobook): Promise<void> {
   }
 }
 
+// Makes a published book editable on a Mac (or in a folder) that has no draft of it. The private
+// backup comes first: it holds the latest draft and the originals. Without one, the published
+// design and its web copies are used. Nothing is uploaded or changed online.
+export async function openPublished(slug: string): Promise<Photobook | null> {
+  const here = await readDraft(slug);
+  if (here) return here;
+  const published = await readPublished(slug);
+  if (!published) return null;
+  const key = `photobooks/${slug}`;
+  const backup = r2Ready() ? await getPrivate(`${key}/book.json`) : null;
+  const book: Photobook = backup ? JSON.parse(backup.toString('utf8')) : published;
+  if (book.slug !== slug || !Array.isArray(book.pages)) throw new Error('The private backup of this photobook cannot be read');
+
+  const { default: sharp } = await import('sharp'); // only here, so the site's build never needs it
+  const dir = bookDir(slug);
+  await fs.mkdir(path.join(dir, 'originals'), { recursive: true });
+  await fs.mkdir(path.join(dir, 'web'), { recursive: true });
+  const photos: Photobook['photos'] = [];
+  for (const photo of book.photos) {
+    const original = backup && photo.original ? await getPrivate(`${key}/originals/${photo.original}`) : null;
+    const there = await fetch(`${publicPhotoBase(slug)}/${photo.id}.jpg`).catch(() => null);
+    // A photo that was never published has no web copy online. Redrawing it drops the camera data, as in webCopy.ts.
+    const web = there?.ok
+      ? Buffer.from(await there.arrayBuffer())
+      : original && (await sharp(original).rotate().resize(2400, 2400, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 86 }).toBuffer());
+    if (!web) throw new Error('A photo of this book could not be fetched. Check the connection and try again.');
+    // Without an original, the web copy stands in for it, and is marked so that it is never backed up as one.
+    const file = original ? photo.original : `${photo.id}.jpg`;
+    await fs.writeFile(path.join(dir, 'originals', file), original ?? web);
+    await fs.writeFile(path.join(dir, 'originals', `${file}.backed-up`), '');
+    await fs.writeFile(path.join(dir, 'web', `${photo.id}.jpg`), web);
+    photos.push({ ...photo, original: file });
+  }
+  const draft = { ...book, photos };
+  if (backup) await fs.writeFile(path.join(dir, 'backed-up'), draft.updatedAt);
+  await writeDraft(draft); // last, so a half-fetched book never counts as a draft
+  return draft;
+}
+
 export async function unpublish(slug: string): Promise<void> {
   const book = await readPublished(slug);
   if (!book) return;
@@ -126,8 +169,6 @@ async function onGitHub(slug: string): Promise<string | null> {
   );
 }
 
-const comparable = (book: Photobook) => JSON.stringify({ ...publishedDesign(book), updatedAt: '' });
-
 export async function listStatuses(): Promise<Status[]> {
   const drafts = await listDrafts();
   const published = await listPublished();
@@ -138,14 +179,14 @@ export async function listStatuses(): Promise<Status[]> {
       const design = published.find((b) => b.slug === slug) ?? null;
       const remote = await onGitHub(slug);
       const site = design
-        ? remote && comparable(JSON.parse(remote)) === comparable(design) ? 'live' : 'waiting-for-push'
+        ? remote && sameDesign(JSON.parse(remote), design) ? 'live' : 'waiting-for-push'
         : remote ? 'removal-waiting-for-push' : 'not-on-site';
       return {
         slug,
         title: (draft ?? design)!.title,
         draft,
         published: design,
-        unpublishedChanges: Boolean(draft && design && comparable(draft) !== comparable(design)),
+        unpublishedChanges: Boolean(draft && design && !sameDesign(draft, design)),
         site,
         backedUp: draft ? await isBackedUp(draft) : true,
       };

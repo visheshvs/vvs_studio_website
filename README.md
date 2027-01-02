@@ -114,6 +114,22 @@ Run `npm run dev`, then open `http://localhost:3000/designer` to design and mana
 - `npm test` checks the photobook layout rules.
 - Code lives in `components/photobook/` and `lib/photobook/`. Terms are in [GLOSSARY.md](GLOSSARY.md), and the reasons for a local-only Designer are in [docs/adr](docs/adr/0001-local-only-photobook-designer.md).
 
+**Save draft** (or Command-S) saves the book on this Mac and backs it up. Changes also save on their own. A draft is never public, and the top bar says whether the book is a draft, published, or published with draft changes. If the same book was saved in another tab, the older tab says so and saves nothing.
+
+**Arrange pages** shows every page at once. Drag a page to another place, or choose it and use the arrow keys. The covers stay. Facing pages that share a photo move together and always start on a left page.
+
+**Remove pages** in Arrange pages (Shift-click to choose several), or with **Remove this page** beside an open page. It asks first when something is on them, the photos stay in the tray, and Undo brings the pages back.
+
+**Laying out.** Shift-click selects several things, to move, line up or space evenly. Command-C, X, V and D copy, cut, paste and duplicate, also onto another page. Double-click a photo to crop it: drag moves it in its frame, scrolling zooms. **Keep original shape** locks a frame to its photo's proportions. **Auto-layout** in the photo tray makes pages from the photos chosen there: blank pages first, then new ones at the end. The tray also marks which photos are used. Rules and tests: `lib/photobook/layout.ts`.
+
+**Music to read with** (beside the cover) suggests a track or album to the reader. Paste a link from SoundCloud or Spotify, or the embed code from Bandcamp (Share / Embed on the track's page). The player shows below the book once the reader asks for it, and nothing is loaded from the other site before that. Spotify plays only a preview to people who are not signed in there.
+
+**Check book** lists empty frames, blank pages, photos that may look blurry, and words in the fold or off the page. **Publish** shows the same list first, and can go ahead anyway.
+
+Fonts are in `lib/photobook/model.ts` (`FONTS`) and `lib/photobook/fonts.ts`; a new one goes in both.
+
+**Edit** on a published book opens its draft. Where there is none, such as in another copy of this folder, it is made from the private backup, or from the published pages when there is no backup. Visitors keep seeing the published version until **Publish changes** and a push.
+
 **Publish** uploads the placed photos to the public bucket and writes the design to `content/photobooks/`. It goes live when that is committed and pushed. Your R2 key needs access to both buckets.
 
 **Export PDF** makes one PDF (front cover, pages, back cover) from the original photos, saved in `photobook-drafts/<book>/export/`.

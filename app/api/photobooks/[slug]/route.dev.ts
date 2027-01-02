@@ -8,6 +8,10 @@ export async function PUT(request: Request, { params }: Context) {
   if (refused) return refused;
   const { slug } = await params;
   const book = await request.json();
-  if (book?.slug !== slug || !Array.isArray(book.pages) || !(await readDraft(slug))) return new Response('Unknown photobook', { status: 400 });
-  return Response.json({ backup: await saveDraft({ ...book, updatedAt: new Date().toISOString() }) });
+  const draft = await readDraft(slug);
+  if (book?.slug !== slug || !Array.isArray(book.pages) || !draft) return new Response('Unknown photobook', { status: 400 });
+  // `updatedAt` is the version the page started from. Another tab may have saved since.
+  if (book.updatedAt !== draft.updatedAt) return new Response('This photobook was changed in another tab', { status: 409 });
+  const updatedAt = new Date().toISOString();
+  return Response.json({ updatedAt, backup: await saveDraft({ ...book, updatedAt }) });
 }

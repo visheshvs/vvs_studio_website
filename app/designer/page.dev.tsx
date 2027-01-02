@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Backup, ShowInFinder } from '@/components/photobook/BookActions';
+import { Backup, EditPublished, ShowInFinder } from '@/components/photobook/BookActions';
 import NewBook from '@/components/photobook/NewBook';
 import PublishButtons from '@/components/photobook/PublishButtons';
 import styles from '@/components/photobook/designer.module.css';
@@ -64,18 +64,18 @@ export default async function DesignerHome() {
               <p>{shapeName(book.shape)} · {book.pages.length} pages · last saved {new Date(book.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</p>
               <p>
                 <strong>{SITE_TEXT[site]}</strong>
-                {unpublishedChanges && <em> · has changes you have not published</em>}
+                {unpublishedChanges && <em> · has draft changes you have not published</em>}
                 {draft && <> · <Backup slug={slug} backedUp={backedUp} /></>}
               </p>
               <div>
-                {draft && <Link href={`/designer/${slug}`}>Design</Link>}
+                {draft ? <Link href={`/designer/${slug}`}>Edit</Link> : <EditPublished slug={slug} />}
                 <Link href={`/photobooks/${slug}`}>Preview</Link>
                 {site === 'live' && <Out href={`${LIVE}/${slug}`}>Live page</Out>}
                 <Out href={links.privateFiles}>Private files</Out>
                 {published && <Out href={links.publicFiles}>Public files</Out>}
                 {published?.photos[0] && <Out href={`${publicPhotoBase(slug)}/${published.photos[0].id}.jpg`}>A public photo</Out>}
                 {draft && <ShowInFinder slug={slug} />}
-                {draft && <PublishButtons book={draft} initial={published?.updatedAt ?? null} saved />}
+                {draft && <PublishButtons book={draft} initial={published?.updatedAt ?? null} />}
               </div>
             </li>
           );

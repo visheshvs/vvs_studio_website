@@ -42,7 +42,7 @@ export function ElementView({ element: e, photos, photoBase, designing }: { elem
         src={`${photoBase}/${photo.id}.jpg`}
         alt=""
         draggable={false}
-        style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${e.focusX * 100}% ${e.focusY * 100}%` }}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${e.focusX * 100}% ${e.focusY * 100}%`, ...(e.zoom && e.zoom > 1 ? { transform: `scale(${e.zoom})`, transformOrigin: `${e.focusX * 100}% ${e.focusY * 100}%` } : {}) }}
       />
     </div>
   );
