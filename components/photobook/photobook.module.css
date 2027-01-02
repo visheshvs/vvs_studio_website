@@ -17,6 +17,20 @@
 .bar :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .bar button:disabled { opacity: 0.35; cursor: default; background: none; }
 @media (max-width: 640px) { header.bar { grid-template-columns: 1fr auto; } header.bar > span:not(.tools) { display: none; } .bar :is(a, button) { padding: 0 0.75rem; } }
+.listen { display: flex; align-items: center; justify-content: center; gap: 0.75rem; padding: 0 1rem; font-size: 0.8125rem; }
+.listen p { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.listen a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.listen button { flex: none; height: 2.25rem; padding: 0 0.75rem; color: inherit; border: 1px solid rgba(244, 244, 241, 0.28); border-radius: 3px; background: none; font: inherit; font-weight: 500; cursor: pointer; }
+.listen button:hover { background: rgba(244, 244, 241, 0.1); }
+.listen :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.player { flex: 0 1 20rem; min-width: 0; border: 0; color-scheme: normal; }
+.player[data-hidden] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+@media (max-width: 640px) {
+  .listen { gap: 0.5rem; }
+  .listen button { height: 44px; }
+  header.bar { gap: 0.5rem; }
+  header.bar :is(a, button) { padding: 0 0.5rem; }
+}
 .tools { display: flex; gap: 0.5rem; }
 /* PROTOTYPE: the paper pages lie over the present ones and take their place when they are ready. */
 .desk { flex: 1; min-height: 0; position: relative; display: grid; }

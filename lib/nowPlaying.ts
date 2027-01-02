@@ -44,6 +44,7 @@ function player(): HTMLAudioElement {
   // Nor does it play over a film, or over a player from another site: those live in frames, and a
   // click into one is all that this page gets to know.
   window.addEventListener('blur', () => { if (inOtherPlayer()) made.pause(); });
+  if (typeof BroadcastChannel !== 'undefined') new BroadcastChannel(TABS).onmessage = () => { settle(); made.pause(); };
   return made;
 }
 
@@ -100,4 +101,13 @@ export const toggle = () => { if (state.playing) pause(); else if (state.track) 
 export const pause = () => { settle(); keepPaused(true); audio?.pause(); };
 // A film on the page begins: the music stops for it, and may start by itself on the next visit's page.
 export const makeWay = () => { settle(); audio?.pause(); };
+// A photobook's own music begins: the record stops, also where the site is open in another tab.
+const TABS = 'studio-music-stops';
+export const pauseEverywhere = () => {
+  pause();
+  if (typeof BroadcastChannel === 'undefined') return;
+  const tabs = new BroadcastChannel(TABS);
+  tabs.postMessage('stop');
+  tabs.close();
+};
 export const seek = (to: number) => { if (audio && state.length) audio.currentTime = to; };
