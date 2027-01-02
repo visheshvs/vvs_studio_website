@@ -1,0 +1,411 @@
+{
+  "slug": "buckskin",
+  "title": "Buckskin Gulch",
+  "shape": {
+    "w": 12,
+    "h": 9
+  },
+  "front": {
+    "id": "5a0i394r",
+    "background": "#f4f1ea",
+    "elements": [
+      {
+        "id": "svkheb4c",
+        "type": "photo",
+        "photoId": "aavpymtg",
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 1,
+        "focusX": 0.5,
+        "focusY": 0.5
+      },
+      {
+        "id": "6mrw6j7i",
+        "type": "text",
+        "x": 0.24,
+        "y": 0.771472613971794,
+        "w": 0.7,
+        "h": 0.09661309719033562,
+        "text": "Buckskin",
+        "font": "lora",
+        "size": 0.08,
+        "color": "#f4dbbe",
+        "align": "right",
+        "lineHeight": 1.3,
+        "letterSpacing": 0.28
+      }
+    ]
+  },
+  "back": {
+    "id": "wcugh1m1",
+    "background": "#8c5c32",
+    "elements": [
+      {
+        "id": "mtjxwvny",
+        "type": "text",
+        "x": 0.06000000000000005,
+        "y": 0.771472613971794,
+        "w": 0.7,
+        "h": 0.09661309719033562,
+        "text": "Gulch",
+        "font": "lora",
+        "size": 0.08,
+        "color": "#f4dbbe",
+        "align": "left",
+        "lineHeight": 1.3,
+        "letterSpacing": 0.28
+      }
+    ]
+  },
+  "spine": {
+    "text": "Buckskin",
+    "font": "lora",
+    "color": "#f4dbbe",
+    "background": "#8c5c32"
+  },
+  "pages": [
+    {
+      "id": "mf12bptu",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "90ymthza",
+          "type": "photo",
+          "photoId": "7d9smiaw",
+          "x": 0.1,
+          "y": 0.06,
+          "w": 0.8,
+          "h": 0.43,
+          "focusX": 0.5,
+          "focusY": 0.38
+        },
+        {
+          "id": "bd13tto8",
+          "type": "photo",
+          "photoId": "g8f11qas",
+          "x": 0.1,
+          "y": 0.51,
+          "w": 0.8,
+          "h": 0.43,
+          "focusX": 0.5,
+          "focusY": 0.42
+        }
+      ]
+    },
+    {
+      "id": "notxw04o",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "99a3fanv",
+          "type": "photo",
+          "photoId": "c8h1y5np",
+          "x": 0.06,
+          "y": 0.08,
+          "w": 0.8799999999999999,
+          "h": 0.84,
+          "focusX": 0,
+          "focusY": 0.5
+        }
+      ]
+    },
+    {
+      "id": "tahhayxg",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "sncve4as",
+          "type": "photo",
+          "photoId": "16pr1qhn",
+          "x": 0.06000000000000005,
+          "y": 0.08,
+          "w": 0.8799999999999999,
+          "h": 0.84,
+          "focusX": 0,
+          "focusY": 0.48
+        }
+      ]
+    },
+    {
+      "id": "lmmsbpsy",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "nu5806qk",
+          "type": "photo",
+          "photoId": "gtd38grn",
+          "x": 0.06,
+          "y": 0.15000000000000002,
+          "w": 0.35,
+          "h": 0.7,
+          "focusX": 0.5,
+          "focusY": 0.5
+        },
+        {
+          "id": "9zu0szq6",
+          "type": "photo",
+          "photoId": "hqa3r0qb",
+          "x": 0.4388707438556382,
+          "y": 0.35891264691508556,
+          "w": 0.5011292561443618,
+          "h": 0.4910873530849144,
+          "focusX": 0,
+          "focusY": 0.53
+        }
+      ]
+    },
+    {
+      "id": "c8bti455",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "q0c5ctjs",
+          "type": "photo",
+          "photoId": "bri2ijqc",
+          "x": 0.5899999999999999,
+          "y": 0.15000000000000002,
+          "w": 0.35,
+          "h": 0.7,
+          "focusX": 0.5,
+          "focusY": 0.5
+        }
+      ]
+    },
+    {
+      "id": "72xbvjrq",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "op26in96",
+          "type": "photo",
+          "photoId": "0bpq1nmh",
+          "x": 0,
+          "y": 0,
+          "w": 0.560312729648077,
+          "h": 1,
+          "focusX": 0.5,
+          "focusY": 0.5
+        }
+      ]
+    },
+    {
+      "id": "p49f1yai",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "l6fh20m5",
+          "type": "photo",
+          "photoId": "t9tvq3yc",
+          "x": 0.1344206744508858,
+          "y": 0.14332101883706638,
+          "w": 0.7311586510982282,
+          "h": 0.7133579623258672,
+          "focusX": 0.5,
+          "focusY": 0.5
+        }
+      ]
+    },
+    {
+      "id": "zmwz2lpt",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "vu632dak",
+          "type": "photo",
+          "photoId": "ozaahruf",
+          "x": 0.06,
+          "y": 0.24346581699061776,
+          "w": 0.8799999999999999,
+          "h": 0.5130683660187645,
+          "focusX": 0.5,
+          "focusY": 0.8
+        }
+      ]
+    },
+    {
+      "id": "a8quvdiv",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "wortpsbn",
+          "type": "photo",
+          "photoId": "urb9f7fz",
+          "x": 0.06000000000000005,
+          "y": 0.24346581699061776,
+          "w": 0.8799999999999999,
+          "h": 0.5130683660187645,
+          "focusX": 0.43,
+          "focusY": 0
+        }
+      ]
+    },
+    {
+      "id": "tyfjmwn9",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "8fzudwfp",
+          "type": "photo",
+          "photoId": "zto5lc68",
+          "x": 0.06000000000000005,
+          "y": 0.06000000000000005,
+          "w": 0.8799999999999999,
+          "h": 0.8799999999999999,
+          "focusX": 0.5,
+          "focusY": 0.57
+        }
+      ]
+    },
+    {
+      "id": "ls7ucjbj",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "bilexl0r",
+          "type": "photo",
+          "photoId": "37desyvz",
+          "x": 0.10000000000000009,
+          "y": 0.28500000000000003,
+          "w": 0.8,
+          "h": 0.43,
+          "focusX": 0.5,
+          "focusY": 0.41
+        }
+      ]
+    },
+    {
+      "id": "un1tl80a",
+      "background": "#ffffff",
+      "elements": [
+        {
+          "id": "f4ngkkgg",
+          "type": "photo",
+          "photoId": "rs36ak0l",
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1,
+          "focusX": 0,
+          "focusY": 0
+        }
+      ]
+    }
+  ],
+  "photos": [
+    {
+      "id": "aavpymtg",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    },
+    {
+      "id": "gtd38grn",
+      "name": "",
+      "width": 4160,
+      "height": 6240,
+      "original": ""
+    },
+    {
+      "id": "hqa3r0qb",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    },
+    {
+      "id": "bri2ijqc",
+      "name": "",
+      "width": 4160,
+      "height": 6240,
+      "original": ""
+    },
+    {
+      "id": "c8h1y5np",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    },
+    {
+      "id": "16pr1qhn",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    },
+    {
+      "id": "t9tvq3yc",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    },
+    {
+      "id": "37desyvz",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    },
+    {
+      "id": "zto5lc68",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    },
+    {
+      "id": "rs36ak0l",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    },
+    {
+      "id": "0bpq1nmh",
+      "name": "",
+      "width": 4160,
+      "height": 6240,
+      "original": ""
+    },
+    {
+      "id": "ozaahruf",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    },
+    {
+      "id": "urb9f7fz",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    },
+    {
+      "id": "7d9smiaw",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    },
+    {
+      "id": "g8f11qas",
+      "name": "",
+      "width": 6240,
+      "height": 4160,
+      "original": ""
+    }
+  ],
+  "checkPages": [],
+  "updatedAt": "2027-01-02T06:13:59.729Z",
+  "insideColor": "#000000",
+  "track": {
+    "service": "bandcamp",
+    "title": "",
+    "link": "https://jakexerxesfussell.bandcamp.com/album/out-of-sight",
+    "player": "https://bandcamp.com/EmbeddedPlayer/track=3557554057/size=small/bgcol=15171c/linkcol=f4f4f1/transparent=true/"
+  }
+}
