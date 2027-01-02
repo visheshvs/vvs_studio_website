@@ -99,6 +99,22 @@ export function slugify(title: string): string {
 
 export const isSlug = (value: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value);
 
+// A book lives at /designer/<slug>, beside the Designer's own pages, so these names are never a book's.
+export const RESERVED = ['wall', 'pictures', 'music', 'log', 'photos', 'waiting'];
+
+// The slug for a new book. A title that would take one of the Designer's own addresses gets "-book" after it
+// ("Music" is music-book), and then a number for as long as a book in `taken` has that too. A title that
+// is simply another book's is left alone: the caller says that the book already exists.
+export function freeSlug(title: string, taken: string[] = []): string {
+  const plain = slugify(title);
+  if (!RESERVED.includes(plain)) return plain;
+  const safe = `${plain}-book`;
+  for (let n = 1; ; n++) {
+    const slug = n === 1 ? safe : `${safe}-${n}`;
+    if (!taken.includes(slug)) return slug;
+  }
+}
+
 export function newText(partial: Partial<TextElement> = {}): TextElement {
   return {
     id: newId(), type: 'text', x: 0.15, y: 0.42, w: 0.7, h: 0.16, text: 'Your words here',
@@ -111,11 +127,12 @@ export function newPhoto(partial: Partial<PhotoElement> = {}): PhotoElement {
   return { id: newId(), type: 'photo', photoId: null, x: 0.1, y: 0.1, w: 0.8, h: 0.8, focusX: 0.5, focusY: 0.5, ...partial };
 }
 
-export function newBook(title: string, shape: Shape): Photobook {
+// `taken` names the slugs other books have, which matters only for a title the Designer uses itself (freeSlug).
+export function newBook(title: string, shape: Shape, taken: string[] = []): Photobook {
   const front = newPage('#f4f1ea');
   front.elements.push(newText({ text: title, size: 0.08 }));
   return {
-    slug: slugify(title),
+    slug: freeSlug(title, taken),
     title,
     shape,
     front,

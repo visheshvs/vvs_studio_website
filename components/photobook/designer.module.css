@@ -17,6 +17,8 @@
 .tray button { padding: 0; flex: none; }
 .tray img { width: 100%; border-radius: 5px; }
 .upload { display: block; text-align: center; cursor: pointer; }
+.tray .library { display: grid; flex: none; }
+.tray .library > button { padding: 0.25rem 0.5rem; }
 .inspector { grid-area: inspector; }
 .inspector label { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .inspector input[type='range'], .inspector input[type='number'] { width: 7rem; }

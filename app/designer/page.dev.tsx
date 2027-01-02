@@ -2,8 +2,11 @@ import Link from 'next/link';
 import { Backup, EditPublished, ShowInFinder } from '@/components/photobook/BookActions';
 import NewBook from '@/components/photobook/NewBook';
 import PublishButtons from '@/components/photobook/PublishButtons';
+import Waiting from '@/components/designer/Waiting';
 import home from '@/components/designer/home.module.css';
 import styles from '@/components/photobook/designer.module.css';
+import { listLibrary } from '@/lib/designerLibrary';
+import { readWaiting } from '@/lib/designerWaitingStore';
 import { readWall } from '@/lib/galleryWallStore';
 import { readLog } from '@/lib/listeningLogStore';
 import { readTracks } from '@/lib/musicStore';
@@ -43,7 +46,10 @@ const Out = ({ href, children }: { href: string; children: React.ReactNode }) =>
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 export default async function DesignerHome() {
-  const [books, wall, kept, shown, tracks, log] = await Promise.all([listStatuses(), readWall(), readKept(), readShown(), readTracks(), readLog()]);
+  const [books, wall, kept, shown, tracks, log, waitingToGoLive, library] = await Promise.all([
+    listStatuses(), readWall(), readKept(), readShown(), readTracks(), readLog(), readWaiting(),
+    listLibrary().catch(() => null), // the library is its own department: if it cannot be read, the rest of the page still shows
+  ]);
   const all = cloudflare(), online = r2Ready();
   // What each editor holds now, in a line.
   const hung = wall.frames.filter((f) => f.photo).length, toUpload = wall.frames.filter((f) => f.photo && !f.photo.up).length;
@@ -53,6 +59,8 @@ export default async function DesignerHome() {
     <main className={`${styles.home} ${home.page}`}>
       <h1>Designer</h1>
       <p className={home.lead}>Everything here runs only on this Mac. Publish and Upload send files to Cloudflare, and the site itself changes at the next push.</p>
+
+      <Waiting items={waitingToGoLive.items} git={waitingToGoLive.git} />
 
       <div className={home.cols}>
         <section className={home.dept} id="photobooks" aria-labelledby="dept-books">
@@ -96,7 +104,7 @@ export default async function DesignerHome() {
               );
             })}
           </ul>
-          <div className={home.new}>
+          <div className={home.new} id="new-book">
             <h3>A new photobook</h3>
             <NewBook />
           </div>
@@ -118,6 +126,11 @@ export default async function DesignerHome() {
                 <p className={home.now}>{places.length} of {plural(SLOTS.length, 'place')} have a photo{changed > 0 && `, ${changed} not uploaded yet`}</p>
                 <p className={home.more}><a href="/" target="_blank">See it in the room</a></p>
               </li>
+              <li>
+                <h3><Link href="/designer/photos">Photo library</Link></h3>
+                <p>Every photo that is on this Mac for the site, to use again anywhere.</p>
+                <p className={home.now}>{library ? plural(library.length, 'photo') : 'The library could not be read just now'}</p>
+              </li>
             </ul>
           </section>
 
@@ -137,13 +150,14 @@ export default async function DesignerHome() {
                 <p className={home.more}>
                   {waiting > 0 && <Link href="/designer/log/rate">Rate the waiting</Link>}
                   <Link href="/designer/log/playlist">Bring in a playlist</Link>
+                  <Link href="/designer/log/stats">Heard in numbers</Link>
                   <a href="/heard" target="_blank">See Heard</a>
                 </p>
               </li>
             </ul>
           </section>
 
-          <section className={home.dept} aria-labelledby="dept-storage">
+          <section className={home.dept} id="storage" aria-labelledby="dept-storage">
             <header><h2 id="dept-storage">Storage</h2><p>Cloudflare, where the files live</p></header>
             <p className={home.ready} data-on={online || undefined}>{online ? 'Uploading is set up on this Mac.' : 'Uploading is off: this copy of the site has no Cloudflare keys.'}</p>
             <dl className={home.places}>

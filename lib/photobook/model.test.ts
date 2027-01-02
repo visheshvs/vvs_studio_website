@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { publishedDesign, applyPreset, changeShape, newBook, newPage, newPhoto, newText, movePage, nudgePage, PRESETS, removePages, sameDesign, slugify, snap, spreads, visibleElements } from './model.ts';
+import { publishedDesign, applyPreset, changeShape, freeSlug, newBook, newPage, newPhoto, newText, movePage, nudgePage, PRESETS, removePages, RESERVED, sameDesign, slugify, snap, spreads, visibleElements } from './model.ts';
 
 test('page 1 sits alone on the right', () => {
   assert.deepEqual(spreads(4), [[null, 0], [1, 2], [3, null]]);
@@ -131,4 +131,19 @@ test('pages sharing a photo still face each other after any one page is removed'
       }
     }
   }
+});
+
+test('a book never takes one of the Designer\'s own addresses', () => {
+  assert.equal(freeSlug('Music'), 'music-book');
+  assert.equal(freeSlug('  WALL! '), 'wall-book');
+  for (const name of RESERVED) assert.ok(!RESERVED.includes(freeSlug(name)));
+  for (const title of ['Music', 'Wall', 'Log', 'Pictures', 'Photos', 'Waiting']) assert.equal(newBook(title, { w: 8, h: 8 }).slug, `${title.toLowerCase()}-book`);
+  // Nor the safe name another book already has.
+  assert.equal(freeSlug('Music', ['music-book']), 'music-book-2');
+  assert.equal(newBook('Music', { w: 8, h: 8 }, ['music-book', 'music-book-2']).slug, 'music-book-3');
+  // Other titles, and the books that exist, keep the slug they always had.
+  assert.equal(freeSlug('Music for Airports', ['music-for-airports']), 'music-for-airports');
+  assert.equal(freeSlug('Buckskin Gulch'), 'buckskin-gulch');
+  assert.equal(newBook('Logbook', { w: 8, h: 8 }).slug, 'logbook');
+  assert.equal(newBook('Music', { w: 8, h: 8 }).title, 'Music');
 });

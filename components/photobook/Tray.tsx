@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import LibraryPicker from '@/components/designer/LibraryPicker';
 import { PACES, photoUses, type Pace } from '@/lib/photobook/layout';
 import type { Photo, Photobook } from '@/lib/photobook/model';
 import styles from './designer.module.css';
@@ -41,6 +42,8 @@ export default function Tray({ book, photoBase, busy, onUpload, onPlace, onLayOu
           }}
         />
       </label>
+      {/* Photos that are already on this Mac, in another book, on the wall or in the room: they come in as dropped files do. */}
+      <div className={styles.library}><LibraryPicker onPick={onUpload} disabled={Boolean(busy)} /></div>
       {book.photos.length > 0 && (
         <button className={styles.wide} aria-pressed={chosen !== null} onClick={() => setChosen(chosen ? null : unused.map((p) => p.id))}>Auto-layout</button>
       )}
