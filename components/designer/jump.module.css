@@ -1,0 +1,21 @@
+/* The jump box (JumpBox.tsx): its button in the bar, and the dialog. */
+.open { display: inline-flex; align-items: center; gap: 0.5rem; align-self: center; flex: none; padding: 0.25rem 0.5rem 0.25rem 0.625rem; border: 1px solid #57534e; border-radius: 6px; background: #292524; color: #e7e5e4; font: inherit; cursor: pointer; }
+.open:hover { color: #fff; border-color: #a8a29e; }
+.open:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.open kbd { padding: 0.0625rem 0.25rem; border-radius: 4px; background: #44403c; color: #d6d3d1; font: inherit; font-size: 0.6875rem; }
+
+.box { width: min(38rem, calc(100vw - 1.5rem)); max-height: none; margin: 12vh auto auto; padding: 0; border: 1px solid #d6d3d1; border-radius: 10px; background: #fafaf9; color: #1c1917; color-scheme: light; font: 400 0.8125rem/1.45 var(--font-inter), sans-serif; white-space: normal; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); overflow: hidden; }
+.box::backdrop { background: rgba(28, 25, 23, 0.45); }
+.inside { display: flex; flex-direction: column; max-height: min(32rem, 76vh); }
+.field { flex: none; box-sizing: border-box; width: 100%; padding: 0.875rem 1rem; border: 0; border-bottom: 1px solid #d6d3d1; background: #fff; color: inherit; font: inherit; font-size: 1rem; }
+.field:focus-visible { outline: 2px solid #1c1917; outline-offset: -2px; border-radius: 10px 10px 0 0; }
+.list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0.25rem; list-style: none; }
+.list li { font-size: 0.8125rem; line-height: 1.45; display: flex; align-items: baseline; gap: 0.75rem; margin: 0; padding: 0.4375rem 0.75rem; border-radius: 6px; cursor: pointer; }
+.list li[aria-selected='true'] { background: #1c1917; color: #fff; }
+.title { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.sub { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #57534e; }
+.kind { flex: none; margin-left: auto; color: #57534e; }
+.list li[aria-selected='true'] :is(.sub, .kind) { color: #d6d3d1; }
+.box .foot { flex: none; margin: 0; font-size: 0.8125rem; line-height: 1.45; padding: 0.5rem 1rem; border-top: 1px solid #d6d3d1; color: #57534e; }
+/* On a phone the few words more go under the title. */
+@media (max-width: 30rem) { .list li { flex-wrap: wrap; gap: 0 0.75rem; } .title { max-width: 70%; } .sub { order: 3; flex: none; width: 100%; } }

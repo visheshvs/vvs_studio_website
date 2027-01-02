@@ -2,7 +2,9 @@
 // wall is one file, content/gallery-wall.json, written by the Designer on the Mac and read by the site.
 // Plain functions and tables, used by the Designer's canvas, the 3D room and the Photo Gallery page.
 // Everything on the wall is measured in centimetres, from the top left corner of the part that is free.
+import { align, type Way } from './photobook/layout.ts';
 import type { At } from './roomPictures.ts';
+export type { Way };
 
 // The free part of the wall in the room's own metres: from the paper lantern (z0) to the projector's
 // picture (z1), and from just above the speakers to just under the ceiling. Seen from the room, z
@@ -41,6 +43,7 @@ export type Frame = {
   color: string;
   photo?: WallPhoto;
   title?: string; caption?: string; place?: string; year?: number;
+  camera?: string;        // what the photo was taken with, for the label
 };
 // `order` is there once the walk has been arranged by hand; until then it goes left to right.
 // `remove` names files that are still on the media site though no frame has them any more.
@@ -163,7 +166,7 @@ function cleanFrame(f: Partial<Frame>): Frame {
     id: f.id!, shape: f.shape!, x: num(f.x), y: num(f.y), width: num(f.width),
     mat: mat === null || Object.hasOwn(MATS, mat) || isHex(mat) ? mat : 'offwhite',
     color: Object.hasOwn(BARS, color) || isHex(color) ? color : 'black',
-    photo: cleanPhoto(f.photo), title: text(f.title, 120), caption: text(f.caption, 400), place: text(f.place, 120),
+    photo: cleanPhoto(f.photo), title: text(f.title, 120), caption: text(f.caption, 400), place: text(f.place, 120), camera: text(f.camera, 80),
     year: Number.isInteger(year) && year >= 1800 && year <= 2100 ? year : undefined,
   };
   return JSON.parse(JSON.stringify(out)); // leaves out what is not there
@@ -180,6 +183,144 @@ export function cleanWall(input: unknown, before: Wall = EMPTY_WALL): Wall {
   const remove = [...online].filter((file) => !used.has(file));
   const order = Array.isArray(given.order) ? [...new Set(given.order)].filter((id) => frames.some((f) => f.id === id)) : null;
   return { frames, ...(order?.length ? { order } : {}), ...(remove.length ? { remove } : {}) };
+}
+
+// ---- several frames at once ----
+
+// The named frames, all moved by the same amount.
+export const shift = (frames: Frame[], ids: string[], dx: number, dy: number): Frame[] => frames.map((f) => (ids.includes(f.id) ? { ...f, x: num(f.x + dx), y: num(f.y + dy) } : f));
+// The box round several frames.
+export function around(frames: (Sized & Pick<Frame, 'x' | 'y'>)[]): Box {
+  const boxes = frames.map(boxOf), x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+  return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
+}
+// Lines the named frames up with each other, or spaces them evenly (across, down), by the same rule as the
+// photobook Designer. One frame alone lines up with the wall. The answer may not hang: ask whyNot.
+export function lineUp(frames: Frame[], ids: string[], way: Way): Frame[] {
+  const chosen = frames.filter((f) => ids.includes(f.id)), placed = align(chosen.map(boxOf), way, { x: 0, y: 0, w: WALL_W, h: WALL_H });
+  return frames.map((f) => { const i = chosen.indexOf(f); return i < 0 ? f : { ...f, x: num(placed[i].x), y: num(placed[i].y) }; });
+}
+
+// Two frames change photos. The label goes with its photo, since it tells about the photo; the frame
+// keeps its place, its size, its shape and its colours.
+const ABOUT = ['photo', 'title', 'caption', 'place', 'year', 'camera'] as const;
+export function swapPhotos(frames: Frame[], a: string, b: string): Frame[] {
+  const one = frames.find((f) => f.id === a), other = frames.find((f) => f.id === b);
+  if (!one || !other || one === other) return frames;
+  const carry = (to: Frame, from: Frame) => { const out: Record<string, unknown> = { ...to }; for (const key of ABOUT) { delete out[key]; if (from[key] !== undefined) out[key] = from[key]; } return out as Frame; };
+  return frames.map((f) => (f === one ? carry(one, other) : f === other ? carry(other, one) : f));
+}
+
+// What a photo's own data says, and what of it a frame's label still lacks. What is typed already stays.
+export type Facts = { taken?: string; year?: number; camera?: string };
+export function missing(f: Pick<Frame, 'year' | 'camera'>, facts: Facts): Pick<Frame, 'year' | 'camera'> {
+  return { ...(f.year === undefined && facts.year ? { year: facts.year } : {}), ...(!f.camera && facts.camera ? { camera: facts.camera.slice(0, 80) } : {}) };
+}
+
+// ---- arrangements ----
+
+// Ready-made ones, as a place to start from. Every frame keeps its photo, its colours and its shape.
+export const READY = { grid: 'Grid', row: 'Row', salon: 'Salon' } as const;
+export type Ready = keyof typeof READY;
+const GAPS = [GAP, 3, 1.5]; // between the frames, and as much again from the wall's edges
+const MOST_SIDE = 50; // a frame in a grid or a row is never longer than this
+const sized = (f: Frame, width: number) => ({ ...f, width: Math.floor(width * 100) / 100 });
+const roomy = (f: Frame) => f.width >= smallestWidth(f.shape) - HAIR;
+
+// Equal squares in rows, each frame as big as its square lets it be, the last row in the middle.
+function grid(frames: Frame[]): Frame[] | null {
+  const n = frames.length;
+  let best: { side: number; across: number; gap: number } | null = null;
+  for (const gap of GAPS) {
+    for (let across = 1; across <= n; across++) {
+      const down = Math.ceil(n / across), side = Math.min(MOST_SIDE, (WALL_W - (across + 1) * gap) / across, (WALL_H - (down + 1) * gap) / down);
+      if ((!best || side > best.side + HAIR) && frames.every((f) => roomy(sized(f, Math.min(widthFor(f, side), widthFor(f, side, 'h')))))) best = { side, across, gap };
+    }
+    if (best) break;
+  }
+  if (!best) return null;
+  const { side, across, gap } = best, down = Math.ceil(n / across), top = (WALL_H - down * side - (down - 1) * gap) / 2;
+  return frames.map((f, i) => {
+    const row = Math.floor(i / across), inRow = Math.min(across, n - row * across), left = (WALL_W - inRow * side - (inRow - 1) * gap) / 2;
+    const fitted = sized(f, Math.min(widthFor(f, side), widthFor(f, side, 'h'))), { w, h } = sizeOf(fitted);
+    return { ...fitted, x: num(left + (i % across) * (side + gap) + (side - w) / 2), y: num(top + row * (side + gap) + (side - h) / 2) };
+  });
+}
+// One line at one height, in the middle of the wall.
+function row(frames: Frame[]): Frame[] | null {
+  const at = (high: number) => frames.map((f) => sized(f, widthFor(f, high, 'h')));
+  const long = (high: number, gap: number) => at(high).reduce((sum, f) => sum + sizeOf(f).w, 0) + (frames.length - 1) * gap;
+  const least = Math.max(...frames.map((f) => sizeOf({ ...f, width: smallestWidth(f.shape) }).h)) + 0.01;
+  for (const gap of GAPS) {
+    const room = WALL_W - 2 * gap;
+    if (long(least, gap) > room) continue;
+    let low = least, high = Math.min(MOST_SIDE, WALL_H - 2 * gap);
+    if (long(high, gap) > room) { for (let i = 0; i < 40; i++) { const mid = (low + high) / 2; if (long(mid, gap) > room) high = mid; else low = mid; } high = low; }
+    let x = (WALL_W - long(high, gap)) / 2;
+    return at(high).map((f) => { const { w, h } = sizeOf(f), placed = { ...f, x: num(x), y: num((WALL_H - h) / 2) }; x += w + gap; return placed; });
+  }
+  return null;
+}
+// A loose cluster round the middle: the biggest first, each next one in the free place nearest the middle.
+// The frames keep their sizes, and all get smaller together only where the wall is too full.
+function salon(frames: Frame[]): Frame[] | null {
+  const bigFirst = [...frames].sort((a, b) => sizeOf(b).w * sizeOf(b).h - sizeOf(a).w * sizeOf(a).h);
+  for (let scale = 1; scale > 0.2; scale *= 0.9) {
+    const placed: Frame[] = [];
+    for (const f of bigFirst) {
+      const smaller = sized(f, Math.max(smallestWidth(f.shape), f.width * scale)), place = freePlace(smaller, placed);
+      if (!place) break;
+      placed.push({ ...smaller, ...place });
+    }
+    if (placed.length < frames.length) continue;
+    const box = around(placed), dx = (WALL_W - box.w) / 2 - box.x, dy = (WALL_H - box.h) / 2 - box.y;
+    return frames.map((f) => { const p = placed.find((o) => o.id === f.id)!; return { ...p, x: num(p.x + dx), y: num(p.y + dy) }; });
+  }
+  return null;
+}
+// The wall's frames in a ready-made arrangement, in the order they are walked, or null where they cannot all hang so.
+export function arrange(wall: Wall, how: Ready): Frame[] | null {
+  if (!wall.frames.length) return null;
+  const laid = { grid, row, salon }[how](inOrder(wall));
+  if (!laid) return null;
+  const out = wall.frames.map((f) => laid.find((o) => o.id === f.id)!);
+  return whyNot(out) ? null : out;
+}
+
+// A saved arrangement: where each frame hung and how big it was. Working material of the Designer, kept
+// on the Mac beside the photos (lib/galleryWallStore.ts), not part of the site.
+export type Place = Pick<Frame, 'id' | 'x' | 'y' | 'width'>;
+export type Arrangement = { id: string; name: string; places: Place[] };
+export const MOST_SAVED = 30;
+export const placesOf = (frames: Frame[]): Place[] => frames.map(({ id, x, y, width }) => ({ id, x, y, width }));
+// Is this how the wall hangs now?
+export const isOnWall = (frames: Frame[], places: Place[]) => places.length > 0 && frames.length > 0 && frames.every((f) => { const p = places.find((o) => o.id === f.id); return !!p && Math.abs(p.x - f.x) < HAIR && Math.abs(p.y - f.y) < HAIR && Math.abs(p.width - f.width) < HAIR; });
+// Back to a saved arrangement. Only frames that still exist are moved and sized; none is taken down, and
+// none loses its photo. A frame hung since then keeps its place, or where that is taken now, gets the
+// nearest free one. Null where the frames can no longer all hang so.
+export function backTo(frames: Frame[], places: Place[]): Frame[] | null {
+  const known = (f: Frame) => places.find((p) => p.id === f.id);
+  const settled = frames.flatMap((f) => { const p = known(f); return p ? [{ ...f, x: num(p.x), y: num(p.y), width: num(p.width) }] : []; });
+  if (whyNot(settled)) return null;
+  for (const f of frames.filter((o) => !known(o))) {
+    const place = fits(f, [...settled, f]) ? f : freePlace(f, settled) ?? freePlace(f, settled, 0);
+    if (!place) return null;
+    settled.push({ ...f, x: place.x, y: place.y });
+  }
+  return frames.map((f) => settled.find((o) => o.id === f.id)!);
+}
+// Checks the saved arrangements before they are kept.
+export function cleanArrangements(input: unknown): Arrangement[] {
+  if (!Array.isArray(input)) throw new Error('The arrangements did not arrive');
+  if (input.length > MOST_SAVED) throw new Error(`${MOST_SAVED} saved arrangements at most. Remove one first`);
+  const list = input.map((a: Partial<Arrangement> | null): Arrangement => {
+    const name = text(a?.name, 60);
+    if (!/^[a-z0-9-]{1,40}$/.test(a?.id ?? '') || !Array.isArray(a?.places)) throw new Error('An arrangement did not arrive whole');
+    if (!name) throw new Error('An arrangement needs a name');
+    return { id: a!.id!, name, places: a!.places!.filter((p) => /^[a-z0-9-]{1,40}$/.test(p?.id ?? '') && Number(p.width) > 0).slice(0, MOST).map((p) => ({ id: p.id, x: num(p.x), y: num(p.y), width: num(p.width) })) };
+  });
+  if (new Set(list.map((a) => a.id)).size !== list.length) throw new Error('Two arrangements have the same name');
+  return list;
 }
 
 // ---- what the site shows ----

@@ -1,13 +1,13 @@
 'use client';
 // The Designer's "Bring in a playlist" page (this Mac only). A playlist exported with Exportify is
 // read here, the release behind each song is looked up (lib/playlistImport.ts), and the ones that
-// are ticked are added to Heard as not rated. Nothing is added without a tick.
+// are ticked are added to Heard as not rated. Nothing is added without a tick, and a release that is
+// in Heard already says which one it matches and is only added again when it is ticked on purpose.
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import home from '@/components/photobook/designer.module.css';
-import { byline, KIND_NAME, KINDS, type Kind, type Log, type Release } from '@/lib/listeningLog';
+import { byline, KIND_NAME, KINDS, matchOf, matchWords, type Kind, type Log, type Release } from '@/lib/listeningLog';
 import { byArtist, groupsOf, joined, songsOf, toRelease, type Asked, type Piece } from '@/lib/playlistImport';
-import { alreadyThere } from '@/lib/sameRelease';
 import { colorsOfCover } from './coverColors';
 import styles from './designer.module.css';
 import { today } from './today';
@@ -21,7 +21,7 @@ export default function PlaylistImport({ start }: { start: Log }) {
   const [asked, setAsked] = useState<Asked[]>([]);
   const [at, setAt] = useState(0);            // how many artists have been looked up
   const [pieces, setPieces] = useState<Piece[]>([]);
-  const [off, setOff] = useState<Record<string, boolean>>({});   // a tick taken away, or put on an unsure one
+  const [off, setOff] = useState<Record<string, boolean>>({});   // a tick taken away, or put on one that starts without it
   const [kinds, setKinds] = useState<Record<string, Kind>>({});
   const [busy, setBusy] = useState<'' | 'looking' | 'adding'>('');
   const [said, setSaid] = useState('');
@@ -51,9 +51,9 @@ export default function PlaylistImport({ start }: { start: Log }) {
   };
 
   const shown = useMemo(() => pieces.map((p) => {
-    const piece = kinds[p.key] ? { ...p, kind: kinds[p.key] } : p, had = Boolean(alreadyThere(piece, log.releases));
-    // Ticked from the start, unless it is in Heard already or was not found in Apple Music.
-    return { piece, had, release: toRelease(piece, today()), ticked: !had && (p.unsure ? off[p.key] === false : off[p.key] !== true) };
+    const piece = kinds[p.key] ? { ...p, kind: kinds[p.key] } : p, had = matchOf(piece, log.releases);
+    // Ticked from the start, unless it is in Heard already or was not found in Apple Music: those are ticked by hand.
+    return { piece, had, release: toRelease(piece, today()), ticked: had || p.unsure ? off[p.key] === false : off[p.key] !== true };
   }), [pieces, kinds, off, log]);
   const ticked = shown.filter((s) => s.ticked);
 
@@ -61,9 +61,10 @@ export default function PlaylistImport({ start }: { start: Log }) {
     setBusy('adding'); setSaid('');
     let done = 0, repeats = 0;
     try {
-      for (const { release } of ticked) {
+      for (const { release, had } of ticked) {
         const colors = release.cover ? await colorsOfCover(release.cover).catch(() => undefined) : undefined;
-        const answer = await fetch('/api/listening-log', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...release, colors } satisfies Partial<Release>) });
+        // (One that is in Heard already was ticked on purpose, and says so.)
+        const answer = await fetch(`/api/listening-log${had ? '?twice=1' : ''}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...release, colors } satisfies Partial<Release>) });
         if (answer.status === 409) { repeats++; continue; } // in Heard already: left as it is
         if (!answer.ok) throw new Error(`${release.title}: ${await answer.text()}`);
         setLog(await answer.json()); done++;
@@ -103,23 +104,24 @@ export default function PlaylistImport({ start }: { start: Log }) {
           <h2>{shown.length} releases found</h2>
           <p className={styles.bar}>
             <button type="button" className={styles.main} onClick={add} disabled={!ticked.length || Boolean(busy)}>{busy === 'adding' ? 'Adding…' : `Add ${ticked.length} to Heard as not rated`}</button>
-            <button type="button" onClick={() => setOff(Object.fromEntries(pieces.map((p) => [p.key, false])))} disabled={Boolean(busy)}>Tick all</button>
+            <button type="button" onClick={() => setOff(Object.fromEntries(shown.filter((s) => !s.had).map((s) => [s.piece.key, false])))} disabled={Boolean(busy)} title="Not the ones that are in Heard already">Tick all that are new</button>
             <button type="button" onClick={() => setOff(Object.fromEntries(pieces.map((p) => [p.key, true])))} disabled={Boolean(busy)}>Untick all</button>
             <small>{shown.filter((s) => s.had).length} in Heard already, {shown.filter((s) => s.piece.unsure).length} to check by hand.</small>
           </p>
           <ul className={styles.found}>
             {shown.map(({ piece, had, release, ticked: on }) => (
-              <li key={piece.key} data-had={had || undefined}>
-                <input type="checkbox" checked={on} disabled={had || Boolean(busy)} aria-label={`Add ${piece.title} by ${piece.artist}`} onChange={(e) => setOff((o) => ({ ...o, [piece.key]: !e.target.checked }))} />
+              <li key={piece.key} data-had={(had && !on) || undefined}>
+                <input type="checkbox" checked={on} disabled={Boolean(busy)} aria-label={`Add ${piece.title} by ${piece.artist}`} onChange={(e) => setOff((o) => ({ ...o, [piece.key]: !e.target.checked }))} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {piece.cover ? <img src={piece.cover} alt="" loading="lazy" /> : <span />}
                 <span>
                   <b>{piece.title}</b><br />
                   <small>{byline({ artist: piece.artist, others: release.others })}. {release.genres?.join(' and ')}, {piece.year}.</small><br />
                   <small>{piece.songs.length === 1 ? 'Song' : `${piece.songs.length} songs`}: {piece.songs.map((s) => s.title).join(', ')}</small>
-                  {(had || piece.notes.length > 0) && <><br /><small className={styles.flag}>{[had && 'In Heard already', ...piece.notes].filter(Boolean).join('. ')}.</small></>}
+                  {piece.notes.length > 0 && <><br /><small className={styles.flag}>{piece.notes.join('. ')}.</small></>}
+                  {had && <><br /><small className={styles.flag}>{matchWords(had)}. <Link href={`/designer/log?change=${had.release.id}`} target="_blank">Change that one</Link>. {on ? 'It will be added again, as a release of its own.' : 'Tick it to add it again anyway.'}</small></>}
                 </span>
-                <select value={piece.kind} disabled={had || Boolean(busy)} aria-label={`Kind of ${piece.title}`} onChange={(e) => setKinds((k) => ({ ...k, [piece.key]: e.target.value as Kind }))}>
+                <select value={piece.kind} disabled={Boolean(busy)} aria-label={`Kind of ${piece.title}`} onChange={(e) => setKinds((k) => ({ ...k, [piece.key]: e.target.value as Kind }))}>
                   {KINDS.map((k) => <option key={k} value={k}>{KIND_NAME[k]}</option>)}
                 </select>
               </li>

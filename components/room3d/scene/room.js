@@ -27,7 +27,7 @@ import { dockPlaces, iconBox, ICON_LABEL } from '../../../lib/roomDesktop.ts';
 import { ROW, rowPlaces, rowSize, rowTakes, rowThick } from '../../../lib/roomBooks.ts';
 import { LEAVES } from '../../../lib/leafLight.ts';
 import { LOGO } from '../../../lib/logo.ts';
-import { coverCrop } from '../../../lib/roomPictures.ts';
+import { coverCrop, pickForDay } from '../../../lib/roomPictures.ts';
 import { BAR, boxOf, cornersOf, hexOf, MATS, matOf, WALL } from '../../../lib/galleryWall.ts';
 import { paintWallpaper } from '../../../lib/roomWallpaper.ts'; // shared with the page's own desktop
 
@@ -875,7 +875,8 @@ const EMPTY_CONTENT = {
 
 // Every picture surface in the room and the drawing it shows unless the content says
 // otherwise. The content's `pictures` table can replace any line with another drawing
-// ({ draw: 'dunes' }) or with a real image ({ src: 'pictures/name.jpg' }).
+// ({ draw: 'dunes' }) or with a real image ({ src: 'pictures/name.jpg' }), which may say the point
+// to keep in sight (`at`) and how far to go in on it (`zoom`, lib/roomPictures.ts).
 const PICTURES = {
   record: { draw: 'record' },
   wallpaper: { draw: 'folds' },
@@ -2090,7 +2091,9 @@ function createPictures(words, changed, failed, long = 1024) {
   picture.dispose = () => { gone = true; };
   return picture;
   function picture(name, w, h, { seed = 1, over = null, fit = null, anisotropy = 8, size = 1024, given = null } = {}) {
-    const entry = given || Object.assign({}, PICTURES[name], words.pictures[name]);
+    // A place told of several photos (`more`) shows the one whose turn it is today.
+    const told = words.pictures[name];
+    const entry = given || Object.assign({}, PICTURES[name], told && told.more && told.more.length ? pickForDay([told, ...told.more], new Date()) : told);
     const drawing = DRAWINGS[entry.draw] || DRAWINGS[PICTURES[name].draw];
     const canvas = makeCanvas(drawing.w, drawing.h);
     const ctx = canvas.getContext('2d');
@@ -2100,7 +2103,7 @@ function createPictures(words, changed, failed, long = 1024) {
       const W = canvas.width, H = canvas.height;
       if (image && fit) fit(ctx, image, W);
       else if (image) {
-        ctx.drawImage(image, ...coverCrop(image.width, image.height, W, H, entry.at), 0, 0, W, H);
+        ctx.drawImage(image, ...coverCrop(image.width, image.height, W, H, entry.at, entry.zoom), 0, 0, W, H);
       } else {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         drawing.paint(ctx, seed, words);
@@ -4462,22 +4465,24 @@ function buildPothos(parent, room, M, x, y, z) {
   return group;
 }
 
-// A photobook's front cover, painted from the book's own design: its background, its photos
+// A photobook's front or back cover, painted from the book's own design: its background, its photos
 // (those that have arrived: `images` maps an address to a loaded image) and its words, each in
 // the place and at the size the book gives them, as fractions of the cover.
 const BOOK_FONTS = {
   lora: 'Georgia, "Times New Roman", serif', garamond: 'Garamond, Georgia, "Times New Roman", serif',
   playfair: 'Didot, Georgia, "Times New Roman", serif', inter: SANS, mono: '"Courier New", Courier, monospace', caveat: HAND,
+  ...Object.fromEntries(['dmsans', 'hanken', 'spacegrotesk', 'jost', 'manrope', 'syne', 'bricolage'].map((id) => [id, SANS])),
+  bodoni: 'Didot, Georgia, serif', plexmono: '"Courier New", Courier, monospace', courier: '"Courier New", Courier, monospace', reenie: HAND, homemade: HAND,
+  ...Object.fromEntries(['cormorant', 'fraunces', 'newsreader', 'caslon', 'instrument', 'dmserif'].map((id) => [id, 'Georgia, "Times New Roman", serif'])),
 };
-function paintBookCover(ctx, W, H, book, fonts, images) {
-  const cover = book.cover || {};
+function paintBookCover(ctx, W, H, cover, fonts, images, atRight = false) { // atRight: its spine is at the right, as on a back
   ctx.fillStyle = cover.background || '#f4f1ea';
   ctx.fillRect(0, 0, W, H);
   for (const photo of cover.photos || []) {
     const image = images.get(photo.src);
     if (!image) continue;
     const bx = photo.x * W, by = photo.y * H, bw = photo.w * W, bh = photo.h * H;
-    const k = Math.max(bw / image.width, bh / image.height);
+    const k = Math.max(bw / image.width, bh / image.height) * (photo.zoom || 1);
     ctx.save();
     ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
     ctx.drawImage(image, bx + (bw - image.width * k) * photo.focusX, by + (bh - image.height * k) * photo.focusY, image.width * k, image.height * k);
@@ -4488,6 +4493,7 @@ function paintBookCover(ctx, W, H, book, fonts, images) {
     ctx.save();
     ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
     ctx.font = `${size.toFixed(1)}px ${fonts[t.font] || BOOK_FONTS[t.font] || t.font || BOOK_FONTS.lora}`;
+    ctx.letterSpacing = (size * (t.letterSpacing || 0)).toFixed(2) + 'px';
     ctx.fillStyle = t.color || '#1c1917';
     ctx.textBaseline = 'middle';
     ctx.textAlign = t.align || 'center';
@@ -4500,10 +4506,10 @@ function paintBookCover(ctx, W, H, book, fonts, images) {
     ctx.restore();
   }
   // The board's edge catches a little light; the spine side falls into a little shade.
-  const edge = ctx.createLinearGradient(0, 0, W * 0.05, 0);
+  const edge = ctx.createLinearGradient(atRight ? W : 0, 0, W * (atRight ? 0.95 : 0.05), 0);
   edge.addColorStop(0, 'rgba(40, 28, 16, 0.22)'); edge.addColorStop(0.5, 'rgba(40, 28, 16, 0.05)'); edge.addColorStop(1, 'rgba(40, 28, 16, 0)');
   ctx.fillStyle = edge;
-  ctx.fillRect(0, 0, W * 0.05, H);
+  ctx.fillRect(atRight ? W * 0.95 : 0, 0, W * 0.05, H);
 }
 
 // The photobooks: the real ones, from the site's content, in a row on the second shelf, spines out,
@@ -4523,12 +4529,13 @@ function buildPhotobooks(parent, M, words, { x, y, width, long = 1024, still = f
   };
   let loader = null, gone = false;
   const books = list.map((book) => {
-    const { w, h } = rowSize(book), cover = book.cover || {};
+    const { w, h } = rowSize(book), cover = book.cover || {}, back = book.back || { background: cover.background };
     const group = new THREE.Group();
     group.name = 'photobook:' + book.slug;
     group.position.set(x, y, 0);
     // The case, bent round the pages (seen at the top and the open edge).
-    const board = cover.background || '#f4f1ea', bend = bookBend(w, T, !book.soft);
+    // The edges of the boards go with the spine: a front with a photo over all of it hides its own colour.
+    const board = (book.spine && book.spine.background) || cover.background || '#f4f1ea', bend = bookBend(w, T, !book.soft);
     const pieces = [
       coloured(bend.case(h), board),
       coloured(new THREE.BoxGeometry(w - 0.013, h - 0.008, T - 0.0044).toNonIndexed().translate(0.003, h / 2, -T / 2), '#efe6d0'),
@@ -4537,27 +4544,30 @@ function buildPhotobooks(parent, M, words, { x, y, width, long = 1024, still = f
     for (const g of pieces) g.dispose();
     block.name = 'photobook-block';
     block.castShadow = true; block.receiveShadow = true;
-    // The cover: its own picture, 16:9 or whatever the book's shape is.
-    const W = w >= h ? long : Math.round(long * w / h), H = w >= h ? Math.round(long * h / w) : long;
-    const canvas = makeCanvas(W, H), ctx = canvas.getContext('2d'), images = new Map();
-    paintBookCover(ctx, W, H, book, words.fonts || {}, images); bend.shade(ctx, W, H);
-    const texture = toTexture(canvas, { anisotropy: 8 });
-    const face = new THREE.Mesh(bend.front(h), M.make('photobook-cover', { map: texture, roughness: 0.78, emissive: '#ffffff', emissiveMap: texture, emissiveIntensity: 0 }));
+    // The two covers: each its own picture, in the book's shape.
+    const fonts = words.fonts || {}, images = new Map(), W = w >= h ? long : Math.round(long * w / h), H = w >= h ? Math.round(long * h / w) : long;
+    const side = (design, atRight) => {
+      const canvas = makeCanvas(W, H), ctx = canvas.getContext('2d'), texture = toTexture(canvas, { anisotropy: 8 });
+      const paint = () => { paintBookCover(ctx, W, H, design, fonts, images, atRight); bend.shade(ctx, W, H, atRight); texture.needsUpdate = true; };
+      paint();
+      return { texture, paint };
+    };
+    const front = side(cover, false), rear = side(back, true), spine = paintSpine(book, h, T, bend, M, fonts);
+    const face = new THREE.Mesh(bend.front(h), M.make('photobook-cover', { map: front.texture, roughness: 0.78, emissive: '#ffffff', emissiveMap: front.texture, emissiveIntensity: 0 }));
     face.name = 'photobook-cover';
-    face.receiveShadow = true;
-    group.add(block, face, paintSpine(book, h, T, bend, M, words.fonts || {}));
+    const behind = new THREE.Mesh(bend.rear(h), M.make('photobook-back', { map: rear.texture, roughness: 0.78 }));
+    behind.name = 'photobook-back';
+    face.receiveShadow = behind.receiveShadow = true;
+    group.add(block, face, spine.face, behind);
     parent.add(group);
-    // Photos on the cover arrive later; one that cannot be loaded is left out and reported.
-    for (const photo of cover.photos || []) {
+    const again = () => { if (gone) return; front.paint(); rear.paint(); spine.paint(); if (changed) changed(); };
+    // Photos and the book's own fonts arrive later; a photo that cannot be loaded is left out and reported.
+    for (const src of new Set([...(cover.photos || []), ...(back.photos || [])].map((photo) => photo.src))) {
       loader = loader || new THREE.ImageLoader().setCrossOrigin('anonymous');
-      loader.load(photo.src, (image) => {
-        if (gone) return;
-        images.set(photo.src, image);
-        paintBookCover(ctx, W, H, book, words.fonts || {}, images); bend.shade(ctx, W, H);
-        texture.needsUpdate = true;
-        if (changed) changed();
-      }, undefined, () => { if (failed && !gone) failed('photobook ' + book.slug, photo.src); });
+      loader.load(src, (image) => { images.set(src, image); again(); }, undefined, () => { if (failed && !gone) failed('photobook ' + book.slug, src); });
     }
+    const families = [...new Set([book.spine && book.spine.font, ...[...(cover.texts || []), ...(back.texts || [])].map((t) => t.font)])].map((id) => fonts[id]).filter(Boolean);
+    if (families.length && document.fonts) Promise.all(families.map((family) => document.fonts.load('40px ' + family))).then(again, () => {});
     return { slug: book.slug, title: book.title, group, box: new THREE.Box3(), centre: new THREE.Vector3(), w, h };
   });
   return bookRow(books, { x, y, width, thick: T, still, stop: () => { gone = true; } });
@@ -4583,6 +4593,8 @@ function bookBend(w, T, hard) {
   };
   return {
     front: (h) => sheet(across.map((s) => [left + s, 0.0004 - dip(s)]), across.map((s) => (s + ROUND) / w), h),
+    // Seen from behind, the spine is at the right.
+    rear: (h) => sheet([...across].reverse().map((s) => [left + s, -T - 0.0004 + dip(s)]), [...across].reverse().map((s) => 1 - (s + ROUND) / w), h),
     spine(h) {
       const v = Array.from({ length: 17 }, (_, i) => i / 8 - 1), half = T / 2 - 0.002;
       return sheet(v.map((k) => [back(k) - 0.0004, -T / 2 + k * half]), v.map((k) => (k + 1) / 2), h);
@@ -4598,13 +4610,13 @@ function bookBend(w, T, hard) {
       return crease(new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), 0.5);
     },
     // The soft light and shade of the hinge, painted over the cover's own picture.
-    shade(ctx, W, H) {
+    shade(ctx, W, H, atRight = false) {
       const at = (metres) => (metres + ROUND) / w, g = ctx.createLinearGradient(0, 0, W * at(0.03), 0), k = at(0.03);
       const stops = hard
         ? [[0, 'rgba(0,0,0,0.26)'], [at(0.004), 'rgba(255,255,255,0.1)'], [at(0.008), 'rgba(0,0,0,0.03)'], [at(0.0125), 'rgba(0,0,0,0.24)'], [at(0.017), 'rgba(255,255,255,0.12)'], [k, 'rgba(0,0,0,0)']]
         : [[0, 'rgba(0,0,0,0.18)'], [at(0.007), 'rgba(0,0,0,0)'], [k, 'rgba(0,0,0,0)']];
       for (const [where, colour] of stops) g.addColorStop(where / k, colour);
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = g; ctx.fillRect(0, 0, W * k, H); ctx.restore();
+      ctx.save(); ctx.setTransform(atRight ? -1 : 1, 0, 0, 1, atRight ? W : 0, 0); ctx.fillStyle = g; ctx.fillRect(0, 0, W * k, H); ctx.restore();
     },
   };
 }
@@ -4612,23 +4624,29 @@ function bookBend(w, T, hard) {
 // A photobook's spine, with its title running down it.
 function paintSpine(book, h, thick, bend, M, fonts) {
   const H = 768, W = Math.round(H * thick / h), canvas = makeCanvas(W, H), ctx = canvas.getContext('2d'), spine = book.spine || {};
-  ctx.fillStyle = spine.background || '#f4f1ea';
-  ctx.fillRect(0, 0, W, H);
-  ctx.translate(W / 2, H / 2); ctx.rotate(Math.PI / 2);
-  ctx.fillStyle = spine.color || '#1c1917';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const font = (book.cover && book.cover.texts && book.cover.texts[0] || {}).font, size = W * 0.62;
-  ctx.font = `${size.toFixed(1)}px ${fonts[font] || BOOK_FONTS[font] || font || BOOK_FONTS.lora}`;
-  ctx.fillText(spine.text || book.title || '', 0, W * 0.04, H * 0.88);
-  // It is round, so it darkens towards both sides.
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const round = ctx.createLinearGradient(0, 0, W, 0);
-  for (const [at, dark] of [[0, 0.34], [0.12, 0.16], [0.32, 0.03], [0.6, 0], [0.86, 0.12], [1, 0.3]]) round.addColorStop(at, `rgba(0,0,0,${dark})`);
-  ctx.fillStyle = round; ctx.fillRect(0, 0, W, H);
-  const face = new THREE.Mesh(bend.spine(h), M.make('photobook-spine', { map: toTexture(canvas, { anisotropy: 8 }), roughness: 0.78 }));
+  const paint = () => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = spine.background || '#f4f1ea';
+    ctx.fillRect(0, 0, W, H);
+    ctx.translate(W / 2, H / 2); ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = spine.color || '#1c1917';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const font = spine.font || (book.cover && book.cover.texts && book.cover.texts[0] || {}).font, size = W * 0.62;
+    ctx.font = `${size.toFixed(1)}px ${fonts[font] || BOOK_FONTS[font] || font || BOOK_FONTS.lora}`;
+    ctx.fillText(spine.text || book.title || '', 0, W * 0.04, H * 0.88);
+    // It is round, so it darkens towards both sides.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const round = ctx.createLinearGradient(0, 0, W, 0);
+    for (const [at, dark] of [[0, 0.34], [0.12, 0.16], [0.32, 0.03], [0.6, 0], [0.86, 0.12], [1, 0.3]]) round.addColorStop(at, `rgba(0,0,0,${dark})`);
+    ctx.fillStyle = round; ctx.fillRect(0, 0, W, H);
+    texture.needsUpdate = true;
+  };
+  const texture = toTexture(canvas, { anisotropy: 8 });
+  paint();
+  const face = new THREE.Mesh(bend.spine(h), M.make('photobook-spine', { map: texture, roughness: 0.78 }));
   face.name = 'photobook-spine';
   face.receiveShadow = true;
-  return face;
+  return { face, paint };
 }
 
 // Moves the photobooks: a row of spines with one drawn out to face the room. A book that is

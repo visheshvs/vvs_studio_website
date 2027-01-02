@@ -1,6 +1,7 @@
 // Vishesh's own DJ sets on the DJ Sets page (they can be put on the turntable too). Nothing is loaded until one is played, and
-// nothing is shown while there are none.
+// nothing is shown while there are none. A recording that is hidden from the site is not among them (getTracks).
 import { getTracks } from '@/lib/musicStore';
+import SetPlayer from './SetPlayer';
 import styles from './pages.module.css';
 
 export default async function Tracks() {
@@ -12,7 +13,7 @@ export default async function Tracks() {
         <li key={t.file}>
           <h3>{t.title}</h3>
           {t.note && <p>{t.note}</p>}
-          <audio controls controlsList="nodownload" preload="none" src={t.src} aria-label={t.title} />
+          <SetPlayer track={t} />
         </li>
       ))}
     </ul>

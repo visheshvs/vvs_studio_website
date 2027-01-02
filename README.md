@@ -91,7 +91,7 @@ Nothing is kept twice. A release with the same store link, or the same first art
 - **Look up the releases** asks Apple's public catalogue what each song's first artist has out, one artist at a time. Apple allows about twenty questions a minute, so a playlist of 350 songs takes about twenty minutes. It can be stopped and carried on.
 - A song with several artists is filed under the first. A deluxe or other edition gives way to the regular one when the artist has both. A song that came out as a single goes under the album or EP that holds it, and stays a single when none does, or when that album is not out yet. A remix or a live take is only filed under a release that holds that very version.
 - What Apple does not know is still listed from the playlist's own words, without a tick and marked to check by hand.
-- Tick what to keep, change a kind if it is wrong, and press **Add to Heard as not rated**. Nothing is added without a tick, and a release that is in Heard already cannot be added twice.
+- Tick what to keep, change a kind if it is wrong, and press **Add to Heard as not rated**. Nothing is added without a tick, and a release that is in Heard already is pointed out and is added again only on purpose.
 - The rules are in `lib/playlistImport.ts`, the questions to Apple in `lib/playlistImportStore.ts`.
 
 Covers are never copied into the log: each release keeps the address of its cover at the store, and two colours read from it. A release without a cover, or whose cover does not come, shows a name plate in those colours.
@@ -108,15 +108,50 @@ Run `npm run dev`, then open `http://localhost:3000/designer` to design and mana
 
 - Drafts, original photos and web copies are kept in `photobook-drafts/`, which git ignores.
 - To back drafts and originals up to the private R2 bucket, fill in the `R2_` values from `.env.example` in `.env.local` and restart `npm run dev`.
-- `/designer` lists every photobook with its published state, publish and unpublish buttons, and links to its files.
+- `/designer` is the Designer's first page, in departments: **Photobooks** (every book with its published state, publish and unpublish buttons, and links to its files), **The room** (gallery wall, pictures for the room), **Music** (music for the studio, Heard) and **Storage** (the Cloudflare buckets and keys). Each editor's tile says what it holds now.
+- Every Designer page sits under one dark bar with the same departments, and links to the site on this Mac and the live site (`components/designer/`, `app/designer/layout.dev.tsx`).
 - Files named `*.dev.ts(x)` are left out of the live build.
 - `content/photobooks/` holds published designs and is public, like the rest of this repo.
 - `npm test` checks the photobook layout rules.
 - Code lives in `components/photobook/` and `lib/photobook/`. Terms are in [GLOSSARY.md](GLOSSARY.md), and the reasons for a local-only Designer are in [docs/adr](docs/adr/0001-local-only-photobook-designer.md).
 
+**Save draft** (or Command-S) saves the book on this Mac and backs it up. Changes also save on their own. A draft is never public, and the top bar says whether the book is a draft, published, or published with draft changes. If the same book was saved in another tab, the older tab says so and saves nothing.
+
+**Arrange pages** shows every page at once. Drag a page to another place, or choose it and use the arrow keys. The covers stay. Facing pages that share a photo move together and always start on a left page.
+
+**Remove pages** in Arrange pages (Shift-click to choose several), or with **Remove this page** beside an open page. It asks first when something is on them, the photos stay in the tray, and Undo brings the pages back.
+
+**Laying out.** Shift-click selects several things, to move, line up or space evenly. Command-C, X, V and D copy, cut, paste and duplicate, also onto another page. Double-click a photo to crop it: drag moves it in its frame, scrolling zooms. **Keep original shape** locks a frame to its photo's proportions. **Auto-layout** in the photo tray makes pages from the photos chosen there: blank pages first, then new ones at the end. The tray also marks which photos are used. Rules and tests: `lib/photobook/layout.ts`.
+
+**Music to read with** (beside the cover) suggests a track or album to the reader. Paste a link from SoundCloud or Spotify, or the embed code from Bandcamp (Share / Embed on the track's page). The player shows below the book once the reader asks for it, and nothing is loaded from the other site before that. Spotify plays only a preview to people who are not signed in there.
+
+**Check book** lists empty frames, blank pages, photos that may look blurry, and words in the fold or off the page. **Publish** shows the same list first, and can go ahead anyway.
+
+Fonts are in `lib/photobook/model.ts` (`FONTS`) and `lib/photobook/fonts.ts`; a new one goes in both.
+
+**Edit** on a published book opens its draft. Where there is none, such as in another copy of this folder, it is made from the private backup, or from the published pages when there is no backup. Visitors keep seeing the published version until **Publish changes** and a push.
+
 **Publish** uploads the placed photos to the public bucket and writes the design to `content/photobooks/`. It goes live when that is committed and pushed. Your R2 key needs access to both buckets.
 
 **Export PDF** makes one PDF (front cover, pages, back cover) from the original photos, saved in `photobook-drafts/<book>/export/`.
+
+## The Designer's tools
+
+Everything below exists only on this Mac, in `npm run dev`, under `/designer`.
+
+**Waiting to go live.** Things reach the live site in two steps: Publish and Upload send files to Cloudflare, and the site itself changes only when the code is pushed and merged. The Designer's first page opens with one list of everything that is not live yet, and the bar shows how many there are on every page. Each line says what it needs next (Needs Publish, Needs Upload, Needs a push) and links to where you act on it. The comparison is with GitHub's master as this Mac last saw it: nothing is fetched. Logic in `lib/designerWaiting.ts`; `lib/designerWaitingStore.ts` reads the stores and asks git read-only questions.
+
+**Jump box.** Command-K or Ctrl-K, or "Jump to" in the bar, finds anything the Designer holds: photobooks, wall frames, places in the room, recordings, Heard releases, and the Designer's own pages. A new Designer page should be added to `PAGES` in `lib/designerIndex.ts`, to the bar in `components/designer/DesignerBar.tsx`, and, if it sits directly under `/designer`, to `RESERVED` in `lib/photobook/model.ts`, so that no photobook takes its address (a book titled "Music" gets the address `music-book`).
+
+**Photo library** (`/designer/photos`). Every photo already on this Mac for the site (the photobook drafts', the gallery wall's, the room's), shown once each with the places it is used. It only reads. **From your library** in the photobook editor, the gallery wall and the room's pictures hands chosen photos over as if they had been dropped on the page. A photo is reached only by its id from the list, so no address can read a file outside those folders. Code: `lib/designerLibrary.ts`, `lib/designerLibraryView.ts`, `components/designer/LibraryPicker.tsx`.
+
+**Gallery wall** (`/designer/wall`). Shift-click chooses several frames; they move together, line up, space evenly and come down together, each as one step for Undo. Grid, Row and Salon are ready-made arrangements; **Save this arrangement** keeps the wall under a name in `room-pictures/gallery/arrangements.json` (this Mac only), and using one only moves and sizes frames. Two chosen frames can swap photos, and a photo can be replaced while its frame stays. The year and camera are read from a photo's own data into empty label fields; where it was taken is never read. A small live view of the 3D room shows the wall by day or evening, including photos not uploaded yet (`components/designer/RoomPreview.tsx`, shared with the room's pictures). `/designer/wall?frame=<id>` opens on a frame.
+
+**Pictures for the room** (`/designer/pictures`). A place can hold several photos: the room shows one per day, by the visitor's own date. A photo with a season is shown only in that season; while it is that season, the other photos wait. Each photo has its point and a zoom up to 4 times. **Put the previous photo back** returns what a place held before (the last five, in `room-pictures/history.json`, this Mac only). In the files a place still reads as one photo; the others are in an optional list `more`, and `zoom` and `season` are written only when set. The still pictures in `public/images/room` were taken earlier and differ from the live room until retaken.
+
+**Music for the studio** (`/designer/music`). **Measure loudness** measures each recording in the browser (LUFS, `lib/loudness.ts`) without changing the file; louder recordings are then played quieter, never by more than 12 dB, and a recording much quieter than the rest is left as it is and pointed out. An iPhone does not let a page set the volume, so there recordings play as they are. **Tracklist with times** takes lines like `0:00 Artist - Title`; on Now Playing and DJ Sets a line jumps to its time. Each recording is labelled On the site, Not uploaded yet, Changed since upload or Hidden from the site; a hidden recording stays on this Mac and is left out of the site and of uploads. Plays are counted by Google Analytics (event `music_started`, by title), not in the Designer. The new fields (`loudness`, `down`, `tracklist`, `hidden`) are optional.
+
+**Heard** (`/designer/log`). Before every save the log as it was is copied to `listening-log-backups/` (this Mac only, never committed); if the copy cannot be made, nothing is saved. Every copy of the last two days is kept, then one a day for 60 days, then one a month. A save that would take out more than a fifth of the releases or ratings, every rating, or every top list is refused unless it is meant. **Safety copies** at the foot of the page lists them, with **Put this one back**. The list has a search box and tick boxes to change the genre, tags or kind of several releases together. A release that is in the log already raises a warning that names it, and is added again only when **Add it again anyway** is ticked. **Listened again** keeps the days a release was heard again; visitors see "Heard 3 times, last in March 2026". **Heard in numbers** (`/designer/log/stats`) counts the log by year, genre, kind and rating. `HEARD_LOG_FILE` and `HEARD_COPIES` point the store elsewhere for tests.
 
 ## Tech Stack
 

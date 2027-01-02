@@ -8,6 +8,8 @@ import { playTurn } from '@/lib/playPage';
 import { useSoundSwitch } from '@/lib/useSoundSwitch';
 import { SoundIcon } from '@/components/room3d/Icons';
 import { PageView, type Side } from './PageView';
+import { canPlay } from '@/lib/photobook/track';
+import Listen from './Listen';
 import PaperBook, { type Paper } from './PaperBook';
 import TurningLeaf from './TurningLeaf';
 import styles from './photobook.module.css';
@@ -263,6 +265,8 @@ export default function Reader({ book: given, photoBase }: { book: Photobook; ph
         )}
       </div>
       </div>
+
+      {canPlay(book.track) && <Listen track={book.track} />}
 
       <footer className={styles.bar}>
         <button onClick={() => go(-1)} disabled={index === 0}>Previous</button>

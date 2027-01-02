@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { toRoomBook, ROW, rowPlaces, rowSize, rowTakes, rowThick } from './roomBooks.ts';
-import { newBook, newPhoto } from './photobook/model.ts';
+import { newBook, newPhoto, newText } from './photobook/model.ts';
 
 const SHELF = 1.09; // the white shelf's clear width in scene/room.js
 const made = (n: number, width = 12, height = 9) => Array.from({ length: n }, (_, i) => ({ slug: 'book-' + i, width, height }));
@@ -18,7 +18,7 @@ test('a photobook becomes its cover words, in the book\'s own places', () => {
     { ...room.cover.texts[0] },
     { x: 0.15, y: 0.42, w: 0.7, h: 0.16, text: 'Proof of Concept', font: 'lora', size: 0.08, color: '#1c1917', align: 'center', lineHeight: 1.3 },
   );
-  assert.deepEqual(room.spine, { text: 'Proof of Concept', color: '#1c1917', background: '#f4f1ea' });
+  assert.deepEqual(room.spine, { text: 'Proof of Concept', color: '#1c1917', background: '#f4f1ea', font: 'lora' });
   assert.deepEqual(room.cover.photos, []);
 });
 
@@ -63,4 +63,15 @@ test('every shape stays inside the shelf and keeps its shape', () => {
     const { w, h } = rowSize({ width, height });
     assert.ok(w <= ROW.wide + 1e-9 && h <= 0.255 + 1e-9 && Math.abs(w / h - width / height) < 1e-9);
   }
+});
+
+test('the back is the book’s own back cover, not a copy of the front', () => {
+  const book = newBook('Two sides', { w: 12, h: 9 });
+  book.photos.push({ id: 'abc123', name: '', width: 2000, height: 1500, original: '' });
+  book.back = { id: 'b', background: '#8c5c32', elements: [newText({ text: 'Gulch', letterSpacing: 0.28, align: 'left' }), newPhoto({ photoId: 'abc123', zoom: 2 })] };
+  const { back, cover } = toRoomBook(book, '/base');
+  assert.equal(back.background, '#8c5c32');
+  assert.deepEqual([back.texts[0].text, back.texts[0].letterSpacing, back.texts[0].align], ['Gulch', 0.28, 'left']);
+  assert.equal(back.photos[0].zoom, 2);
+  assert.equal(cover.photos.length, 0);
 });

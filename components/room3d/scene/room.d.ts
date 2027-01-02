@@ -16,7 +16,9 @@ export type Quality = 'high' | 'low';
 // the camera stays level). The room itself does not use it; the page's camera does.
 export type View = { position: Triple; target: Triple; fov: number; shift?: number; portrait?: View };
 
-export type PictureChoice = { draw: string } | { src: string; at?: [number, number] };
+type Picture = { src: string; at?: [number, number]; zoom?: number; season?: string };
+// `more` are the other photos of the same place: the room shows one of them a day (lib/roomPictures.ts).
+export type PictureChoice = { draw: string } | (Picture & { more?: Picture[] });
 
 // The things a visitor can choose, and the stop each belongs to.
 export type TargetId = 'screen' | 'notebook' | 'photobooks' | 'deck' | 'turntable' | 'records' | 'musicBooks' | 'gallery' | 'projector';

@@ -113,7 +113,7 @@ export default function Desk({ ref, wallpaper, open, pages, entries, albums, lig
       const ratio = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(next.w, next.h * 16 / 9), h = w * 9 / 16;
       canvas.width = Math.round(next.w * ratio); canvas.height = Math.round(next.h * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, (next.w - w) / 2 * ratio, (next.h - h) / 2 * ratio);
-      if (image) ctx.drawImage(image, ...coverCrop(image.naturalWidth, image.naturalHeight, w, h, wallpaper?.at), 0, 0, w, h);
+      if (image) ctx.drawImage(image, ...coverCrop(image.naturalWidth, image.naturalHeight, w, h, wallpaper?.at, wallpaper?.zoom), 0, 0, w, h);
       else paintWallpaper(ctx, w, h);
     };
     paint();

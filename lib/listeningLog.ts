@@ -25,6 +25,7 @@ export type Release = {
   rating: number | null;      // 0.0 to 10.0, one decimal place; null while it is not rated yet
   heart?: boolean;
   rated: string;              // the day it was rated (or logged, while not rated), YYYY-MM-DD
+  again?: string[];           // the days it was listened to again, YYYY-MM-DD, oldest first
   thoughts?: string;
   cover?: string;             // at its source
   colors?: [string, string];  // two colours taken from the cover, for the room around it
@@ -77,6 +78,9 @@ export const placeOf = (url: string): Place | null => { const host = hostOf(url)
 const isDay = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 const isColor = (s: unknown) => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
 
+// Days in order, each of them once.
+const daysOf = (days: string[]) => [...new Set(days)].sort();
+
 // What is wrong with a release, in words for the Designer, or null.
 export function whyNot(r: Partial<Release>): string | null {
   if (!r.artist?.trim()) return 'It needs an artist';
@@ -86,6 +90,7 @@ export function whyNot(r: Partial<Release>): string | null {
   if (!Array.isArray(r.genres) || !r.genres.some((g) => String(g).trim())) return 'Choose at least one genre';
   if (r.rating != null && (typeof r.rating !== 'number' || Number.isNaN(r.rating) || r.rating < 0 || r.rating > 10)) return 'The rating is a number from 0 to 10, or empty while it is not rated';
   if (!isDay(r.rated)) return 'The day it was rated is missing';
+  if (r.again != null && !(Array.isArray(r.again) && r.again.every(isDay))) return 'A day it was listened to again is not a date';
   if (r.cover && !hostOf(r.cover)) return 'The cover must be an https address';
   for (const place of PLACES) if (r.links?.[place] && !hostOf(r.links[place]!)) return `The ${PLACE_NAME[place]} link must be an https address`;
   return null;
@@ -104,6 +109,7 @@ export function clean(input: Partial<Release>, taken: string[]): Release {
     artist: r.artist.trim(), ...(others.length ? { others } : {}), title: r.title.trim(), kind: r.kind, year: r.year, genres: [...new Set(r.genres.map((g) => String(g).trim()).filter(Boolean))],
     ...(tags.length ? { tags } : {}),
     rating: r.rating == null ? null : oneDecimal(r.rating), ...(r.heart ? { heart: true } : {}), rated: r.rated,
+    ...(r.again?.length ? { again: daysOf(r.again) } : {}),
     ...(r.thoughts?.trim() ? { thoughts: r.thoughts.trim() } : {}),
     ...(r.cover?.trim() ? { cover: r.cover.trim() } : {}),
     ...(Array.isArray(r.colors) && r.colors.length === 2 && r.colors.every(isColor) ? { colors: [r.colors[0], r.colors[1]] as [string, string] } : {}),
@@ -245,3 +251,203 @@ export function fromBandcampAddress(url: string): Found {
 }
 // Two names for the same thing, however they are written.
 export const sameName = (a: string | undefined, b: string | undefined) => Boolean(a && b) && slug(a!) === slug(b!);
+
+// ---- Finding a release by what is typed ----
+
+// Text as it is compared: without accents or capitals.
+export const fold = (text: string) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Does a release have every typed word in it? The words are looked for in its artists, title, tags,
+// genres, year and kind, in any order.
+export function matches(r: Release, typed: string) {
+  const all = fold([r.artist, ...(r.others ?? []), r.title, ...(r.tags ?? []), ...r.genres, r.year, KIND_NAME[r.kind]].join(' '));
+  return fold(typed).split(/\s+/).filter(Boolean).every((word) => all.includes(word));
+}
+
+// ---- Several releases changed at once ----
+
+// A release's genres and kind as they stand in the Designer's list before they are saved.
+export type Shift = { genres?: string[]; kind?: Kind };
+const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+// The change after one more change, or null when it says what is saved already.
+export function shiftOf(r: Pick<Release, 'genres' | 'kind'>, was: Shift | undefined, change: Shift): Shift | null {
+  const all = { ...was, ...change }, next: Shift = {};
+  if (all.genres && !sameList(all.genres, r.genres)) next.genres = all.genres;
+  if (all.kind && all.kind !== r.kind) next.kind = all.kind;
+  return next.genres || next.kind ? next : null;
+}
+export const withShift = <T extends Pick<Release, 'genres' | 'kind'>>(r: T, shift: Shift | undefined): T => (shift ? { ...r, ...shift } : r);
+export const plusGenre = (genres: string[], genre: string) => (genres.includes(genre) ? genres : [...genres, genre]);
+// (A release keeps at least one genre: its last one is not taken away.)
+export const minusGenre = (genres: string[], genre: string) => (genres.includes(genre) && genres.length > 1 ? genres.filter((g) => g !== genre) : genres);
+// Tags as they are typed in the list, with commas between them.
+const tagsOf = (typed: string) => typed.split(',').map((t) => t.trim()).filter(Boolean);
+export const plusTag = (typed: string, tag: string) => (!tag.trim() || tagsOf(typed).some((t) => fold(t) === fold(tag.trim())) ? typed : [...tagsOf(typed), tag.trim()].join(', '));
+export const minusTag = (typed: string, tag: string) => (tagsOf(typed).some((t) => fold(t) === fold(tag.trim())) ? tagsOf(typed).filter((t) => fold(t) !== fold(tag.trim())).join(', ') : typed);
+
+// ---- Is it in the log already? ----
+
+const GUESTS = /\s*[([]\s*(feat\.?|featuring|with|ft\.?)\s[^)\]]*[)\]]/gi;
+const EDITION = 'deluxe|edition|expanded|bonus|remaster(?:ed)?|anniversary|extended|complete|special|reissue';
+const IN_BRACKETS = new RegExp(`\\s*[([][^)\\]]*\\b(${EDITION})\\b[^)\\]]*[)\\]]`, 'gi');
+const AFTER_DASH = new RegExp(`\\s+[-–—]\\s+[^-–—]*\\b(${EDITION})\\b[^-–—]*$`, 'i');
+const MARKED = /\s+[-–—]\s+(single|ep)$/i;
+// A title without what only marks an edition of it or names its guests: "(Deluxe Edition)", "- EP",
+// "(Remastered 2011)", "- 2011 Remaster", "(feat. Someone)".
+export function bareTitle(title: string) {
+  const bare = title.replace(GUESTS, '').replace(MARKED, '').replace(IN_BRACKETS, '').replace(AFTER_DASH, '').replace(MARKED, '').trim();
+  return bare || title.trim();
+}
+// A name as it is compared: its letters and numbers only, in any script, or its signs when it has no others.
+export const nameKey = (text: string | undefined) => {
+  const name = fold(text ?? '').trim();
+  return name.replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, '') || name;
+};
+// What names a release in a link, whatever else is written around it.
+export function linkKey(place: Place, url: string | undefined): string | null {
+  const link = (url ?? '').trim();
+  if (!link) return null;
+  if (place === 'apple' && appleId(link)) return appleId(link);
+  if (place === 'spotify') { const found = link.match(/\/(album|track)\/([A-Za-z0-9]+)/); if (found) return `${found[1]}/${found[2]}`; }
+  if (place === 'youtube') { const found = link.match(/[?&](list|v)=([\w-]+)/) ?? link.match(/youtu\.be\/()([\w-]+)/); if (found) return found[2]; }
+  return link.split(/[?#]/)[0].replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '').toLowerCase();
+}
+
+export type Asked = { id?: string; artist?: string; title?: string; kind?: Kind; links?: Release['links'] };
+// A release of the log that this one would repeat, and why: the same link, or the same names.
+export type Match = { release: Release; by: 'link' | 'name'; place?: Place };
+// Every release this one would repeat, the ones with the same link first. The same link at any of the
+// four places is the same release. So is the same first artist and title, once capitals, accents, signs
+// and editions are set aside; but a single and an album that share a name are two releases. A release
+// is never its own repeat.
+export function matchesOf(asked: Asked, releases: Release[]): Match[] {
+  const others = releases.filter((r) => !(asked.id && r.id === asked.id));
+  const keys = PLACES.map((place) => [place, linkKey(place, asked.links?.[place])] as const).filter(([, key]) => key);
+  const byLink = others.flatMap((release): Match[] => { const hit = keys.find(([place, key]) => linkKey(place, release.links[place]) === key); return hit ? [{ release, by: 'link', place: hit[0] }] : []; });
+  const artist = nameKey(asked.artist), title = nameKey(bareTitle(asked.title ?? ''));
+  const byName = !artist || !title ? [] : others.filter((r) => !byLink.some((m) => m.release === r) && nameKey(r.artist) === artist && nameKey(bareTitle(r.title)) === title && (r.kind === 'single') === (asked.kind === 'single'))
+    .map((release): Match => ({ release, by: 'name' }));
+  return [...byLink, ...byName];
+}
+export const matchOf = (asked: Asked, releases: Release[]): Match | null => matchesOf(asked, releases)[0] ?? null;
+// The repeat that has to be asked about before saving, or null. Two releases that were kept side by
+// side on purpose are not asked about again each time one of them is changed.
+export function repeatOf(asked: Asked, releases: Release[]): Match | null {
+  const was = asked.id ? releases.find((r) => r.id === asked.id) : undefined;
+  const known = was ? matchesOf(was, releases).map((m) => m.release.id) : [];
+  return matchesOf(asked, releases).find((m) => !known.includes(m.release.id)) ?? null;
+}
+// Said beside a repeat: which release it is, and what the two share.
+export const matchWords = ({ release: r, by, place }: Match) =>
+  `${r.title} by ${r.artist} is in Heard already (${r.rating === null ? 'not rated' : `rated ${ratingOf(r)}`}): it has the same ${by === 'link' ? `${PLACE_NAME[place!]} link` : 'artist and title'}`;
+
+// ---- Listened again ----
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// A day in words: 3 Mar 2026.
+export const dayName = (day: string) => `${Number(day.slice(8, 10))} ${MONTHS[Number(day.slice(5, 7)) - 1]?.slice(0, 3)} ${day.slice(0, 4)}`;
+export const withAgain = (days: string[] | undefined, day: string) => (isDay(day) ? daysOf([...(days ?? []), day]) : days ?? []);
+export const withoutAgain = (days: string[] | undefined, day: string) => (days ?? []).filter((d) => d !== day);
+// How often a release was heard, for a visitor: "3 times, last in March 2026". Null when it was heard
+// once only. (The first listen is counted with the days it was listened to again.)
+export function heardAgain(r: Pick<Release, 'again'>): string | null {
+  const days = daysOf((r.again ?? []).filter(isDay)), last = days.at(-1);
+  return last ? `${days.length + 1} times, last in ${MONTHS[Number(last.slice(5, 7)) - 1]} ${last.slice(0, 4)}` : null;
+}
+
+// ---- The log in numbers ----
+
+export type Count = { name: string; count: number };
+export type Stats = {
+  total: number; rated: number; waiting: number; hearts: number; average: number | null;
+  again: number;            // how many releases were listened to again
+  listens: number;          // how many times in all, the first listens not counted
+  addedByYear: Count[]; addedByMonth: Count[]; outByYear: Count[]; byGenre: Count[]; byKind: Count[];
+  ratings: Count[];         // one for each half point, from 0.0 to 10.0
+  artists: Count[];         // the first artists with the most releases
+};
+const tally = (names: string[]) => { const counts = new Map<string, number>(); for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1); return counts; };
+const most = (counts: Map<string, number>): Count[] => [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+const byName = (counts: Map<string, number>): Count[] => [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name));
+// Every month from the first to the last, the empty ones too, so that a gap shows as a gap.
+function monthsBetween(first: string, last: string) {
+  const months: string[] = [];
+  for (let y = Number(first.slice(0, 4)), m = Number(first.slice(5, 7)); months.length < 600; m === 12 ? (y++, m = 1) : m++) {
+    const month = `${y}-${String(m).padStart(2, '0')}`;
+    if (month > last) break;
+    months.push(month);
+  }
+  return months;
+}
+// A month in words: Mar 2026.
+export const monthName = (month: string) => `${MONTHS[Number(month.slice(5, 7)) - 1]?.slice(0, 3)} ${month.slice(0, 4)}`;
+export function statsOf(releases: Release[], artists = 20): Stats {
+  const rated = releases.filter((r) => r.rating !== null), months = tally(releases.map((r) => r.rated.slice(0, 7))), found = [...months.keys()].sort();
+  const halves = tally(rated.map((r) => (Math.floor(r.rating! * 2 + 1e-9) / 2).toFixed(1)));
+  const artistCount = tally(releases.map((r) => r.artist));
+  return {
+    total: releases.length, rated: rated.length, waiting: releases.length - rated.length, hearts: releases.filter((r) => r.heart).length,
+    average: rated.length ? Math.round((rated.reduce((sum, r) => sum + r.rating!, 0) / rated.length) * 100) / 100 : null,
+    again: releases.filter((r) => r.again?.length).length, listens: releases.reduce((sum, r) => sum + (r.again?.length ?? 0), 0),
+    addedByYear: byName(tally(releases.map((r) => r.rated.slice(0, 4)))),
+    addedByMonth: found.length ? monthsBetween(found[0], found.at(-1)!).map((name) => ({ name, count: months.get(name) ?? 0 })) : [],
+    outByYear: byName(tally(releases.map((r) => String(r.year)))),
+    byGenre: most(tally(releases.flatMap((r) => r.genres))),
+    byKind: KINDS.map((k) => ({ name: KIND_NAME[k], count: releases.filter((r) => r.kind === k).length })),
+    ratings: Array.from({ length: 21 }, (_, i) => (i / 2).toFixed(1)).map((name) => ({ name, count: halves.get(name) ?? 0 })),
+    artists: most(artistCount).filter((a) => a.count > 1).slice(0, artists),
+  };
+}
+
+// ---- Safety copies of the log ----
+// Before the log is written, the file as it stands is copied to a folder on the Mac
+// (lib/listeningLogStore.ts). These are the rules; the copying itself is done there.
+
+const two = (n: number) => String(n).padStart(2, '0');
+const dayOf = (at: Date) => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+// A copy is named after the moment it was made, on this Mac's own clock: listening-log-2026-03-09T21-04-55-120.json.
+export const COPY_NAME = /^listening-log-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-\d{3}\.json$/;
+export const copyName = (at: Date) => `listening-log-${dayOf(at)}T${two(at.getHours())}-${two(at.getMinutes())}-${two(at.getSeconds())}-${String(at.getMilliseconds()).padStart(3, '0')}.json`;
+// When a copy was made, in words: 9 Mar 2026, 21:04:55. (To the second, since two saves can follow closely.)
+export const copyWhen = (name: string) => { const at = name.match(COPY_NAME); return at ? `${dayName(at[1])}, ${at[2]}:${at[3]}:${at[4]}` : name; };
+// Which copies can go, so that the folder stays small without much ever being lost. Every copy of the
+// last two days stays; before that the last copy of each day, for 60 days; before that the last copy
+// of each month. The newest copy always stays, and so does any file that is not a copy.
+export function copiesToRemove(names: string[], now: Date): string[] {
+  const copies = names.filter((n) => COPY_NAME.test(n)).sort(), newest = copies.at(-1);
+  const back = (days: number) => dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - days));
+  const recent = back(2), daily = back(60), last = new Map<string, string>();
+  // (The names are in order, so the last one seen for a day or a month is the last one made in it.)
+  for (const name of copies) { const day = name.match(COPY_NAME)![1]; if (day < recent) last.set(day >= daily ? day : day.slice(0, 7), name); }
+  const kept = new Set(last.values());
+  return copies.filter((name) => name !== newest && name.match(COPY_NAME)![1] < recent && !kept.has(name));
+}
+
+// Why a save looks like a mistake, or null: it would take more than a fifth of the releases out at
+// once, or more than a fifth of the ratings, or every rating, or everything that is in the top lists.
+// (A small log is left alone: taking one of four releases out is not a mistake.)
+export function tooMuchLost(before: Log, after: Log): string | null {
+  const now = new Map(after.releases.map((r) => [r.id, r])), was = before.releases, rated = was.filter((r) => r.rating !== null);
+  const gone = was.filter((r) => !now.has(r.id)).length, unrated = rated.filter((r) => (now.get(r.id)?.rating ?? null) === null).length;
+  if (was.length >= 10 && gone > was.length / 5) return `That would take ${gone} of the ${was.length} releases out of Heard at once, which looks like a mistake`;
+  if (rated.length >= 3 && unrated === rated.length) return `That would take away every rating in Heard (${rated.length}), which looks like a mistake`;
+  if (rated.length >= 10 && unrated > rated.length / 5) return `That would take away ${unrated} of the ${rated.length} ratings in Heard at once, which looks like a mistake`;
+  // (The top lists are made by hand, place by place: a save that leaves none of them is rarely meant.)
+  const places = (log: Log) => Object.values(log.tops ?? {}).reduce((sum, top) => sum + (top.albums?.length ?? 0) + (top.singles?.length ?? 0), 0);
+  if (places(before) >= 5 && places(after) === 0) return `That would empty every top list in Heard (${places(before)} places), which looks like a mistake`;
+  return null;
+}
+// What is different between two states of the log, in numbers and in words.
+export type Difference = { added: number; removed: number; ratings: number; other: number };
+export function difference(before: Log, after: Log): Difference {
+  const was = new Map(before.releases.map((r) => [r.id, r])), shared = after.releases.filter((r) => was.has(r.id));
+  const ratings = shared.filter((r) => was.get(r.id)!.rating !== r.rating).length;
+  const other = shared.filter((r) => was.get(r.id)!.rating === r.rating && JSON.stringify(was.get(r.id)) !== JSON.stringify(r)).length;
+  return { added: after.releases.length - shared.length, removed: before.releases.length - shared.length, ratings, other };
+}
+export function differenceWords({ added, removed, ratings, other }: Difference) {
+  const some = (n: number, one: string, more: string) => (n ? [`${n} ${n === 1 ? one : more}`] : []);
+  const parts = [...some(added, 'release came back', 'releases came back'), ...some(removed, 'release went out', 'releases went out'), ...some(ratings, 'rating changed', 'ratings changed'), ...some(other, 'release changed in another way', 'releases changed in other ways')];
+  return parts.length ? parts.join(', ') : 'The releases are the same as before';
+}
+// How much a state of the log holds.
+export const holds = (log: Log) => ({ releases: log.releases.length, rated: log.releases.filter((r) => r.rating !== null).length });

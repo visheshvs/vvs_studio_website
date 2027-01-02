@@ -1,4 +1,4 @@
-import { publish, readDraft, saveDraft, unpublish } from '@/lib/photobook/store';
+import { publish, readDraft, unpublish } from '@/lib/photobook/store';
 import { refuseOutsiders } from '@/lib/photobook/guard';
 
 type Context = { params: Promise<{ slug: string }> };
@@ -12,16 +12,12 @@ export async function POST(request: Request, { params }: Context) {
   const refused = refuseOutsiders(request);
   if (refused) return refused;
   const { slug } = await params;
-  // The Designer sends what is on screen. The list page sends nothing and publishes the saved draft.
+  // Always the saved draft: the Designer saves what is on screen first.
   const draft = await readDraft(slug);
-  const sent = await request.text();
-  const book = sent ? JSON.parse(sent) : draft;
-  if (!draft || book?.slug !== slug) return new Response('Unknown photobook', { status: 400 });
+  if (!draft) return new Response('Unknown photobook', { status: 400 });
   try {
-    const design = { ...book, updatedAt: new Date().toISOString() };
-    await saveDraft(design);
-    await publish(design);
-    return Response.json({ publishedAt: design.updatedAt });
+    await publish(draft);
+    return Response.json({ publishedAt: draft.updatedAt });
   } catch (error) {
     return failed(error);
   }

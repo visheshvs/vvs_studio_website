@@ -28,3 +28,30 @@ export function Backup({ slug, backedUp }: { slug: string; backedUp: boolean }) 
 export function ShowInFinder({ slug }: { slug: string }) {
   return <button onClick={() => fetch(`/api/photobooks/${slug}/reveal`, { method: 'POST' })}>Show folder on this Mac</button>;
 }
+
+// A published book without a draft on this Mac gets one first, which can take a while: its photos are fetched.
+export function EditPublished({ slug }: { slug: string }) {
+  const router = useRouter();
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function edit() {
+    setBusy(true);
+    setNote('Getting the book and its photos…');
+    try {
+      const res = await fetch(`/api/photobooks/${slug}/edit`, { method: 'POST' });
+      if (res.ok) return router.push(`/designer/${slug}`);
+      setNote(await res.text());
+    } catch {
+      setNote('Could not reach the site on your Mac');
+    }
+    setBusy(false);
+  }
+
+  return (
+    <>
+      <button disabled={busy} onClick={edit}>Edit</button>
+      {note && <span role="status">{note}</span>}
+    </>
+  );
+}

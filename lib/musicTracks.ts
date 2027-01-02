@@ -6,7 +6,13 @@ export type Track = {
   link?: string;   // where the music lives: its page on Bandcamp and the like
   art?: string;    // the artwork's file, beside the music
   set?: boolean;   // one of Vishesh's DJ sets: it is on the DJ Sets page too
+  hidden?: boolean;      // kept on this Mac only: the site neither shows nor plays it, and it is not uploaded
+  loudness?: number;     // how loud it is, in LUFS, measured on the Designer's music page (lib/loudness.ts)
+  down?: number;         // how many dB quieter it is played, so that all records sound about as loud (levelled)
+  tracklist?: Line[];    // what is played when in a DJ set
 };
+// One line of a set's tracklist: the second it starts at, and what it is.
+export type Line = { at: number; title: string; artist?: string };
 // With its addresses, ready to play.
 export type Playable = Track & { src: string; artSrc?: string };
 
@@ -89,4 +95,83 @@ export function rangeOf(header: string | null, size: number): [number, number] |
   const from = asked[1] ? Number(asked[1]) : Math.max(0, size - Number(asked[2]));
   const to = asked[1] && asked[2] ? Math.min(size - 1, Number(asked[2])) : size - 1;
   return from <= to ? [from, to] : null;
+}
+
+// ---- Even loudness. A browser can only turn a recording down, so all are brought to the level
+// of the quietest one. None is turned down by more than MAX_DOWN: a recording that is further than
+// that below the loudest does not set the level (one faint file would make the whole site faint).
+// It plays as it is, and the Designer points it out.
+export const MAX_DOWN = 12;
+const measuredOnes = (tracks: Track[]) => tracks.filter((t) => typeof t.loudness === 'number');
+// The level they are all brought to, from the ones the site plays; null while none is measured.
+export function levelOf(tracks: Track[]): number | null {
+  const shown = measuredOnes(tracks.filter((t) => !t.hidden)), all = (shown.length ? shown : measuredOnes(tracks)).map((t) => t.loudness!);
+  return all.length ? Math.min(...all.filter((l) => l >= Math.max(...all) - MAX_DOWN)) : null;
+}
+// The list with each record's `down` worked out again. A record that is not measured, or needs no
+// turning down, has none.
+export function levelled(tracks: Track[]): Track[] {
+  const level = levelOf(tracks);
+  return tracks.map((t) => {
+    const { down: _before, ...rest } = t; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const down = level === null || typeof t.loudness !== 'number' ? 0 : Math.round(Math.min(MAX_DOWN, Math.max(0, t.loudness - level)) * 10) / 10;
+    return down ? { ...rest, down } : rest;
+  });
+}
+// Much quieter than the rest: the others are not turned down as far as this one.
+export const isFarQuieter = (track: Track, tracks: Track[]) => { const level = levelOf(tracks); return level !== null && !track.hidden && typeof track.loudness === 'number' && track.loudness < level - 0.05; };
+// What a player's volume is set to for it: 1 is the recording as it is.
+export const volumeFor = (down?: number) => (typeof down === 'number' && down > 0 ? 10 ** (-Math.min(down, MAX_DOWN) / 20) : 1);
+
+// ---- A DJ set's tracklist, typed or pasted as lines: "0:00 Artist - Title", "1:02:30 Title".
+export const clock = (s: number) => {
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, rest = String(Math.floor(s % 60)).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${rest}` : `${m}:${rest}`;
+};
+// The lines as a list, and what is wrong with them in plain words. A number before the time
+// ("3. 12:40"), brackets round it and a dash after it are fine.
+export function readTracklist(text: string): { lines: Line[]; problems: string[] } {
+  const lines: Line[] = [], problems: string[] = [];
+  String(text ?? '').split(/\r?\n/).forEach((written, i) => {
+    const line = written.trim(), name = `Line ${i + 1}`;
+    if (!line) return;
+    const said = /^(?:\d{1,3}[.)]\s+)?[[(]?(?:(\d{1,2}):)?(\d{1,3}):(\d{2})[\])]?(?:\s*[-–—|:]\s+|\s+|$)(.*)$/.exec(line);
+    if (!said) return void problems.push(`${name} does not begin with a time, such as 12:40: "${line.slice(0, 60)}"`);
+    const [, h, m, s, rest] = said, what = rest.trim();
+    if (Number(s) > 59 || (h && Number(m) > 59)) return void problems.push(`${name}: ${h ? h + ':' : ''}${m}:${s} is not a time. Minutes and seconds stop at 59.`);
+    if (!what) return void problems.push(`${name} has a time and no title`);
+    const at = Number(h ?? 0) * 3600 + Number(m) * 60 + Number(s), before = lines[lines.length - 1];
+    if (before && at <= before.at) problems.push(`${name} (${clock(at)}) is not later than the line before it (${clock(before.at)})`);
+    const split = /^(.+?)\s+[-–—]\s+(.+)$/.exec(what);
+    lines.push(split ? { at, artist: split[1], title: split[2] } : { at, title: what });
+  });
+  return { lines, problems };
+}
+// The list as lines again, to be changed in the same box.
+export const tracklistText = (lines: Line[] = []) => lines.map((l) => `${clock(l.at)} ${l.artist ? l.artist + ' - ' : ''}${l.title}`).join('\n');
+// Which line is playing at a second of the recording: the last one that has begun, or -1 before the first.
+export function lineAt(lines: Line[] | undefined, second: number): number {
+  let found = -1;
+  (lines ?? []).forEach((l, i) => { if (l.at <= second) found = i; });
+  return found;
+}
+
+// ---- What the site has of them. The list on this Mac, beside the list that was uploaded last.
+export const shownOnSite = <T extends Track>(tracks: T[]): T[] => tracks.filter((t) => !t.hidden);
+const filesIn = (tracks: Track[]) => new Set(tracks.flatMap((t) => (t.art ? [t.file, t.art] : [t.file])));
+// The same words about it, whatever order they were written in (`hidden` never reaches the site).
+const written = (t: Track) => JSON.stringify(Object.entries(JSON.parse(JSON.stringify({ ...t, hidden: undefined }))).sort(([a], [b]) => (a < b ? -1 : 1)));
+export type SiteState = 'on' | 'new' | 'changed' | 'hidden';
+export function siteState(track: Track, published: Track[]): SiteState {
+  if (track.hidden) return 'hidden';
+  const there = published.find((p) => p.file === track.file);
+  return !there ? 'new' : written(there) === written(track) ? 'on' : 'changed';
+}
+export const SITE_WORDS: Record<SiteState, string> = { on: 'On the site', new: 'Not uploaded yet', changed: 'Changed since upload', hidden: 'Hidden from the site' };
+// What an upload does: the list the site gets (without the hidden ones), the files to send, and
+// the files to take away from Cloudflare. Only the files of a record that is off the list on this
+// Mac are taken away; a hidden record's files, if they were sent before, stay where they are.
+export function uploadPlan(local: Track[], published: Track[]): { list: Track[]; send: string[]; remove: string[] } {
+  const list = shownOnSite(local), old = filesIn(published), now = filesIn(list), kept = filesIn(local);
+  return { list, send: [...now].filter((f) => !old.has(f)), remove: [...old].filter((f) => !kept.has(f)) };
 }

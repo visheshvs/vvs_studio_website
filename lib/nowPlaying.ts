@@ -4,7 +4,7 @@
 // when a visitor arrives (`arrive`); no sound file is fetched until something is played.
 import { useSyncExternalStore } from 'react';
 import { track as count } from './analytics.ts';
-import { isOtherPlayer, type Playable } from './musicTracks';
+import { isOtherPlayer, volumeFor, type Playable } from './musicTracks';
 import { soundChoice, SOUND_KEY } from './roomSound';
 
 type State = { track: Playable | null; playing: boolean; at: number; length: number; failed: boolean };
@@ -44,6 +44,7 @@ function player(): HTMLAudioElement {
   // Nor does it play over a film, or over a player from another site: those live in frames, and a
   // click into one is all that this page gets to know.
   window.addEventListener('blur', () => { if (inOtherPlayer()) made.pause(); });
+  if (typeof BroadcastChannel !== 'undefined') new BroadcastChannel(TABS).onmessage = () => { settle(); made.pause(); };
   return made;
 }
 
@@ -62,6 +63,9 @@ function start(track: Playable, all: Playable[], arriving: boolean): Promise<voi
     it.src = track.src;
     change({ track, at: 0, length: 0, failed: false });
   }
+  // A record that was measured as louder than the rest is turned down to them (the room's sound
+  // switch is `muted`, which this leaves alone).
+  it.volume = volumeFor(track.down);
   document.querySelectorAll('audio').forEach((other) => other.pause());
   return it.play();
 }
@@ -100,4 +104,19 @@ export const toggle = () => { if (state.playing) pause(); else if (state.track) 
 export const pause = () => { settle(); keepPaused(true); audio?.pause(); };
 // A film on the page begins: the music stops for it, and may start by itself on the next visit's page.
 export const makeWay = () => { settle(); audio?.pause(); };
+// A photobook's own music begins: the record stops, also where the site is open in another tab.
+const TABS = 'studio-music-stops';
+export const pauseEverywhere = () => {
+  pause();
+  if (typeof BroadcastChannel === 'undefined') return;
+  const tabs = new BroadcastChannel(TABS);
+  tabs.postMessage('stop');
+  tabs.close();
+};
 export const seek = (to: number) => { if (audio && state.length) audio.currentTime = to; };
+// A line of a set's tracklist was chosen: the recording plays from that second, as soon as it can be found in it.
+export function playFrom(track: Playable, all: Playable[], to: number) {
+  play(track, all);
+  const it = player(), jump = () => { if (state.track?.file === track.file) it.currentTime = to; };
+  if (it.readyState > 0) jump(); else it.addEventListener('loadedmetadata', jump, { once: true });
+}

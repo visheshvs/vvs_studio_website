@@ -11,7 +11,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const published = await readPublished(slug);
   return (
     <div className={bookFonts}>
-      <Designer initial={book} publishedAt={published?.updatedAt ?? null} />
+      <Designer initial={book} published={published} />
     </div>
   );
 }

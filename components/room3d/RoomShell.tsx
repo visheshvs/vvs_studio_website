@@ -17,6 +17,7 @@ import { eveningMedia, lightChoice } from '@/lib/light';
 import { arrive, pause, play, useNowPlaying } from '@/lib/nowPlaying';
 import { useSoundSwitch } from '@/lib/useSoundSwitch';
 import { DESKTOP } from '@/lib/roomDesktop';
+import { photosForDay } from '@/lib/roomPictures';
 import { openedName, track as count } from '@/lib/analytics';
 import { HomeRoom } from '@/lib/homeRoom';
 import Mark from './Mark';
@@ -24,6 +25,7 @@ import { nameOf, whereWhen } from '@/lib/galleryWall';
 import { canRun3D, deviceFacts } from '@/lib/roomSupport';
 import { closeUp, hotspots, PAGES_SITE, stills, stops, wideView, type Hotspot } from '@/lib/studioHotspots';
 import type { RoomElements, RoomHandle, RoomState } from './engine';
+import { bookFamilies } from '@/lib/photobook/families';
 import type { RoomBook, TargetId } from './scene/room.js';
 import Desk, { type DeskHandle } from './Desk';
 import { ArrowIcon, HouseIcon, SoundIcon } from './Icons';
@@ -86,6 +88,7 @@ function madeUpBooks(count: number): RoomBook[] {
     return {
       slug: 'made-up-' + (i + 1), title, width, height, soft: i % 5 === 4,
       spine: { text: title, color, background },
+      back: { background, photos: [], texts: [{ x: 0.1, y: 0.8, w: 0.8, h: 0.1, text: title, font: 'inter', size: 0.035, color, align: 'center' as const, lineHeight: 1.2 }] },
       cover: { background, photos: [], texts: [{ x: 0.1, y: 0.38, w: 0.8, h: 0.3, text: title, font: i % 2 ? 'playfair' : 'lora', size: 0.1, color, align: 'center' as const, lineHeight: 1.2 }] },
     };
   });
@@ -134,6 +137,10 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
   // The words drawn inside the room. They come from the site's content, in the room's own shape.
   const [madeUp] = useState(() => (DEV && typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('books')) || 0 : 0));
   const shownBooks = useMemo(() => (DEV && madeUp > 0 ? [...books, ...madeUpBooks(madeUp)].slice(0, madeUp) : books), [books, madeUp]);
+  // A place with several photos shows one a day, chosen here by the visitor's own date, since the site
+  // is built once. The date is read once, so the choice holds for the whole visit.
+  const [today] = useState(() => new Date());
+  const shownPhotos = useMemo(() => photosForDay(photos, today), [photos, today]);
   const words = useMemo(() => ({
     // The notebook's right page: the list of entries, and a boxed line at its foot.
     entries: entries.map(({ date, title, href, external }) => ({ date, title, href, external })),
@@ -143,10 +150,10 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
     screen: { menu: 'Studio', layout: DESKTOP },
     // The photobooks on the shelf. Development only: ?books=5 stands that many made-up books
     // there, to see how a fuller shelf is laid out.
-    books: shownBooks,
-    pictures: { ...pictures, ...photos, ...recordPicture(tracks[0]?.artSrc) },
+    books: shownBooks, fonts: bookFamilies(shownBooks),
+    pictures: { ...pictures, ...shownPhotos, ...recordPicture(tracks[0]?.artSrc) },
     gallery,
-  }), [entries, shownBooks, photos, gallery, tracks]);
+  }), [entries, shownBooks, shownPhotos, gallery, tracks]);
 
   // ---- who gets 3D ----
   useEffect(() => {
@@ -423,7 +430,7 @@ export default function RoomShell({ entries, books, photos, gallery, tracks, abo
       <section ref={desk} id="room-desk" className={styles.full} aria-label="The studio computer" hidden={!startDesk}>
         {live3d && (
           <Desk
-            ref={desktop} wallpaper={photos.wallpaper} open={room.open === 'desk'} pages={{ about, projects, films: movingImages, music: overlays, entries: entryPages }} entries={entries} albums={albums} light={room.light} onLight={(light) => handle.current?.setLight(light)}
+            ref={desktop} wallpaper={shownPhotos.wallpaper} open={room.open === 'desk'} pages={{ about, projects, films: movingImages, music: overlays, entries: entryPages }} entries={entries} albums={albums} light={room.light} onLight={(light) => handle.current?.setLight(light)}
             sound={sound} onSound={toggleSound} onFront={(window) => handle.current?.noteWindow(window)} onLeave={back} onFollow={follow}
             onPlace={(id) => { const section = hotspots.find((h) => h.id === id || h.href === '/' + id); handle.current?.goToStop(section ? stopIndex(section.stop) : 0, true); }}
           />

@@ -1,6 +1,8 @@
 'use client';
 
-import { FONTS, PRESETS, spineWidth, updatePage, type Element, type FontId, type Page, type Photobook, type TextElement } from '@/lib/photobook/model';
+import { FONT_GROUPS, FONTS, fitToPhoto, PRESETS, spineWidth, updatePage, type Element, type FontId, type Page, type Photobook, type TextElement } from '@/lib/photobook/model';
+import type { Way } from '@/lib/photobook/layout';
+import TrackPicker from './TrackPicker';
 import styles from './designer.module.css';
 
 type Props = {
@@ -11,10 +13,18 @@ type Props = {
   change: (edit: (book: Photobook) => Photobook, key?: string) => void;
   editElement: (pageId: string, id: string, edit: (e: Element) => Element, key?: string) => void;
   onRemove: () => void;
+  count: number; // how many things are selected
+  cropping: boolean;
+  onCrop: (on: boolean) => void;
+  onAlign: (way: Way) => void;
+  onDuplicate: () => void;
+  onDuplicatePage: (() => void) | null;
+  onPaste: (() => void) | null;
+  onRemovePage: (() => void) | null; // null where the page has to stay
   onPreset: (id: string) => void;
 };
 
-export default function Inspector({ book, cover, page, selected, change, editElement, onRemove, onPreset }: Props) {
+export default function Inspector({ book, cover, page, selected, change, editElement, onRemove, count, cropping, onCrop, onAlign, onDuplicate, onDuplicatePage, onPaste, onRemovePage, onPreset }: Props) {
   const element = selected?.element;
   const set = (values: Partial<Element>) => selected && editElement(selected.pageId, selected.element.id, (e) => ({ ...e, ...values }) as Element, `${selected.element.id}-${Object.keys(values)}`);
 
@@ -30,8 +40,12 @@ export default function Inspector({ book, cover, page, selected, change, editEle
 
   const fontSelect = (value: FontId, onChange: (font: FontId) => void) => (
     <select value={value} onChange={(e) => onChange(e.target.value as FontId)}>
-      {FONTS.map((f) => (
-        <option key={f.id} value={f.id}>{f.label}</option>
+      {FONT_GROUPS.map((group) => (
+        <optgroup key={group} label={group}>
+          {FONTS.filter((f) => f.group === group).map((f) => (
+            <option key={f.id} value={f.id}>{f.label}</option>
+          ))}
+        </optgroup>
       ))}
     </select>
   );
@@ -43,12 +57,34 @@ export default function Inspector({ book, cover, page, selected, change, editEle
     </label>
   );
 
+  const ways: [Way, string][] = [['left', 'Left'], ['centre', 'Centre'], ['right', 'Right'], ['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']];
+  const lineUp = (
+    <>
+      <h2>{count > 1 ? 'Line up with each other' : 'Line up with the page'}</h2>
+      <div className={styles.ways}>{ways.map(([way, label]) => <button key={way} onClick={() => onAlign(way)}>{label}</button>)}</div>
+      {count > 2 && (
+        <>
+          <h2>Space evenly</h2>
+          <div className={styles.ways}><button onClick={() => onAlign('across')}>Across</button><button onClick={() => onAlign('down')}>Down</button></div>
+        </>
+      )}
+    </>
+  );
+
   const text = element?.type === 'text' ? (element as TextElement) : null;
   const points = (size: number) => Math.round(size * book.shape.h * 72);
 
   return (
     <aside className={styles.inspector}>
-      {element ? (
+      {count > 1 ? (
+        <>
+          <h2>{count} selected</h2>
+          {lineUp}
+          <button onClick={onDuplicate}>Duplicate</button>
+          <button onClick={onRemove}>Delete</button>
+          <p>Shift-click adds or takes away. Drag any one to move them all.</p>
+        </>
+      ) : element ? (
         <>
           <h2>{element.type === 'text' ? 'Text' : 'Photo frame'}</h2>
           {text && (
@@ -74,15 +110,33 @@ export default function Inspector({ book, cover, page, selected, change, editEle
           )}
           {element.type === 'photo' && (
             <>
+              <label>
+                Keep original shape
+                <input
+                  type="checkbox"
+                  checked={Boolean(element.locked)}
+                  disabled={!element.photoId}
+                  onChange={(e) => {
+                    const locked = e.target.checked;
+                    editElement(selected!.pageId, element.id, (el) => (el.type === 'photo' ? fitToPhoto(book, { ...el, locked, ...(locked ? { zoom: 1, focusX: 0.5, focusY: 0.5 } : {}) }, true) : el));
+                  }}
+                />
+              </label>
+              {element.photoId && <button aria-pressed={cropping} onClick={() => onCrop(!cropping)}>{cropping ? 'Done cropping' : 'Crop'}</button>}
+              {cropping && <p>Drag the photo inside its frame. Scroll or pinch to zoom.</p>}
+              {slider('Zoom', element.zoom ?? 1, 1, 4, 0.01, (zoom) => set({ zoom }))}
               {slider('Crop: left ↔ right', element.focusX, 0, 1, 0.01, (focusX) => set({ focusX }))}
               {slider('Crop: up ↔ down', element.focusY, 0, 1, 0.01, (focusY) => set({ focusY }))}
-              <button onClick={() => set({ photoId: null })}>Empty the frame</button>
+              <button onClick={() => set({ photoId: null, locked: false, zoom: 1 })}>Empty the frame</button>
             </>
           )}
+          {lineUp}
+          <h2>Arrange</h2>
+          <button onClick={onDuplicate}>Duplicate</button>
           <button onClick={() => toEdge(true)}>Bring to front</button>
           <button onClick={() => toEdge(false)}>Send to back</button>
           <button onClick={onRemove}>Delete</button>
-          <p>Hold Option while dragging to turn snapping off. Arrow keys nudge.</p>
+          <p>Hold Option while dragging to turn snapping off. Arrow keys nudge. Shift-click selects several. Command-C, X, V and D copy, cut, paste and duplicate, also onto another page.</p>
         </>
       ) : (
         <>
@@ -91,12 +145,17 @@ export default function Inspector({ book, cover, page, selected, change, editEle
             Background
             <input type="color" value={page.background} onChange={(e) => change((b) => updatePage(b, page.id, (p) => ({ ...p, background: e.target.value })), `bg-${page.id}`)} />
           </label>
+          {onPaste && <button onClick={onPaste}>Paste here</button>}
+          {onDuplicatePage && <button onClick={onDuplicatePage}>Duplicate this page</button>}
+          {onRemovePage && <button onClick={onRemovePage}>Remove this page</button>}
           <h2>Layout presets</h2>
           {PRESETS.filter((p) => !cover || p.id !== 'spread').map((p) => (
             <button key={p.id} onClick={() => onPreset(p.id)}>{p.label}</button>
           ))}
           {cover && (
             <>
+              <h2>Music to read with</h2>
+              <TrackPicker track={book.track} change={change} />
               <h2>Kind of cover</h2>
               <label>
                 Cover

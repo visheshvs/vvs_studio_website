@@ -1,0 +1,19 @@
+/* "Waiting to go live" (Waiting.tsx), on the Designer's first page. */
+.waiting { max-width: 88rem; margin-top: 2rem; }
+.waiting > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid #a8a29e; }
+.waiting h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+.waiting p { margin: 0; font-size: 0.8125rem; line-height: 1.45; color: #57534e; }
+.list { margin: 0.75rem 0 0; padding: 0; list-style: none; background: #fafaf9; border: 1px solid #d6d3d1; border-radius: 10px; font-size: 0.8125rem; line-height: 1.45; }
+.list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.875rem; margin: 0; padding: 0.5rem 1rem; }
+.list > li + li { border-top: 1px solid #e7e5e4; }
+.step { flex: none; display: inline-flex; align-items: center; gap: 0.375rem; width: 7.5rem; color: #57534e; }
+.step::before { content: ''; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #d97706; }
+.step[data-step='push']::before { background: #a8a29e; }
+.text { flex: 1; min-width: 14rem; }
+.go { flex: none; margin-left: auto; }
+.text details { margin-top: 0.125rem; color: #57534e; }
+.text summary { width: fit-content; cursor: pointer; text-decoration: underline; }
+.text details ul { margin: 0.25rem 0 0.25rem; padding-left: 1.125rem; }
+.text details li { margin: 0; }
+.note { max-width: 56rem; margin-top: 0.5rem !important; }
+.waiting :is(a, summary):focus-visible { outline: 2px solid #1c1917; outline-offset: 2px; }

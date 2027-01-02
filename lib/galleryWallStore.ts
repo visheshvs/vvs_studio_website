@@ -4,11 +4,14 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { deletePublic, putPrivate, putPublic, r2Ready } from './photobook/r2.ts';
-import { cleanWall, EMPTY_WALL, hungFrom, PUBLIC_WALL, type Hung, type Wall, type WallPhoto } from './galleryWall.ts';
+import { cleanArrangements, cleanWall, EMPTY_WALL, hungFrom, PUBLIC_WALL, type Arrangement, type Facts, type Hung, type Wall, type WallPhoto } from './galleryWall.ts';
+import { factsOf } from './galleryWallFacts.ts';
 
 const FILE = path.join(process.cwd(), 'content', 'gallery-wall.json');
 const LOCAL = path.join(process.cwd(), 'room-pictures', 'gallery');
 export const LOCAL_WALL = '/api/gallery-wall/files';
+// The saved arrangements: the Designer's working material, kept beside the photos and never part of the site.
+const SAVED = path.join(LOCAL, 'arrangements.json');
 
 export async function readWall(): Promise<Wall> {
   try { return JSON.parse(await fs.readFile(FILE, 'utf8')); } catch (error) {
@@ -42,7 +45,31 @@ export async function takePhoto(original: File, web: File, small: File, width: n
   }
   return photo;
 }
+// What the original of a photo says about itself: the day it was taken and the camera (lib/galleryWallFacts.ts).
+// Null where the original is not on this Mac.
+export async function photoFacts(original: string): Promise<Facts | null> {
+  if (!/^[a-z0-9-]+\.[a-z0-9]{1,5}$/.test(original)) return null;
+  const data = await fs.readFile(path.join(LOCAL, 'originals', original)).catch(() => null);
+  return data && factsOf(data);
+}
 export const readWeb = (file: string) => (/^[a-z0-9-]+\.jpg$/.test(file) ? fs.readFile(path.join(LOCAL, 'web', file)).catch(() => null) : null);
+
+// A file that cannot be read (cut short, or changed by hand) counts as none saved: it must not keep the
+// wall's page from opening. Before the list is next kept, such a file is put aside, not written over.
+export async function readArrangements(file = SAVED): Promise<Arrangement[]> {
+  try { return cleanArrangements(JSON.parse(await fs.readFile(file, 'utf8')).arrangements); } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn(`${path.basename(file)} cannot be read: ${(error as Error).message}`);
+    return [];
+  }
+}
+export const saveArrangements = (input: unknown, file = SAVED) => inTurn(async () => {
+  const arrangements = cleanArrangements(input);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const old = await fs.readFile(file, 'utf8').catch(() => null);
+  if (old?.trim()) { try { cleanArrangements(JSON.parse(old).arrangements); } catch { await fs.writeFile(file.replace(/\.json$/, `-unreadable-${Date.now().toString(36)}.json`), old); } }
+  await fs.writeFile(file, JSON.stringify({ arrangements }, null, 2) + '\n');
+  return arrangements;
+});
 
 // Sends what is not there yet, and takes down what no frame has any more.
 export const uploadWall = () => inTurn(async () => {

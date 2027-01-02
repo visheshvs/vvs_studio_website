@@ -17,11 +17,11 @@ function fontFamily(id: string, host: HTMLElement) {
   return family;
 }
 
-async function drawPhoto(context: CanvasRenderingContext2D, url: string, box: Rect, focusX: number, focusY: number) {
+async function drawPhoto(context: CanvasRenderingContext2D, url: string, box: Rect, focusX: number, focusY: number, zoom = 1) {
   const res = await fetch(url);
   if (!res.ok) throw new Error('An original photo is missing');
   const image = await createImageBitmap(await res.blob(), { imageOrientation: 'from-image' });
-  const scale = Math.max(box.w / image.width, box.h / image.height);
+  const scale = Math.max(box.w / image.width, box.h / image.height) * zoom;
   const sw = box.w / scale;
   const sh = box.h / scale;
   context.drawImage(image, (image.width - sw) * focusX, (image.height - sh) * focusY, sw, sh, box.x, box.y, box.w, box.h);
@@ -80,7 +80,7 @@ export async function drawElements(context: CanvasRenderingContext2D, job: Job, 
     if (e.type === 'text') await drawText(context, e, box, page.h, fontFamily(e.font, job.host));
     else {
       const photo = job.book.photos.find((p) => p.id === e.photoId);
-      if (photo) await drawPhoto(context, `${job.originals}/${photo.original}`, box, e.focusX, e.focusY);
+      if (photo) await drawPhoto(context, `${job.originals}/${photo.original}`, box, e.focusX, e.focusY, e.zoom);
     }
   }
 }

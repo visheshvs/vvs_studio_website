@@ -144,3 +144,49 @@ _Avoid_: Carousel, gallery, tunnel
 **Name plate**:
 What stands in for a cover that is missing or does not come: the release's title and artist on its two colours.
 _Avoid_: Placeholder, fallback
+
+### The Designer's tools
+
+**Waiting to go live**:
+The Designer's list of everything visitors do not see yet, each line marked with the step it needs next: Needs Publish, Needs Upload (the files have not gone to Cloudflare) or Needs a push (the site changes once the code is pushed and merged).
+_Avoid_: Pending, queue, staging
+
+**Jump box**:
+The Command-K dialog that finds anything the Designer holds by typing.
+_Avoid_: Command palette, search bar
+
+**Reserved name**:
+A word the Designer uses for a page address of its own (wall, pictures, music, log, photos, waiting). A photobook with that title gets "-book" after it in its address.
+
+**Photo library**:
+Every photo already on this Mac for the site, shown once each with the places it is used. **From your library** is the button that hands such photos to an editor.
+_Avoid_: Media library, assets
+
+**Arrangement**:
+Where every frame on the gallery wall hangs and how big it is. A ready-made arrangement (Grid, Row, Salon) is a starting point; a saved arrangement is kept under a name on this Mac and is not part of the site.
+_Avoid_: Layout, template
+
+**Room preview**:
+The small live view of the 3D room inside a Designer editor, showing what is on the page now instead of what the site has.
+
+**Place**:
+One of the four fixed spots in the 3D room that takes a photo (a slot in the code). A place with several photos gives each a **turn**: one per day. A photo may carry a **season**, and is then shown only in that season.
+
+**Loudness**, **Level**:
+How loud a recording sounds, measured in LUFS; and the loudness all measured recordings are played at.
+_Avoid_: Volume (that is what a player is set to), gain
+
+**Tracklist**:
+What is played when in a DJ set: lines with a start time, a title and sometimes an artist.
+_Avoid_: Playlist, setlist
+
+**Hidden (recording)**:
+Kept on this Mac and on the Designer's list, but not shown, played or uploaded.
+_Avoid_: Removed, unpublished
+
+**Safety copy**:
+A copy of Heard's file as it was, made before every save, which can be put back from the Designer.
+_Avoid_: Backup, version
+
+**Listened again**:
+The days a release was heard after the first time.
