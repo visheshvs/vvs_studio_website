@@ -27,7 +27,7 @@ import { dockPlaces, iconBox, ICON_LABEL } from '../../../lib/roomDesktop.ts';
 import { ROW, rowPlaces, rowSize, rowTakes, rowThick } from '../../../lib/roomBooks.ts';
 import { LEAVES } from '../../../lib/leafLight.ts';
 import { LOGO } from '../../../lib/logo.ts';
-import { coverCrop } from '../../../lib/roomPictures.ts';
+import { coverCrop, pickForDay } from '../../../lib/roomPictures.ts';
 import { BAR, boxOf, cornersOf, hexOf, MATS, matOf, WALL } from '../../../lib/galleryWall.ts';
 import { paintWallpaper } from '../../../lib/roomWallpaper.ts'; // shared with the page's own desktop
 
@@ -875,7 +875,8 @@ const EMPTY_CONTENT = {
 
 // Every picture surface in the room and the drawing it shows unless the content says
 // otherwise. The content's `pictures` table can replace any line with another drawing
-// ({ draw: 'dunes' }) or with a real image ({ src: 'pictures/name.jpg' }).
+// ({ draw: 'dunes' }) or with a real image ({ src: 'pictures/name.jpg' }), which may say the point
+// to keep in sight (`at`) and how far to go in on it (`zoom`, lib/roomPictures.ts).
 const PICTURES = {
   record: { draw: 'record' },
   wallpaper: { draw: 'folds' },
@@ -2090,7 +2091,9 @@ function createPictures(words, changed, failed, long = 1024) {
   picture.dispose = () => { gone = true; };
   return picture;
   function picture(name, w, h, { seed = 1, over = null, fit = null, anisotropy = 8, size = 1024, given = null } = {}) {
-    const entry = given || Object.assign({}, PICTURES[name], words.pictures[name]);
+    // A place told of several photos (`more`) shows the one whose turn it is today.
+    const told = words.pictures[name];
+    const entry = given || Object.assign({}, PICTURES[name], told && told.more && told.more.length ? pickForDay([told, ...told.more], new Date()) : told);
     const drawing = DRAWINGS[entry.draw] || DRAWINGS[PICTURES[name].draw];
     const canvas = makeCanvas(drawing.w, drawing.h);
     const ctx = canvas.getContext('2d');
@@ -2100,7 +2103,7 @@ function createPictures(words, changed, failed, long = 1024) {
       const W = canvas.width, H = canvas.height;
       if (image && fit) fit(ctx, image, W);
       else if (image) {
-        ctx.drawImage(image, ...coverCrop(image.width, image.height, W, H, entry.at), 0, 0, W, H);
+        ctx.drawImage(image, ...coverCrop(image.width, image.height, W, H, entry.at, entry.zoom), 0, 0, W, H);
       } else {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         drawing.paint(ctx, seed, words);
