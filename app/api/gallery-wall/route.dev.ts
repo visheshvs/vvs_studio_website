@@ -1,6 +1,7 @@
 import { refuseOutsiders } from '@/lib/photobook/guard';
 import { factsOf } from '@/lib/galleryWallFacts';
 import { readWall, saveWall, takePhoto, uploadWall } from '@/lib/galleryWallStore';
+import { originOf, retakeStills } from '@/lib/roomStills';
 
 // The Designer's wall: GET reads it, PUT keeps it, POST takes a photo in (and says what the photo tells about
 // itself, for the label), PATCH uploads the photos.
@@ -21,4 +22,5 @@ export const POST = (request: Request) => answer(request, async () => {
   const photo = await takePhoto(original, web, small, Number(form.get('width')), Number(form.get('height')));
   return { ...photo, facts: factsOf(new Uint8Array(await original.arrayBuffer())) };
 });
-export const PATCH = (request: Request) => answer(request, uploadWall);
+// After an upload the room's still pictures are taken again, in the background: the wall is in them.
+export const PATCH = (request: Request) => answer(request, async () => { const wall = await uploadWall(); retakeStills(originOf(request)); return wall; });

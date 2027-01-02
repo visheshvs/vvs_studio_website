@@ -1,4 +1,5 @@
 import { refuseOutsiders } from '@/lib/photobook/guard';
+import { originOf, retakeStills } from '@/lib/roomStills';
 import { changePhoto, keepPhoto, orderPhotos, publishPhotos, putPhotoBack, takeOut } from '@/lib/roomPictureStore';
 
 // The Designer's pictures page. POST takes a photo in (added to its place, or instead of one that is there).
@@ -26,4 +27,5 @@ export const PATCH = (request: Request) => answer(request, async () => {
   return changePhoto(String(slot), String(file), change);
 });
 export const DELETE = (request: Request) => answer(request, async () => { const { slot, file } = await request.json(); return takeOut(String(slot), typeof file === 'string' ? file : undefined); });
-export const PUT = (request: Request) => answer(request, publishPhotos);
+// After an upload the room's still pictures are taken again, in the background: these photos are in them.
+export const PUT = (request: Request) => answer(request, async () => { const kept = await publishPhotos(); retakeStills(originOf(request)); return kept; });
